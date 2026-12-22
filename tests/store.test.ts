@@ -1,0 +1,116 @@
+import { describe, expect, test } from "vitest";
+import { channelsIn, createGroup, emptyLibrary, importSubscriptions, setMembership } from "../src/library";
+import { type SyncArea, createStore } from "../src/store";
+
+const size = (key: string, value: unknown) => new TextEncoder().encode(key + JSON.stringify(value)).length;
+
+function fakeSync(totalBytes = 102_400) {
+  let items: Record<string, unknown> = {};
+  let failure: string | null = null;
+  const area: SyncArea = {
+    get: async () => structuredClone(items),
+    set: async (changes) => {
+      if (failure) throw new Error(failure);
+      const next = { ...items, ...structuredClone(changes) };
+      const sizes = Object.entries(next).map(([key, value]) => size(key, value));
+      if (sizes.some((bytes) => bytes > 8192)) throw new Error("QUOTA_BYTES_PER_ITEM quota exceeded");
+      if (sizes.reduce((a, b) => a + b, 0) > totalBytes) throw new Error("QUOTA_BYTES quota exceeded");
+      items = next;
+    },
+  };
+  return {
+    area,
+    put: (changes: Record<string, unknown>) => (items = { ...items, ...changes }),
+    failWith: (message: string) => (failure = message),
+  };
+}
+
+const manyChannels = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({ id: `UC${String(i).padStart(22, "0")}`, name: `Channel number ${i}` }));
+
+describe("saving", () => {
+  test("what is saved is what is loaded", async () => {
+    const { area } = fakeSync();
+    await createStore(area).update((library) => {
+      const grouped = createGroup(library, { id: "tech", name: "Tech & “más”" });
+      const imported = importSubscriptions(grouped, manyChannels(3));
+      return setMembership(imported, manyChannels(1)[0]!, "tech", true);
+    });
+    const library = await createStore(area).load();
+    expect(library.groups).toEqual([{ id: "tech", name: "Tech & “más”" }]);
+    expect(channelsIn(library, "tech").map((c) => c.name)).toEqual(["Channel number 0"]);
+    expect(channelsIn(library, "ungrouped").map((c) => [c.name, c.subscribed])).toEqual([
+      ["Channel number 1", true],
+      ["Channel number 2", true],
+    ]);
+  });
+
+  test("a thousand channels fit in Chrome's limits", async () => {
+    const { area } = fakeSync();
+    const store = createStore(area);
+    await store.update((library) => importSubscriptions(library, manyChannels(1000)));
+    expect(channelsIn(await store.load(), "ungrouped")).toHaveLength(1000);
+  });
+
+  test("removed channels stay removed", async () => {
+    const { area } = fakeSync();
+    const store = createStore(area);
+    await store.update((library) => importSubscriptions(library, manyChannels(5)));
+    await store.update(() => emptyLibrary);
+    expect(await store.load()).toEqual(emptyLibrary);
+  });
+
+  test("two changes at once are both kept", async () => {
+    const { area } = fakeSync();
+    const store = createStore(area);
+    await Promise.all([
+      store.update((library) => createGroup(library, { id: "a", name: "A" })),
+      store.update((library) => createGroup(library, { id: "b", name: "B" })),
+    ]);
+    expect((await store.load()).groups.map((g) => g.name)).toEqual(["A", "B"]);
+  });
+});
+
+describe("when saving fails", () => {
+  test("a full store says so and keeps what was there", async () => {
+    const { area } = fakeSync(1500);
+    const store = createStore(area);
+    await store.update((library) => createGroup(library, { id: "tech", name: "Tech" }));
+    const tooMuch = store.update((library) => importSubscriptions(library, manyChannels(200)));
+    await expect(tooMuch).rejects.toThrow(/storage is full/i);
+    const library = await store.load();
+    expect(library.groups.map((g) => g.name)).toEqual(["Tech"]);
+    expect(channelsIn(library, "ungrouped")).toEqual([]);
+  });
+
+  test.each([
+    ["This request exceeds the MAX_WRITE_OPERATIONS_PER_MINUTE quota.", /wait a minute/i],
+    ["Extension context invalidated.", /reload this page/i],
+    ["Something else", /couldn't save/i],
+  ])("%s", async (chromeMessage, shown) => {
+    const { area, failWith } = fakeSync();
+    failWith(chromeMessage);
+    const change = createStore(area).update((library) => createGroup(library, { id: "a", name: "A" }));
+    await expect(change).rejects.toThrow(shown);
+  });
+});
+
+describe("loading data from another computer", () => {
+  test("a channel whose group no longer exists shows in Ungrouped", async () => {
+    const { area, put } = fakeSync();
+    const store = createStore(area);
+    await store.update((library) =>
+      setMembership(createGroup(library, { id: "tech", name: "Tech" }), manyChannels(1)[0]!, "tech", true),
+    );
+    put({ groups: [] });
+    expect(channelsIn(await store.load(), "ungrouped").map((c) => c.name)).toEqual(["Channel number 0"]);
+  });
+
+  test("entries it can't read are skipped", async () => {
+    const { area, put } = fakeSync();
+    put({ groups: [["a", "A"], ["broken"], 7], c0: { UCx: ["Good", 1], UCy: "bad" }, c1: null });
+    const library = await createStore(area).load();
+    expect(library.groups).toEqual([{ id: "a", name: "A" }]);
+    expect(Object.keys(library.channels)).toEqual(["UCx"]);
+  });
+});
