@@ -1,0 +1,44 @@
+import type { PageChannel } from "./youtube-data";
+
+export interface SubscriptionPage {
+  signedIn: boolean;
+  channels: PageChannel[];
+  more: boolean;
+  sidebar: string[];
+}
+
+export interface SubscriptionList {
+  status: "read" | "empty" | "signed-out";
+  channels: PageChannel[];
+  complete: boolean;
+}
+
+interface Reader {
+  look(): SubscriptionPage;
+  loadMore(): void;
+  pause(): Promise<void>;
+  onProgress(count: number): void;
+}
+
+const YOUTUBE_PAGE_LIMIT = 200;
+const SETTLED_LOOKS = 3;
+const PATIENT_LOOKS = 20;
+
+export async function readSubscriptions({ look, loadMore, pause, onProgress }: Reader): Promise<SubscriptionList> {
+  let page = look();
+  let unchangedLooks = 0;
+  while (page.signedIn && unchangedLooks < (page.more || page.channels.length === 0 ? PATIENT_LOOKS : SETTLED_LOOKS)) {
+    loadMore();
+    await pause();
+    const next = look();
+    unchangedLooks = next.channels.length === page.channels.length ? unchangedLooks + 1 : 0;
+    page = next;
+    onProgress(page.channels.length);
+  }
+  if (!page.signedIn) return { status: "signed-out", channels: [], complete: false };
+  if (page.channels.length === 0) return { status: "empty", channels: [], complete: false };
+  const listed = new Set(page.channels.map((channel) => channel.id));
+  const complete =
+    !page.more && page.channels.length !== YOUTUBE_PAGE_LIMIT && page.sidebar.every((id) => listed.has(id));
+  return { status: "read", channels: page.channels, complete };
+}
