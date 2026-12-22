@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { describe, expect, test } from "vitest";
+import { latestVideos, loadFeeds, parseFeed } from "../src/feed";
+
+const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
+  <entry>
+    <yt:videoId>${id}</yt:videoId>
+    <title>${title}</title>
+    <link rel="alternate" href="https://www.youtube.com/${kind === "shorts" ? `shorts/${id}` : `watch?v=${id}`}"/>
+    <published>${published}</published>
+    <media:group><media:title>Other</media:title><media:community><media:statistics views="1234"/></media:community></media:group>
+  </entry>`;
+
+const feed = (...entries: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+  <title>Channel</title><published>2008-03-21T15:25:54+00:00</published>${entries.join("")}
+</feed>`;
+
+const a = { id: "UCa", name: "Channel A" };
+const b = { id: "UCb", name: "Channel B" };
+
+describe("reading a channel's feed", () => {
+  test("each upload has what the list shows", () => {
+    expect(parseFeed(feed(entry("v1", "2026-12-20T10:00:00+00:00", "watch", "Cats &amp; dogs")), a)).toEqual([
+      {
+        id: "v1",
+        title: "Cats & dogs",
+        published: Date.parse("2026-12-20T10:00:00Z"),
+        views: 1234,
+        isShort: false,
+        channel: a,
+      },
+    ]);
+  });
+
+  test("Shorts are recognised", () => {
+    expect(parseFeed(feed(entry("s1", "2026-12-20T10:00:00+00:00", "shorts")), a)[0]?.isShort).toBe(true);
+  });
+
+  test("something that isn't a feed is an error, not an empty list", () => {
+    expect(() => parseFeed("<html><body>Error", a)).toThrow();
+  });
+});
+
+describe("a group's latest videos", () => {
+  const pages: Record<string, string> = {
+    UCa: feed(entry("a-new", "2026-12-22T10:00:00+00:00"), entry("a-old", "2026-12-01T10:00:00+00:00")),
+    UCb: feed(entry("b-short", "2026-12-21T10:00:00+00:00", "shorts"), entry("b-mid", "2026-12-10T10:00:00+00:00")),
+  };
+  const read = async (id: string) => {
+    const page = pages[id];
+    if (!page) throw new Error("404");
+    return page;
+  };
+
+  test("come from every channel, newest first, without Shorts unless asked", async () => {
+    const { videos } = await loadFeeds([a, b], read);
+    expect(latestVideos(videos, false).map((v) => v.id)).toEqual(["a-new", "b-mid", "a-old"]);
+    expect(latestVideos(videos, true).map((v) => v.id)).toEqual(["a-new", "b-short", "b-mid", "a-old"]);
+  });
+
+  test("still show when one channel fails, and name that channel", async () => {
+    const gone = { id: "UCgone", name: "Gone" };
+    const { videos, failed } = await loadFeeds([a, gone, b], read);
+    expect(videos).toHaveLength(4);
+    expect(failed).toEqual([gone]);
+  });
+
+  test("load a few channels at a time", async () => {
+    let active = 0;
+    let most = 0;
+    const channels = Array.from({ length: 30 }, (_, i) => ({ id: `UC${i}`, name: `${i}` }));
+    await loadFeeds(channels, async () => {
+      most = Math.max(most, ++active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active--;
+      return feed();
+    });
+    expect(most).toBeGreaterThan(1);
+    expect(most).toBeLessThanOrEqual(6);
+  });
+});
