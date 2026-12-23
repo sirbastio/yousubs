@@ -56,19 +56,26 @@ describe("reading a channel's feed", () => {
 
 describe("a group's latest videos", () => {
   const pages: Record<string, string> = {
-    UCa: feed(entry("a-new", "2026-12-22T10:00:00+00:00"), entry("a-old", "2026-12-01T10:00:00+00:00")),
-    UCb: feed(entry("b-short", "2026-12-21T10:00:00+00:00", "shorts"), entry("b-mid", "2026-12-10T10:00:00+00:00")),
+    "channel_id=UCa": feed(entry("a-new", "2026-12-22T10:00:00+00:00"), entry("a-old", "2026-12-01T10:00:00+00:00")),
+    "channel_id=UCb": feed(entry("b-short", "2026-12-21T10:00:00+00:00", "shorts"), entry("b-mid", "2026-12-10T10:00:00+00:00")),
   };
-  const read = createFeedReader(async (id) => {
-    const page = pages[id];
-    if (!page) throw new Error("404");
-    return page;
-  });
+  const read = createFeedReader(async (list) => pages[list] ?? null);
 
   test("come from every channel, newest first, without Shorts unless asked", async () => {
     const { videos } = await loadFeeds([a, b], read);
     expect(latestVideos(videos, false).map((v) => v.id)).toEqual(["a-new", "b-mid", "a-old"]);
     expect(latestVideos(videos, true).map((v) => v.id)).toEqual(["a-new", "b-short", "b-mid", "a-old"]);
+  });
+
+  test("aren't crowded out by a channel's Shorts", async () => {
+    const lists: Record<string, string> = {
+      "channel_id=UCa": feed(entry("short", "2026-12-22T10:00:00+00:00", "shorts"), entry("v1", "2026-12-21T10:00:00+00:00")),
+      "playlist_id=UULFa": feed(entry("v1", "2026-12-21T10:00:00+00:00"), entry("v2", "2026-12-20T10:00:00+00:00")),
+    };
+    const { videos, failed } = await loadFeeds([a], createFeedReader(async (list) => lists[list] ?? null));
+    expect(latestVideos(videos, false).map((v) => v.id)).toEqual(["v1", "v2"]);
+    expect(latestVideos(videos, true).map((v) => v.id)).toEqual(["short", "v1", "v2"]);
+    expect(failed).toEqual([]);
   });
 
   test("still show when one channel fails, and name that channel", async () => {

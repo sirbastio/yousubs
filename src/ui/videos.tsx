@@ -7,8 +7,9 @@ import { Link } from "./link";
 
 const PAGE_SIZE = 60;
 
-async function fetchFeed(channelId: string): Promise<string> {
-  const response = await fetch(`/feeds/videos.xml?channel_id=${channelId}`);
+async function fetchFeed(list: string): Promise<string | null> {
+  const response = await fetch(`/feeds/videos.xml?${list}`);
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error(`YouTube answered ${response.status}`);
   return response.text();
 }
