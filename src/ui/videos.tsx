@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { type FeedResult, type Video, createFeedReader, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
-import { relativeTime, viewCount } from "../wording";
+import { nothingToShow, relativeTime, viewCount } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { ViewsIcon } from "./icons";
 import { Link } from "./link";
@@ -72,7 +72,15 @@ function VideoCard({ video }: { video: Video }) {
   );
 }
 
-export function Videos({ channels, showShorts }: { channels: Channel[]; showShorts: boolean }) {
+export function Videos({
+  channels,
+  showShorts,
+  watched,
+}: {
+  channels: Channel[];
+  showShorts: boolean;
+  watched: Set<string>;
+}) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -97,7 +105,8 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
   }, [channelIds, attempt]);
 
   if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
-  const videos = latestVideos(result?.videos ?? [], showShorts);
+  const unwatched = (result?.videos ?? []).filter((video) => !watched.has(video.id));
+  const videos = latestVideos(unwatched, showShorts);
   if (!result || (result.waiting > 0 && videos.length === 0)) {
     return (
       <p class="empty" role="status">
@@ -129,9 +138,7 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
         </p>
       )}
       {videos.length === 0 && result.failed.length < channels.length && (
-        <p class="empty">
-          {result.videos.length > 0 ? "Only Shorts lately. Turn on Show Shorts to see them." : "No videos yet."}
-        </p>
+        <p class="empty">{nothingToShow(result.videos, unwatched)}</p>
       )}
       <ul class="videos">
         {videos.slice(0, shown).map((video) => (

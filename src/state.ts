@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { type Library, emptyLibrary } from "./library";
 import { createStore } from "./store";
+import { type Watched, neverRead } from "./watched";
 import type { PageChannel } from "./youtube-data";
 
 interface State {
@@ -10,6 +11,7 @@ interface State {
   account: string | null;
   refreshes: Record<string, Refresh>;
   groupsOpen: boolean;
+  watched: Record<string, Watched>;
 }
 
 export interface Refresh {
@@ -23,6 +25,7 @@ export interface Refresh {
 const AVATARS_KEY = "avatars";
 const REFRESHES_KEY = "refreshes";
 const GROUPS_OPEN_KEY = "groupsOpen";
+const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 
 const store = createStore({
@@ -37,6 +40,7 @@ let state: State = {
   account: null,
   refreshes: {},
   groupsOpen: true,
+  watched: {},
 };
 const listeners = new Set<() => void>();
 let messageTimer = 0;
@@ -73,6 +77,7 @@ async function loadLocal<T>(key: string): Promise<Record<string, T>> {
 
 const loadAvatars = () => loadLocal<string>(AVATARS_KEY);
 export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
+export const loadWatched = () => loadLocal<Watched>(WATCHED_KEY);
 
 async function loadGroupsOpen(): Promise<boolean> {
   return (await chrome.storage.local.get(GROUPS_OPEN_KEY))[GROUPS_OPEN_KEY] !== false;
@@ -89,10 +94,25 @@ export async function saveRefresh(account: string, refresh: Refresh): Promise<vo
   setState({ refreshes });
 }
 
+export const changeWatched = (change: (watched: State["watched"]) => State["watched"]): Promise<void> =>
+  navigator.locks.request("yousubs-watched", async () => {
+    const watched = change(await loadWatched());
+    await chrome.storage.local.set({ [WATCHED_KEY]: watched });
+    setState({ watched });
+  });
+
+export const setHideWatched = (account: string, hide: boolean): Promise<void> =>
+  changeWatched(({ [account]: known = neverRead, ...others }) => (hide ? { ...others, [account]: known } : others));
+
 export async function start(): Promise<void> {
   const refresh = async () => setState({ library: await store.load() });
   const refreshLocal = async () =>
-    setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes(), groupsOpen: await loadGroupsOpen() });
+    setState({
+      avatars: await loadAvatars(),
+      refreshes: await loadRefreshes(),
+      groupsOpen: await loadGroupsOpen(),
+      watched: await loadWatched(),
+    });
   chrome.storage.onChanged.addListener(async (_changes, area) => {
     if (area === "sync") await refresh();
     if (area === "local") await refreshLocal();

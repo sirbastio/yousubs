@@ -130,6 +130,24 @@ async function pretendSubscribedTo(page, channels, account = FIRST_ACCOUNT) {
   }, account);
 }
 
+async function pretendWatched(page, videos) {
+  const asked = [];
+  await page.route("**/feed/history", (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
+    asked.push(Date.now());
+    const contents = videos.map(([contentId, startPercent]) => {
+      const progressBar = { thumbnailOverlayProgressBarViewModel: { startPercent } };
+      const overlays = [{ thumbnailBottomOverlayViewModel: { progressBar } }];
+      const contentImage = { thumbnailViewModel: { overlays } };
+      return { lockupViewModel: { contentId, contentType: "LOCKUP_CONTENT_TYPE_VIDEO", contentImage } };
+    });
+    const config = JSON.stringify({ DATASYNC_ID: FIRST_ACCOUNT });
+    const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${JSON.stringify({ contents })};</script>`;
+    return route.fulfill({ contentType: "text/html", body });
+  });
+  return asked;
+}
+
 async function subscribeOnYouTube(page) {
   await page.route("**/youtubei/v1/subscription/**", (route) => route.fulfill({ json: {} }));
   const read = page.waitForResponse((response) => response.url().endsWith("/feed/channels"));
@@ -220,6 +238,32 @@ const scenarios = {
     same(await shown(), expected(true));
     assert.ok(uploads.some((video) => video.short), "these channels should have a Short to test with");
     await shot("with-shorts");
+  },
+
+  async "hiding watched videos reads the history only while the switch is on"({ page, on, shot }) {
+    const [finished, started] = (await feedOf(MKBHD)).filter((video) => !video.short);
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST, "g1"]], [["g1", "Tech"]]));
+    await pretendSubscribedTo(page, [MKBHD]);
+    const asked = await pretendWatched(page, [[finished.id, 100], [started.id, 40]]);
+    await subscribeOnYouTube(page);
+    await on.openGroup("Tech");
+    await on.allLoaded();
+    const card = ({ id }) => on.view.locator(`.video h3 a[href="/watch?v=${id}"]`);
+    const hide = on.view.getByRole("switch", { name: "Hide watched" });
+    const kept = () => run(`chrome.storage.local.get("watched").then(({ watched }) => watched)`);
+    await card(finished).waitFor();
+    assert.equal(asked.length, 0);
+    await hide.check();
+    await card(finished).waitFor({ state: "detached" });
+    assert.equal(await card(started).count(), 1);
+    assert.deepEqual((await kept())[FIRST].ids, [finished.id]);
+    await shot("hidden");
+    await hide.uncheck();
+    await card(finished).waitFor();
+    assert.deepEqual(await kept(), {});
+    assert.equal(asked.length, 1);
   },
 
   async "4 deleting a subscription's only group sends it to Ungrouped"({ page, on, shot }) {

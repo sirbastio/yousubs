@@ -92,6 +92,27 @@ export function subscriptionsFromPage(data: unknown): { rows: number; more: bool
   };
 }
 
+const WATCHED_FROM = 90;
+
+function videoCards(value: unknown): unknown[] {
+  if (typeof value !== "object" || value === null) return [];
+  const card = at(value, "lockupViewModel");
+  return card === undefined ? Object.values(value).flatMap(videoCards) : [card];
+}
+
+function percentWatched(card: unknown): number {
+  const bar = list(at(card, "contentImage", "thumbnailViewModel", "overlays"))
+    .map((overlay) => at(overlay, "thumbnailBottomOverlayViewModel", "progressBar"))
+    .find((found) => found !== undefined);
+  return Number(at(bar, "thumbnailOverlayProgressBarViewModel", "startPercent") ?? 0);
+}
+
+export const watchedFromPage = (data: unknown): string[] =>
+  videoCards(data)
+    .filter((card) => at(card, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO" && percentWatched(card) >= WATCHED_FROM)
+    .map((card) => at(card, "contentId"))
+    .filter((id): id is string => typeof id === "string" && id !== "");
+
 const linkedPage = (entry: unknown): unknown =>
   at(entry, "guideEntryRenderer", "navigationEndpoint", "browseEndpoint", "browseId");
 

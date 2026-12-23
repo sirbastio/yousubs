@@ -81,12 +81,13 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .group-page { max-width: 2896px; margin: 0 auto; padding: 38px 24px 24px; }
 .group-view header { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .group-view h1 { font-family: "YouTube Marquee", Roboto, sans-serif; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
-.view-bar { display: flex; align-items: center; margin: 12px 0 14px; }
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 12px 0 14px; }
 .chips { display: flex; gap: 12px; }
 .chip { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--yousubs-chip); font-weight: 500; }
 .chip:hover { background: var(--yousubs-chip-hover); }
 .chip[aria-selected="true"] { background: var(--yousubs-text); color: var(--yousubs-page); }
-.switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.switches { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 24px; }
+.switch { display: flex; align-items: center; gap: 12px; white-space: nowrap; cursor: pointer; }
 .switch input { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--yousubs-switch); cursor: pointer; }
 .switch input::before { content: ""; display: block; width: 16px; height: 16px; margin: 2px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
 .switch input:checked { background: var(--yousubs-accent); }

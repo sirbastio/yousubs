@@ -19,13 +19,18 @@ function pageData(html: string): unknown {
   }
 }
 
-export function readSubscriptions(html: string, sidebar: string[]): SubscriptionList | null {
+export function accountPage(html: string): { account: string; data: unknown } | null {
   const account = ACCOUNT.exec(html)?.[1];
   const data = pageData(html);
-  if (!account || !data) return null;
-  const { rows, more, channels } = subscriptionsFromPage(data);
+  return account && data ? { account, data } : null;
+}
+
+export function readSubscriptions(html: string, sidebar: string[]): SubscriptionList | null {
+  const page = accountPage(html);
+  if (!page) return null;
+  const { rows, more, channels } = subscriptionsFromPage(page.data);
   const listed = new Set(channels.map((channel) => channel.id));
   const complete =
     rows > 0 && rows === channels.length && rows !== YOUTUBE_PAGE_LIMIT && !more && sidebar.every((id) => listed.has(id));
-  return { account, channels, complete, more };
+  return { account: page.account, channels, complete, more };
 }
