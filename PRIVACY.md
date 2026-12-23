@@ -5,9 +5,9 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 **What it stores**
 
 - Your groups, and the names and IDs of the channels in YouSubs. For channels you subscribe to it also keeps a short code for the YouTube account they came from, made from the account's ID by one-way scrambling (SHA-256, cut to 8 characters). That stops YouSubs mixing up two accounts. This is kept in Chrome's sync storage. If Chrome sync is on, Google copies it between your own devices.
-- The web addresses of those channels' pictures, when YouSubs last checked your subscriptions and whether that worked, any channels it still has to ask you about, whether the Groups list in the sidebar is open, and, if you've opened a Quiet tab, when each channel last uploaded (used for a day, and deleted when the channel leaves YouSubs). These are kept only on this computer.
+- The web addresses of those channels' pictures, when YouSubs last checked your subscriptions and whether that worked, any channels it still has to ask you about, whether the Groups list in the sidebar is open, whether Shorts are shown, and, if you've opened a Quiet tab, when each channel last uploaded (used for a day, and deleted when the channel leaves YouSubs). These are kept only on this computer.
 - For the dots that mark new videos: the video and channel IDs from your YouTube Subscriptions page as last read, and the IDs of the newest videos when you last opened each group. These are kept only on this computer.
-- If you turn on Hide watched: the IDs of up to 2,000 videos you've watched, when YouSubs last read your history and whether that worked, under the short code for your YouTube account. No titles, and not when or how much you watched. This is kept only on this computer, and turning the switch off deletes it.
+- Unless you turn off Hide watched: the IDs of up to 2,000 videos you've watched, when YouSubs last read your history and whether that worked, under the short code for your YouTube account. No titles, and not when or how much you watched. This is kept only on this computer, and turning the switch off deletes it.
 
 **What it reads**
 
@@ -15,7 +15,7 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 - Which YouTube account is signed in, whenever you open a YouTube page.
 - Your YouTube subscriptions page and the subscriptions in YouTube's sidebar. YouSubs reads these by itself when you open YouTube or come back to it (at most once a minute), every ten minutes or so while you browse it, and just after you subscribe or unsubscribe there. To notice that, it looks at the addresses of the requests the YouTube page makes, not their contents.
 - The latest videos on your YouTube Subscriptions page, to mark groups with new videos. YouSubs reads it when you open YouTube, come back to it or browse it, at most every ten minutes, and only if you're signed in and have a group.
-- Your YouTube history page, only while Hide watched is on for your account. YouSubs reads it when you turn the switch on, and when you open a group's videos or come back to them, at most once a minute.
+- Your YouTube history page, if you're signed in, so that groups leave out videos you've watched. YouSubs reads it when you open a group's videos or come back to them, at most once a minute. Hide watched is on to begin with. Turn it off on a group's page and YouSubs stops reading your history.
 - YouTube's public video feeds for the channels in a group or in Ungrouped, when you open its Videos or Quiet tab.
 - A shared group's link, when you open one. YouSubs saves nothing from it unless you press Add group. The group is then kept with your others.
 

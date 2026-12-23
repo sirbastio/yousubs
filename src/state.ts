@@ -15,6 +15,7 @@ interface State {
   refreshes: Record<string, Refresh>;
   latest: Record<string, Latest>;
   groupsOpen: boolean;
+  showShorts: boolean;
   watched: Record<string, Watched>;
 }
 
@@ -31,6 +32,7 @@ const LAST_UPLOADS_KEY = "lastUploads";
 const REFRESHES_KEY = "refreshes";
 const LATEST_KEY = "latest";
 const GROUPS_OPEN_KEY = "groupsOpen";
+const SHOW_SHORTS_KEY = "showShorts";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 
@@ -48,6 +50,7 @@ let state: State = {
   refreshes: {},
   latest: {},
   groupsOpen: true,
+  showShorts: true,
   watched: {},
 };
 const listeners = new Set<() => void>();
@@ -89,13 +92,16 @@ export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
 export const loadLatest = () => loadLocal<Latest>(LATEST_KEY);
 export const loadWatched = () => loadLocal<Watched>(WATCHED_KEY);
 
-async function loadGroupsOpen(): Promise<boolean> {
-  return (await chrome.storage.local.get(GROUPS_OPEN_KEY))[GROUPS_OPEN_KEY] !== false;
-}
+const isOn = async (key: string): Promise<boolean> => (await chrome.storage.local.get(key))[key] !== false;
 
 export async function setGroupsOpen(groupsOpen: boolean): Promise<void> {
   setState({ groupsOpen });
   await chrome.storage.local.set({ [GROUPS_OPEN_KEY]: groupsOpen });
+}
+
+export async function setShowShorts(showShorts: boolean): Promise<void> {
+  setState({ showShorts });
+  await chrome.storage.local.set({ [SHOW_SHORTS_KEY]: showShorts });
 }
 
 export async function saveRefresh(account: string, refresh: Refresh): Promise<void> {
@@ -128,7 +134,7 @@ export const changeWatched = (change: (watched: State["watched"]) => State["watc
   });
 
 export const setHideWatched = (account: string, hide: boolean): Promise<void> =>
-  changeWatched(({ [account]: known = neverRead, ...others }) => (hide ? { ...others, [account]: known } : others));
+  changeWatched((watched) => ({ ...watched, [account]: hide ? neverRead : { ...neverRead, off: true } }));
 
 export async function start(): Promise<void> {
   const refresh = async () => setState({ library: await store.load() });
@@ -138,7 +144,8 @@ export async function start(): Promise<void> {
       lastUploads: await loadLastUploads(),
       refreshes: await loadRefreshes(),
       latest: await loadLatest(),
-      groupsOpen: await loadGroupsOpen(),
+      groupsOpen: await isOn(GROUPS_OPEN_KEY),
+      showShorts: await isOn(SHOW_SHORTS_KEY),
       watched: await loadWatched(),
     });
   chrome.storage.onChanged.addListener(async (_changes, area) => {

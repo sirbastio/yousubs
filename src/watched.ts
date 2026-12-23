@@ -5,6 +5,7 @@ export interface Watched {
   ids: string[];
   read: number;
   failed: boolean;
+  off?: boolean;
 }
 
 const MOST_IDS = 2000;

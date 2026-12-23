@@ -1,7 +1,7 @@
 import { accountCode } from "./account";
 import { onOpening } from "./refresh";
 import { changeWatched, loadWatched } from "./state";
-import { readHistory, waitToRead, withLatest } from "./watched";
+import { neverRead, readHistory, waitToRead, withLatest } from "./watched";
 
 const LOCK = "yousubs-history";
 
@@ -17,16 +17,16 @@ async function fetchWatched(account: string): Promise<string[] | null> {
 
 const readWhenAllowed = (account: string): Promise<number> =>
   navigator.locks.request(LOCK, async () => {
-    const last = (await loadWatched())[account];
-    if (!last) return 0;
+    const last = (await loadWatched())[account] ?? neverRead;
+    if (last.off) return 0;
     const wait = waitToRead(last, Date.now());
     if (wait > 0) return wait;
     const read = Date.now();
     const latest = await fetchWatched(account);
     // The switch may have been turned off meanwhile. Then nothing may be kept.
     await changeWatched((watched) => {
-      const known = watched[account];
-      if (!known) return watched;
+      const known = watched[account] ?? neverRead;
+      if (known.off) return watched;
       return { ...watched, [account]: { ids: withLatest(known.ids, latest ?? []), read, failed: latest === null } };
     });
     return 0;

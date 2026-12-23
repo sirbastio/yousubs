@@ -4,6 +4,7 @@ import type { Channel } from "../library";
 import { searchFor } from "../search";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
+import { useColumns } from "./columns";
 import { ViewsIcon } from "./icons";
 import { Link } from "./link";
 import { NotLoaded, SHOW_EVERY, StillLoading } from "./loading";
@@ -11,8 +12,8 @@ import { ShortsShelf } from "./shorts-shelf";
 import { Thumbnail } from "./thumbnail";
 
 const PAGE_SIZE = 60;
-// Where YouTube puts its own Shorts shelf.
-const VIDEOS_ABOVE_SHORTS = 9;
+// As on YouTube's homepage: two rows, or three videos when there is one column.
+const videosAboveShorts = (columns: number): number => (columns === 1 ? 3 : columns * 2);
 const LOAD_AHEAD = "1000px";
 
 async function fetchFeed(list: string): Promise<string | null> {
@@ -73,6 +74,7 @@ interface Props {
 export function Videos({ channels, showShorts, watched, search, onLoaded }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [columns, list] = useColumns();
   const [paging, setPaging] = useState({ search, shown: PAGE_SIZE });
   const shown = paging.search === search ? paging.shown : PAGE_SIZE;
   const channelIds = channels.map((channel) => channel.id).join();
@@ -108,7 +110,7 @@ export function Videos({ channels, showShorts, watched, search, onLoaded }: Prop
   const shorts = showShorts ? latestShorts(unwatched) : [];
   const nothing = videos.length === 0 && shorts.length === 0;
   const cards = videos.slice(0, shown).map((video) => <VideoCard key={video.id} video={video} />);
-  if (shorts.length > 0) cards.splice(VIDEOS_ABOVE_SHORTS, 0, <ShortsShelf key="shorts" shorts={shorts} />);
+  if (shorts.length > 0) cards.splice(videosAboveShorts(columns), 0, <ShortsShelf key="shorts" shorts={shorts} />);
   if (!result || (result.waiting > 0 && nothing)) {
     return (
       <p class="empty" role="status">
@@ -128,7 +130,9 @@ export function Videos({ channels, showShorts, watched, search, onLoaded }: Prop
           {nothingToShow(found, unwatched, search.trim())}
         </p>
       )}
-      <ul class="videos">{cards}</ul>
+      <ul ref={list} class="videos">
+        {cards}
+      </ul>
       {videos.length > shown && (
         <MoreWhenNear key={`${shown} ${search}`} onNear={() => setPaging({ search, shown: shown + PAGE_SIZE })} />
       )}

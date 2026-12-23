@@ -36,9 +36,9 @@ The list and what has been seen stay on this computer, because they change too o
 
 The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Add to group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
 
-## Watched videos are hidden only when the user asks
+## Watched videos are hidden unless the user turns it off
 
-The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Turning on Hide watched is how they agree to that, so it is off at first and each YouTube account has its own switch. Turning it off deletes what was kept.
+The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Hide watched is on at first, because most people open a group to find something new. What it reads stays on the computer. Each YouTube account has its own switch, and turning it off deletes what was kept and stops the reading.
 
 The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
 
@@ -64,7 +64,7 @@ Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs al
 
 ## Shorts have a shelf of their own
 
-Show Shorts adds one shelf below the ninth video, where YouTube's Subscriptions page has it, so Shorts never mix with the videos. It copies YouTube's sizes and columns, and shows one row until the user asks for more. It leaves out YouTube's red Shorts logo, because YouSubs isn't YouTube's. A Short opens in YouTube's Shorts player.
+Shorts sit on one shelf below the second row of videos, or the third video when there is one column, so they never mix with the videos. That is where YouTube's homepage has them. The shelf copies YouTube's icon, sizes and columns, and shows one row until the user asks for more. A Short opens in YouTube's Shorts player. Show Shorts is on at first, and YouSubs remembers it when it's turned off.
 
 ## Subscriptions appear by themselves
 

@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { Video } from "../feed";
 import { viewCount } from "../wording";
-import { ChevronIcon } from "./icons";
+import { useColumns } from "./columns";
+import { ChevronIcon, ShortsIcon } from "./icons";
 import { Link } from "./link";
 import { Thumbnail } from "./thumbnail";
 
@@ -23,20 +24,14 @@ function Short({ short }: { short: Video }) {
 }
 
 export function ShortsShelf({ shorts }: { shorts: Video[] }) {
-  const list = useRef<HTMLUListElement>(null);
-  const [columns, setColumns] = useState(1);
+  const [columns, list] = useColumns();
   const [rows, setRows] = useState(1);
-  useLayoutEffect(() => {
-    const count = () => setColumns(getComputedStyle(list.current!).gridTemplateColumns.split(" ").length);
-    const resized = new ResizeObserver(count);
-    resized.observe(list.current!);
-    count();
-    return () => resized.disconnect();
-  }, []);
   const hasMore = shorts.length > columns * rows;
   return (
     <li class="shorts">
-      <h2>Shorts</h2>
+      <h2>
+        <ShortsIcon /> Shorts
+      </h2>
       <ul ref={list} aria-label="Shorts">
         {shorts.slice(0, columns * rows).map((short) => (
           <Short key={short.id} short={short} />

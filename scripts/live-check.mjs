@@ -275,13 +275,15 @@ const scenarios = {
     };
     const same = (actual, wanted) =>
       assert.deepEqual(actual.map((t) => t.replace(/\s+/g, " ")), wanted.map((t) => t.replace(/\s+/g, " ")));
-    same(await shown(), expected(false));
-    await shot("without-shorts");
-    assert.equal(await on.view.locator(".shorts").count(), 0);
-    await on.view.getByRole("switch").check();
-    same(await shown(), expected(false));
     assert.ok(expected(true).length > 0, "these channels should have a Short to test with");
     const shorts = on.view.locator(".shorts");
+    await shorts.waitFor();
+    await on.view.getByRole("switch").uncheck();
+    same(await shown(), expected(false));
+    assert.equal(await shorts.count(), 0);
+    await shot("without-shorts");
+    await on.view.getByRole("switch").check();
+    same(await shown(), expected(false));
     await shorts.scrollIntoViewIfNeeded();
     await page.waitForTimeout(PAUSE);
     await shot("with-shorts");
@@ -298,7 +300,7 @@ const scenarios = {
     await shot("short-opened");
   },
 
-  async "hiding watched videos reads the history only while the switch is on"({ page, on, shot }) {
+  async "hiding watched videos is on until turned off, and then reads and keeps nothing"({ page, on, shot }) {
     const [finished, started] = (await feedOf(MKBHD)).filter((video) => !video.short);
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
@@ -311,16 +313,18 @@ const scenarios = {
     const card = ({ id }) => on.view.locator(`.video h3 a[href="/watch?v=${id}"]`);
     const hide = on.view.getByRole("switch", { name: "Hide watched" });
     const kept = () => run(`chrome.storage.local.get("watched").then(({ watched }) => watched)`);
-    await card(finished).waitFor();
-    assert.equal(asked.length, 0);
-    await hide.check();
+    await card(started).waitFor();
     await card(finished).waitFor({ state: "detached" });
-    assert.equal(await card(started).count(), 1);
+    assert.equal(await hide.isChecked(), true);
     assert.deepEqual((await kept())[FIRST].ids, [finished.id]);
     await shot("hidden");
     await hide.uncheck();
     await card(finished).waitFor();
-    assert.deepEqual(await kept(), {});
+    assert.deepEqual((await kept())[FIRST], { ids: [], read: 0, failed: false, off: true });
+    await on.visit(MKBHD.handle);
+    await on.openGroup("Tech");
+    await card(finished).waitFor();
+    assert.equal(await hide.isChecked(), false);
     assert.equal(asked.length, 1);
   },
 
@@ -644,8 +648,10 @@ const scenarios = {
     const [first] = (await feedOf(MKBHD)).filter((video) => video.short);
     await on.visit(`shorts/${first.id}`);
     await page.locator("ytd-shorts-carousel yt-reel-channel-bar-view-model").waitFor({ state: "attached" });
-    await on.button.waitFor();
-    assert.match(await on.button.getAttribute("aria-label"), new RegExp(MKBHD.name));
+    await page.waitForFunction(
+      (name) => document.querySelector("#yousubs-button")?.shadowRoot.querySelector("button")?.ariaLabel.includes(name),
+      MKBHD.name,
+    );
     await shot("carousel");
   },
 

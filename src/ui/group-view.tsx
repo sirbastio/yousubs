@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { readHistoryWhileOpen } from "../history";
 import { UNGROUPED, channelsIn } from "../library";
-import { markSeen, setHideWatched, useYouSubs } from "../state";
+import { markSeen, setHideWatched, setShowShorts, useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { GroupMenu } from "./group-menu";
 import { Popover } from "./popover";
@@ -21,13 +21,12 @@ function Switch({ text, on, onChange }: { text: string; on: boolean; onChange: (
 }
 
 export function GroupView({ view }: { view: string }) {
-  const { library, account, refreshes, watched } = useYouSubs();
+  const { library, account, refreshes, showShorts, watched } = useYouSubs();
   const refresh = account ? refreshes[account] : undefined;
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
-  const [showShorts, setShowShorts] = useState(false);
   const [search, setSearch] = useState("");
   const watchedHere = account ? watched[account] : undefined;
-  const hideWatched = watchedHere !== undefined;
+  const hideWatched = !watchedHere?.off;
   useEffect(() => {
     if (account && hideWatched && tab === "videos") return readHistoryWhileOpen(account);
   }, [account, hideWatched, tab]);
@@ -82,7 +81,7 @@ export function GroupView({ view }: { view: string }) {
               {account && (
                 <Switch text="Hide watched" on={hideWatched} onChange={(hide) => void setHideWatched(account, hide)} />
               )}
-              <Switch text="Show Shorts" on={showShorts} onChange={setShowShorts} />
+              <Switch text="Show Shorts" on={showShorts} onChange={(show) => void setShowShorts(show)} />
             </div>
           )}
         </div>
