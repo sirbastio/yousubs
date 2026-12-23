@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { matches } from "../src/search";
 import { findIcons } from "../src/ui/group-icon";
 
 const first = (wanted: string) => findIcons(wanted)[0]?.label;
@@ -23,9 +22,4 @@ test("icons already saved with groups still exist", () => {
     "music gaming films tv podcasts sport fitness food tech coding science learning books news money work travel cars home diy art photography comedy animals nature kids space heart star";
   const icons = findIcons("").map(({ icon }) => icon);
   for (const icon of saved.split(" ")) expect(icons).toContain(icon);
-});
-
-test("matching ignores case, accents and word order", () => {
-  expect(matches("Pokémon Café", "cafe pokemon")).toBe(true);
-  expect(matches("Pokémon Café", "cafe tea")).toBe(false);
 });

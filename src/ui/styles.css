@@ -83,17 +83,26 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .group-page { max-width: 2896px; margin: 0 auto; padding: 38px 24px 24px; }
 .group-view header { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .group-view h1 { font-family: "YouTube Marquee", Roboto, sans-serif; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
-.view-bar { display: flex; align-items: center; margin: 12px 0 14px; }
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 14px; }
 .chips { display: flex; gap: 12px; }
 .chip { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--yousubs-chip); font-weight: 500; }
 .chip:hover { background: var(--yousubs-chip-hover); }
 .chip[aria-selected="true"] { background: var(--yousubs-text); color: var(--yousubs-page); }
+.search { position: relative; flex: 1 1 160px; max-width: 240px; }
+.search > svg { position: absolute; top: 7px; left: 11px; width: 18px; height: 18px; color: var(--yousubs-quiet); pointer-events: none; }
+.search input { display: block; width: 100%; height: 32px; padding: 0 34px 0 36px; border: 1px solid var(--yousubs-line); border-radius: 16px; background: transparent; appearance: none; }
+.search input::placeholder { color: var(--yousubs-quiet); opacity: 1; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search input:focus { outline: 1px solid var(--yousubs-accent); outline-offset: -1px; border-color: var(--yousubs-accent); }
+.search button { position: absolute; top: 2px; right: 3px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.search button:hover { background: var(--yousubs-chip); }
+.search button svg { width: 18px; height: 18px; }
 .switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .switch input { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--yousubs-switch); cursor: pointer; }
 .switch input::before { content: ""; display: block; width: 16px; height: 16px; margin: 2px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
 .switch input:checked { background: var(--yousubs-accent); }
 .switch input:checked::before { translate: 16px; }
-.empty { padding: 48px 0; text-align: center; color: var(--yousubs-quiet); font-size: 16px; }
+.empty { padding: 48px 0; overflow-wrap: anywhere; text-align: center; color: var(--yousubs-quiet); font-size: 16px; }
 .still-loading { position: absolute; margin-top: -14px; font-size: 12px; line-height: 14px; }
 .notice.above { margin: 16px 0 0; }
 .notice a { color: var(--yousubs-accent); }

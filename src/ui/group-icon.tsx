@@ -1,4 +1,4 @@
-import { matches } from "../search";
+import { searchFor } from "../search";
 import { drawings } from "./icon-drawings";
 import { FolderIcon } from "./icons";
 
@@ -14,8 +14,9 @@ const choices: IconChoice[] = [
 ];
 
 export function findIcons(wanted: string): IconChoice[] {
-  const named = choices.filter(({ label }) => matches(label, wanted));
-  const related = choices.filter((choice) => !named.includes(choice) && matches(`${choice.label} ${choice.words}`, wanted));
+  const matches = searchFor(wanted);
+  const named = choices.filter(({ label }) => matches(label));
+  const related = choices.filter((choice) => !named.includes(choice) && matches(`${choice.label} ${choice.words}`));
   return [...named, ...related];
 }
 

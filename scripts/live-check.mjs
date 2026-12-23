@@ -345,6 +345,53 @@ const scenarios = {
     assert.equal(await on.view.getByRole("checkbox", { name: /^Select/ }).count(), 0);
   },
 
+  async "searching finds channels and videos, and keeps ticks it hides"({ page, on, shot }) {
+    const others = Array.from({ length: 40 }, (_, i) => ({ id: `UC${String(i).padStart(22, "0")}`, name: `Zed ${i}` }));
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([MKBHD, VERITASIUM, KURZGESAGT, ...others].map((channel) => [channel, FIRST]), [["g1", "Science"]]));
+    await on.openGroup("Ungrouped");
+    await on.view.getByText("43 channels").waitFor();
+    const search = on.view.getByRole("searchbox");
+    const only = (channel) => on.view.locator(".channel:only-child", { hasText: channel.name });
+    const pick = (channel) => on.view.getByRole("checkbox", { name: `Select ${channel.name}`, exact: true });
+    const says = (text) => on.view.locator(".select-bar").getByText(text, { exact: true }).waitFor();
+    await search.pressSequentially("TASIUM véri");
+    await only(VERITASIUM).waitFor();
+    await pick(VERITASIUM).check();
+    await search.fill("zed 3");
+    await says("1 selected, 1 not shown");
+    assert.equal((await on.names("channels")).length, 13);
+    const all = on.view.locator(".select-bar input");
+    await all.click();
+    await says("14 selected, 1 not shown");
+    await shot("hidden-tick");
+    await all.click();
+    await says("1 selected, 1 not shown");
+    await search.fill("kurz");
+    await pick(KURZGESAGT).check();
+    await says("2 selected, 1 not shown");
+    await search.press("Escape");
+    await says("2 selected");
+    assert.equal(await search.inputValue(), "");
+    await on.view.getByRole("button", { name: "Add selected channels to a group" }).click();
+    await on.view.getByRole("button", { name: "Science", exact: true }).click();
+    await on.view.getByText("41 channels").waitFor();
+    await search.fill("zed");
+    await on.openGroup("Science");
+    assert.equal(await search.inputValue(), "");
+    await on.allLoaded();
+    await search.fill("nutshell kurz");
+    await on.view.locator(".video", { hasText: VERITASIUM.name }).first().waitFor({ state: "detached" });
+    const channels = await on.view.locator(".video-facts a").allInnerTexts();
+    assert.ok(channels.length > 0 && channels.every((name) => name === KURZGESAGT.name), channels.join());
+    await shot("videos");
+    await search.fill("qqxxzz");
+    await on.view.getByText("No videos match “qqxxzz”.").waitFor();
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    await on.view.getByText("No channels match “qqxxzz”.").waitFor();
+  },
+
   async "9 a refresh asks only about the unsubscribed channel, and keep keeps it"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);

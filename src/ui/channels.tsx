@@ -1,16 +1,27 @@
 import { useRef, useState } from "preact/hooks";
 import { type Channel, UNGROUPED, setMembership } from "../library";
+import { searchFor, toggleShown } from "../search";
 import { changeLibrary, useYouSubs } from "../state";
 import { ChannelAvatar } from "./channel-avatar";
 import { AddSelectedButton, AddToGroupButton } from "./group-picker";
 import { Link } from "./link";
 import { UnsubscribeButton } from "./unsubscribe-button";
 
-export function Channels({ channels, view }: { channels: Channel[]; view: string }) {
+interface Props {
+  channels: Channel[];
+  view: string;
+  search: string;
+}
+
+export function Channels({ channels, view, search }: Props) {
   const { account, avatars } = useYouSubs();
   const [chosen, setChosen] = useState<string[]>([]);
   const list = useRef<HTMLUListElement>(null);
   const selected = channels.filter(({ id }) => chosen.includes(id));
+  const matches = searchFor(search);
+  const shown = channels.filter(({ name }) => matches(name));
+  const selectedShown = selected.filter((channel) => shown.includes(channel));
+  const notShown = selected.length - selectedShown.length;
   if (channels.length === 0) {
     return (
       <p class="empty">
@@ -20,9 +31,14 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
       </p>
     );
   }
+  const noMatch = shown.length === 0 && (
+    <p class="empty" role="status">
+      No channels match “{search.trim()}”.
+    </p>
+  );
   const rows = (
     <ul ref={list} class="channels" tabIndex={-1} aria-label="Channels">
-      {channels.map((channel) => (
+      {shown.map((channel) => (
         <li key={channel.id} class="channel">
           {view === UNGROUPED && (
             <label class="select">
@@ -63,33 +79,39 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
       ))}
     </ul>
   );
-  if (view !== UNGROUPED) return rows;
+  if (view !== UNGROUPED) return noMatch || rows;
   return (
     <>
-      <div class="select-bar">
-        <label class="select">
-          <input
-            type="checkbox"
-            checked={selected.length === channels.length}
-            indeterminate={selected.length > 0 && selected.length < channels.length}
-            onChange={(event) => {
-              const all = selected.length === 0;
-              event.currentTarget.checked = all;
-              setChosen(all ? channels.map(({ id }) => id) : []);
-            }}
-          />
-          <span aria-live="polite">{selected.length > 0 ? `${selected.length} selected` : "Select all"}</span>
-        </label>
-        {selected.length > 0 && (
-          <AddSelectedButton
-            channels={selected}
-            onAdded={() => {
-              setChosen([]);
-              list.current?.focus({ preventScroll: true });
-            }}
-          />
-        )}
-      </div>
+      {(shown.length > 0 || selected.length > 0) && (
+        <div class="select-bar">
+          <label class="select">
+            <input
+              type="checkbox"
+              disabled={shown.length === 0}
+              checked={shown.length > 0 && selectedShown.length === shown.length}
+              indeterminate={selectedShown.length > 0 && selectedShown.length < shown.length}
+              onChange={(event) => {
+                event.currentTarget.checked = selectedShown.length === 0;
+                setChosen(toggleShown(chosen, shown.map(({ id }) => id)));
+              }}
+            />
+            <span aria-live="polite">
+              {selected.length > 0 ? `${selected.length} selected` : "Select all"}
+              {notShown > 0 && `, ${notShown} not shown`}
+            </span>
+          </label>
+          {selected.length > 0 && (
+            <AddSelectedButton
+              channels={selected}
+              onAdded={() => {
+                setChosen([]);
+                list.current?.focus({ preventScroll: true });
+              }}
+            />
+          )}
+        </div>
+      )}
+      {noMatch}
       {rows}
     </>
   );
