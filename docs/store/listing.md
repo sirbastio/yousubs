@@ -8,34 +8,58 @@
 
 **Language:** English
 
-**Visibility:** Unlisted, in all regions, free
+**Visibility:** Public, in all regions, free
 
 **Description:**
 
-> Too many subscriptions in one long list? YouSubs lets you sort channels into your own groups, right inside YouTube.
+> Group your YouTube subscriptions right in YouTube's sidebar.
 >
-> • Add any channel to a group from its page, its videos or its Shorts
-> • Put a channel in as many groups as you like, whether or not you subscribe to it
-> • Open a group from the Groups list in the sidebar to see its latest videos, newest first
-> • Hide or show Shorts with one switch
-> • Your subscriptions appear by themselves, ready to sort or unsubscribe from
-> • Light and dark, matching YouTube
+> Add channels from any channel page, video, or Short, then open a group to browse its latest videos and Shorts in one place. Search inside a group, hide watched videos, share a group with a link, and keep your groups synced across Chrome.
 >
-> No account and no tracking. Your groups are saved in your own Chrome profile.
+> Free and open source, with no extra account or server. YouSubs is not affiliated with YouTube or Google.
+
+**Single purpose:** Organize YouTube subscriptions and channels into custom groups and view their video feeds directly on YouTube.
+
+**Storage justification:**
+
+> YouSubs has no server and uses chrome.storage for groups, settings, and local caches.
 >
-> YouSubs is an independent, open source project. It isn't affiliated with or endorsed by YouTube or Google.
+> chrome.storage.sync (synced across your devices by Google when Chrome sync is on) saves:
+> - Groups: IDs, names, order, and optional icon names.
+> - Channels: IDs, names, group memberships, and 8-char SHA-256 hashes of YouTube's account ID (never raw IDs).
+>
+> chrome.storage.local (on-device only) saves:
+> - Channel avatar URLs.
+> - Recent videos per channel (ID, title, publish time, views, Shorts flag).
+> - Last-upload timestamps and check times (for inactive markers).
+> - Per-account subscription refresh status, error text, and unsubscribed channel IDs.
+> - Per-account recent subscription feed video/channel IDs, check status, and per-group seen video IDs (for new-video dots).
+> - Per-account Hide watched setting, check status, and up to 2,000 watched video IDs (cleared when off).
+> - UI state: sidebar groups expanded/collapsed and Show Shorts.
 
-**Single purpose:** Organise YouTube channels into groups and browse them on YouTube.
+**Host permission justification:**
 
-**Permission reasons**
-
-- `storage`: saves the user's groups, their channel list, the channels' picture addresses and when it last checked subscriptions.
-- Access to `www.youtube.com`: shows the button, sidebar section and group view, reads the user's subscriptions page when they open or return to YouTube, while they browse it and after they subscribe or unsubscribe, loads public video feeds, and unsubscribes from a channel when the user asks for that and confirms.
+> YouSubs runs on www.youtube.com (no server) to add its sidebar, Add to group buttons, and group/shared views, navigate, and run user-confirmed unsubscribes.
+>
+> On open pages, it reads:
+> - Channel, watch, and Shorts data: channel IDs, names, avatars (including collaborators).
+> - Page config (LOGGED_IN, DATASYNC_ID hashed locally) and sidebar subscribed channel IDs.
+> - Resource timing entries for subscription changes to refresh subscriptions and confirm unsubscribes.
+>
+> It fetches on www.youtube.com:
+> - /feed/channels (subscriptions: IDs, names, avatars) and, when groups exist, /feed/subscriptions (recent video/channel IDs for new-video dots); on by default when signed in.
+> - /feed/history (watch history: video IDs 90%+ watched) while a group's Videos tab is open to hide watched videos; on by default when signed in, off via Hide watched.
+> - Public /feeds/videos.xml feeds and signed-out /playlist upload/Shorts pages for videos and upload dates.
 
 **Remote code:** none.
 
 **Privacy policy:** https://github.com/sirbastio/yousubs/blob/main/PRIVACY.md
 
-**Data disclosure:** the form asks what the extension handles. YouSubs handles website content: channel names, IDs and picture addresses, and a short one-way code for the YouTube account each subscribed channel came from. It also keeps the group names the user types. All of it is stored only in the user's own Chrome profile. Nothing is sold, shared or sent to the developer.
+**Data usage:** tick two boxes.
+
+- Website content: channel names, IDs and pictures, and the IDs, titles, dates and view counts of videos.
+- Web history: the IDs of videos the user has watched, read from YouTube's history page unless they turn off Hide watched.
+
+Then tick the three statements below them: no selling, no unrelated use, and no use for credit checks.
 
 **Images:** `static/icons/128.png` for the icon, and the numbered screenshots in this folder (1280 × 800).

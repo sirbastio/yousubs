@@ -1,23 +1,40 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
+import { readHistoryWhileOpen } from "../history";
 import { UNGROUPED, channelsIn } from "../library";
-import { useYouSubs } from "../state";
+import { markSeen, setHideWatched, setShowShorts, useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { GroupMenu } from "./group-menu";
 import { Popover } from "./popover";
+import { SearchBox } from "./search-box";
 import { Videos } from "./videos";
 
 type Tab = "videos" | "channels";
 
+function Switch({ text, on, onChange }: { text: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label class="switch">
+      <span>{text}</span>
+      <input type="checkbox" role="switch" checked={on} onChange={(event) => onChange(event.currentTarget.checked)} />
+    </label>
+  );
+}
+
 export function GroupView({ view }: { view: string }) {
-  const { library, account, refreshes } = useYouSubs();
+  const { library, account, refreshes, showShorts, watched } = useYouSubs();
   const refresh = account ? refreshes[account] : undefined;
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
-  const [showShorts, setShowShorts] = useState(false);
+  const [search, setSearch] = useState("");
+  const watchedHere = account ? watched[account] : undefined;
+  const hideWatched = !watchedHere?.off;
+  const channels = channelsIn(library, view);
+  const hasVideosToHide = hideWatched && tab === "videos" && channels.length > 0;
+  useEffect(() => {
+    if (account && hasVideosToHide) return readHistoryWhileOpen(account);
+  }, [account, hasVideosToHide]);
   const group = library.groups.find(({ id }) => id === view);
   const name = view === UNGROUPED ? "Ungrouped" : group?.name;
   if (!name) return <p class="empty">This group doesn't exist any more.</p>;
 
-  const channels = channelsIn(library, view);
   const tabButton = (value: Tab, text: string) => (
     <button type="button" role="tab" aria-selected={tab === value} class="chip" onClick={() => setTab(value)}>
       {text}
@@ -51,24 +68,33 @@ export function GroupView({ view }: { view: string }) {
             {tabButton("videos", "Videos")}
             {tabButton("channels", "Channels")}
           </div>
+          {channels.length > 0 && (
+            <SearchBox
+              label={tab === "videos" ? "Search videos" : "Search channels"}
+              search={search}
+              onSearch={setSearch}
+            />
+          )}
           {tab === "videos" && (
-            <label class="switch push-right">
-              <span>Show Shorts</span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={showShorts}
-                onChange={(event) => setShowShorts(event.currentTarget.checked)}
-              />
-            </label>
+            <div class="switches push-right">
+              {account && (
+                <Switch text="Hide watched" on={hideWatched} onChange={(hide) => void setHideWatched(account, hide)} />
+              )}
+              <Switch text="Show Shorts" on={showShorts} onChange={(show) => void setShowShorts(show)} />
+            </div>
           )}
         </div>
         <div role="tabpanel">
-          {tab === "videos" ? (
-            <Videos channels={channels} showShorts={showShorts} />
-          ) : (
-            <Channels channels={channels} view={view} />
+          {tab === "videos" && (
+            <Videos
+              channels={channels}
+              showShorts={showShorts}
+              watched={new Set(watchedHere?.ids)}
+              search={search}
+              onLoaded={(videos) => void markSeen(view, videos)}
+            />
           )}
+          {tab === "channels" && <Channels channels={channels} view={view} search={search} />}
         </div>
       </div>
     </section>

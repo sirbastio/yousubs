@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   type Library,
+  addSharedGroup,
   addToGroup,
   channelsIn,
   createGroup,
@@ -8,12 +9,14 @@ import {
   emptyLibrary,
   groupNameProblem,
   groupsOf,
+  moveGroup,
   importSubscriptions,
   endSubscriptions,
   removeChannels,
   renameGroup,
   setGroupIcon,
   setMembership,
+  shiftGroup,
   stillUnsubscribed,
   unsubscribedSince,
 } from "../src/library";
@@ -29,6 +32,40 @@ const imported = (account: string, ...channels: (typeof mkbhd)[]) =>
 
 const withGroups = () =>
   createGroup(createGroup(emptyLibrary, { id: "tech", name: "Tech" }), { id: "fav", name: "Favourites" });
+
+describe("the order of groups", () => {
+  const ordered = (ids: string) =>
+    [...ids].reduce((library, id) => createGroup(library, { id, name: `Group ${id}`, icon: "star" }), emptyLibrary);
+  const order = (library: Library) => library.groups.map(({ id }) => id).join("");
+
+  test("a group moves in front of the ones that follow it", () => {
+    expect(order(moveGroup(ordered("abcd"), "a", ["c", "d"]))).toBe("bacd");
+    expect(order(moveGroup(ordered("abcd"), "d", ["a", "b", "c"]))).toBe("dabc");
+    expect(order(moveGroup(ordered("abcd"), "b", []))).toBe("acdb");
+  });
+
+  test("a move keeps the group's name and icon, and every channel", () => {
+    const library = setMembership(ordered("ab"), mkbhd, "a", true);
+    const moved = moveGroup(library, "a", []);
+    expect(moved.groups).toEqual([library.groups[1], library.groups[0]]);
+    expect(moved.channels).toEqual(library.channels);
+  });
+
+  test("a move fits in with groups another computer added, deleted or reordered meanwhile", () => {
+    expect(order(moveGroup(ordered("abdx"), "a", ["c", "d"]))).toBe("badx");
+    expect(order(moveGroup(ordered("dcba"), "a", ["c", "d"]))).toBe("dacb");
+    expect(order(moveGroup(ordered("abx"), "a", ["c", "d"]))).toBe("bxa");
+    expect(order(moveGroup(ordered("bcd"), "a", ["c", "d"]))).toBe("bcd");
+  });
+
+  test("a group shifts one place, and stays put at either end", () => {
+    expect(order(shiftGroup(ordered("abc"), "b", -1))).toBe("bac");
+    expect(order(shiftGroup(ordered("abc"), "b", 1))).toBe("acb");
+    expect(order(shiftGroup(ordered("abc"), "a", -1))).toBe("abc");
+    expect(order(shiftGroup(ordered("abc"), "c", 1))).toBe("abc");
+    expect(order(shiftGroup(ordered("abc"), "x", 1))).toBe("abc");
+  });
+});
 
 describe("groups", () => {
   test("a channel can be in several groups at once", () => {
@@ -213,4 +250,39 @@ describe("importing subscriptions", () => {
     const library = importSubscriptions(imported(mine, mkbhd), mine, [], false);
     expect(library).toEqual(imported(mine, mkbhd));
   });
+});
+
+describe("adding a shared group", () => {
+  const shared = (library: Library, name: string) =>
+    addSharedGroup(library, { id: "new", name, icon: "science" }, [mkbhd, veritasium]);
+
+  test("it becomes a group with its channels, and nothing is subscribed to", () => {
+    const library = shared(withGroups(), "Science");
+    expect(library.groups.at(-1)).toEqual({ id: "new", name: "Science", icon: "science" });
+    expect(names(library, "new")).toEqual(["Marques Brownlee", "Veritasium"]);
+    expect(Object.values(library.channels).flatMap((c) => c.subscribedBy)).toEqual([]);
+  });
+
+  test("a channel already here keeps its name, groups and subscription", () => {
+    const before = setMembership(createGroup(imported(mine, mkbhd), { id: "tech", name: "Tech" }), mkbhd, "tech", true);
+    const library = addSharedGroup(before, { id: "new", name: "Trap" }, [{ ...mkbhd, name: "Not Marques" }]);
+    expect(library.channels[mkbhd.id]).toEqual({ ...mkbhd, subscribedBy: [mine], groupIds: ["tech", "new"] });
+  });
+
+  test("a name that is taken gets the next free number", () => {
+    const nameOf = (library: Library, name: string) => shared(library, name).groups.at(-1)?.name;
+    expect(nameOf(withGroups(), "TECH")).toBe("TECH 2");
+    expect(nameOf(createGroup(withGroups(), { id: "2", name: "Tech 2" }), "Tech")).toBe("Tech 3");
+    expect(nameOf(emptyLibrary, "Ungrouped")).toBe("Ungrouped 2");
+  });
+
+  test.each(["x".repeat(50), `${"x".repeat(47)}😀!`, `${"x".repeat(46)}    `.padEnd(50, "y")])(
+    "a numbered name is still allowed: %s",
+    (name) => {
+      const library = shared(createGroup(emptyLibrary, { id: "a", name }), name);
+      const numbered = library.groups.at(-1)!.name;
+      expect(numbered).toMatch(/^x+ 2$/);
+      expect(groupNameProblem(createGroup(emptyLibrary, { id: "a", name }), numbered)).toBeNull();
+    },
+  );
 });

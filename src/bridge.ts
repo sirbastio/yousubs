@@ -3,7 +3,8 @@ import type { PageChannel } from "./youtube-data";
 export type Destination =
   | { kind: "group"; view: string }
   | { kind: "channel"; id: string }
-  | { kind: "video"; id: string };
+  | { kind: "video"; id: string }
+  | { kind: "short"; id: string };
 
 interface Questions {
   channels: { ask: null; answer: PageChannel[] };

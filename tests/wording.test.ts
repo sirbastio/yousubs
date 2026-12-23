@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { relativeTime, viewCount } from "../src/wording";
+import type { Video } from "../src/feed";
+import { nothingToShow, relativeTime, viewCount } from "../src/wording";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 
@@ -22,4 +23,23 @@ test.each([
   [5_635_054, "5.6M"],
 ])("%d views reads as %s", (views, words) => {
   expect(viewCount(views)).toBe(words);
+});
+
+test("an empty page says why it is empty", () => {
+  const video = (isShort: boolean): Video => ({
+    id: "v",
+    title: "",
+    published: 0,
+    views: 0,
+    isShort,
+    channel: { id: "UCa", name: "A" },
+  });
+  const [regular, short] = [video(false), video(true)];
+  expect(nothingToShow([], [])).toBe("No videos yet.");
+  expect(nothingToShow([regular, short], [])).toBe("You've watched everything here.");
+  expect(nothingToShow([short], [short])).toMatch(/^Only Shorts lately/);
+  expect(nothingToShow([regular, short], [short])).toMatch(/^You've watched everything but the Shorts/);
+  expect(nothingToShow([], [], "cats")).toBe("No videos match “cats”.");
+  expect(nothingToShow([regular], [], "cats")).toBe("You've watched everything that matches “cats”.");
+  expect(nothingToShow([short], [short], "cats")).toMatch(/^Only Shorts match “cats”/);
 });

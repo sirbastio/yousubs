@@ -11,17 +11,26 @@ export interface Video {
 
 export interface FeedResult {
   videos: Video[];
+  fresh: Record<string, Video[]>;
   failed: ChannelRef[];
   waiting: number;
 }
 
 const PARALLEL_REQUESTS = 6;
 const FRESH_FOR = 5 * 60_000;
+const SECOND = 1000;
+const LONGEST_PAUSE = 4;
+const MOST_TRIES = 12;
+const MOST_RETRIES = 300;
+const MOST_REMEMBERED = 30;
+const MOST_PAGES = 60;
 
 export function parseFeed(xml: string, channel: ChannelRef): Video[] {
   const page = new DOMParser().parseFromString(xml, "text/xml");
-  if (page.documentElement.localName !== "feed") throw new Error(`No video feed for ${channel.name}`);
-  const videos = [...page.getElementsByTagName("entry")].map((entry) => ({
+  const broken = page.documentElement.localName !== "feed" || page.getElementsByTagName("parsererror").length > 0;
+  if (broken) throw new Error(`No video feed for ${channel.name}`);
+  const entries = [...page.getElementsByTagName("entry")];
+  const videos = entries.map((entry) => ({
     id: entry.getElementsByTagName("yt:videoId")[0]?.textContent ?? "",
     title: entry.getElementsByTagName("title")[0]?.textContent ?? "",
     published: Date.parse(entry.getElementsByTagName("published")[0]?.textContent ?? ""),
@@ -29,60 +38,161 @@ export function parseFeed(xml: string, channel: ChannelRef): Video[] {
     isShort: entry.getElementsByTagName("link")[0]?.getAttribute("href")?.includes("/shorts/") ?? false,
     channel,
   }));
-  return videos.filter((video) => video.id && !Number.isNaN(video.published));
+  const readable = videos.filter((video) => video.id && !Number.isNaN(video.published));
+  if (entries.length > 0 && readable.length === 0) throw new Error(`Can't read the video feed for ${channel.name}`);
+  return readable;
 }
 
 type FetchFeed = (list: string) => Promise<string | null>;
-type ReadVideos = (channel: ChannelRef) => Promise<Video[]>;
 
-async function readUploads(channel: ChannelRef, fetchFeed: FetchFeed): Promise<Video[]> {
-  const uploads = await fetchFeed(`channel_id=${channel.id}`);
-  if (uploads === null) throw new Error(`No video feed for ${channel.name}`);
-  const latest = parseFeed(uploads, channel);
-  if (!latest.some((video) => video.isShort)) return latest;
-  const withoutShorts = await fetchFeed(`playlist_id=${channel.id.replace(/^UC/, "UULF")}`);
-  const known = new Set(latest.map((video) => video.id));
-  const more = withoutShorts === null ? [] : parseFeed(withoutShorts, channel);
-  return [...latest, ...more.filter((video) => !known.has(video.id))];
+export interface Feed {
+  videos: Video[];
+  complete: boolean;
 }
+type ReadFeed = (channel: ChannelRef, latestOnly?: boolean) => Promise<Feed>;
 
-export function createFeedReader(fetchFeed: FetchFeed, now = Date.now): ReadVideos {
+function keepFresh(now: () => number) {
   const recent = new Map<string, { at: number; videos: Promise<Video[]> }>();
-  return (channel) => {
-    const known = recent.get(channel.id);
+  return (key: string, read: () => Promise<Video[]>): Promise<Video[]> => {
+    const known = recent.get(key);
     if (known && now() - known.at < FRESH_FOR) return known.videos;
-    const videos = readUploads(channel, fetchFeed);
-    recent.set(channel.id, { at: now(), videos });
-    videos.catch(() => recent.delete(channel.id));
+    const videos = read();
+    recent.set(key, { at: now(), videos });
+    videos.catch(() => recent.delete(key));
     return videos;
   };
 }
 
+export function createFeedReader(fetchFeed: FetchFeed, now = Date.now): ReadFeed {
+  const fresh = keepFresh(now);
+  const readList = (list: string, read: (xml: string | null) => Video[]) => fresh(list, () => fetchFeed(list).then(read));
+  return async (channel, latestOnly = false) => {
+    const latest = await readList(`channel_id=${channel.id}`, (xml) => {
+      if (xml === null) throw new Error(`No video feed for ${channel.name}`);
+      return parseFeed(xml, channel);
+    });
+    if (latestOnly || !latest.some((video) => video.isShort)) return { videos: latest, complete: true };
+    const onlyShorts = latest.every((video) => video.isShort);
+    const withoutShorts = await readList(`playlist_id=${channel.id.replace(/^UC/, "UULF")}`, (xml) => {
+      if (xml === null && !onlyShorts) throw new Error(`No feed without Shorts for ${channel.name}`);
+      return xml === null ? [] : parseFeed(xml, channel);
+    }).catch(() => null);
+    return { videos: withoutRepeats([...latest, ...(withoutShorts ?? [])]), complete: withoutShorts !== null };
+  };
+}
+
+type ReadPage = (channel: ChannelRef) => Promise<Video[]>;
+
+export function createPageReader(fetchPage: ReadPage, now = Date.now): ReadPage {
+  const fresh = keepFresh(now);
+  return (channel) =>
+    fresh(channel.id, async () => {
+      const videos = await fetchPage(channel);
+      if (videos.length === 0) throw new Error(`No videos on the page of ${channel.name}`);
+      return videos;
+    });
+}
+
+const withoutRepeats = (videos: Video[]): Video[] => [...new Map(videos.map((video) => [video.id, video])).values()];
+
+interface EachChannel {
+  read: (channel: ChannelRef) => Promise<Feed>;
+  onRead: (channel: ChannelRef, feed: Feed) => void;
+  onProblem?: (channel: ChannelRef, givenUp: boolean) => unknown;
+  signal?: AbortSignal | undefined;
+  pause?: (time: number) => Promise<void>;
+}
+
+const sleep = (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time));
+
+// YouTube's feeds can fail most of the time for days, one request after another, so each channel gets many tries.
+export async function readEach(
+  channels: ChannelRef[],
+  { read, onRead, onProblem = () => {}, signal, pause = sleep }: EachChannel,
+): Promise<void> {
+  let left = channels;
+  let retries = MOST_RETRIES;
+  for (let tries = 1; left.length > 0; tries++) {
+    const queue = [...left];
+    const failed = new Set<ChannelRef>();
+    const work = async () => {
+      for (let channel = queue.shift(); channel && !signal?.aborted; channel = queue.shift()) {
+        try {
+          const feed = await read(channel);
+          onRead(channel, feed);
+          if (!feed.complete) failed.add(channel);
+        } catch {
+          failed.add(channel);
+          await onProblem(channel, false);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
+    if (signal?.aborted) return;
+    left = left.filter((channel) => failed.has(channel));
+    retries -= left.length;
+    if (tries === MOST_TRIES || retries < 0) break;
+    if (left.length > 0) await pause(Math.min(tries, LONGEST_PAUSE) * SECOND);
+    if (signal?.aborted) return;
+  }
+  for (const channel of left) onProblem(channel, true);
+}
+
+interface Loading {
+  readPage?: ReadPage;
+  remembered?: Record<string, Video[]>;
+  onProgress?: (soFar: FeedResult) => void;
+  signal?: AbortSignal;
+  pause?: (time: number) => Promise<void>;
+}
+
 export async function loadFeeds(
   channels: ChannelRef[],
-  readVideos: ReadVideos,
-  onProgress: (soFar: FeedResult) => void = () => {},
-  signal?: AbortSignal,
+  read: ReadFeed,
+  { readPage, remembered = {}, onProgress = () => {}, signal, pause = sleep }: Loading = {},
 ): Promise<FeedResult> {
-  const queue = [...channels];
-  let waiting = channels.length;
-  const videos: Video[] = [];
+  const waiting = new Set(channels.map(({ id }) => id));
+  const found = new Map<string, Video[]>();
+  const fresh: Record<string, Video[]> = {};
   const failed: ChannelRef[] = [];
-  const soFar = (): FeedResult => ({ videos: [...videos], failed: [...failed], waiting });
-  const work = async () => {
-    for (let channel = queue.shift(); channel && !signal?.aborted; channel = queue.shift()) {
-      try {
-        videos.push(...(await readVideos(channel)));
-      } catch {
-        failed.push(channel);
-      }
-      waiting--;
-      onProgress(soFar());
-    }
+  const pages = new Set<string>();
+  const keep = (id: string, videos: Video[]) => {
+    found.set(id, videos);
+    fresh[id] = newestFirst(videos).slice(0, MOST_REMEMBERED);
+    waiting.delete(id);
   };
-  await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
+  const soFar = (): FeedResult => ({
+    videos: [...found.values()].flat(),
+    fresh: { ...fresh },
+    failed: [...failed],
+    waiting: waiting.size,
+  });
+  await readEach(channels, {
+    read,
+    onRead: ({ id }, { videos, complete }) => {
+      const known = found.get(id) ?? remembered[id] ?? [];
+      keep(id, complete ? videos : withoutRepeats([...known, ...videos]));
+      onProgress(soFar());
+    },
+    onProblem: async (channel, givenUp) => {
+      const { id } = channel;
+      if (!found.has(id) && remembered[id]) found.set(id, remembered[id]);
+      if (givenUp && waiting.delete(id) && !found.has(id)) failed.push(channel);
+      onProgress(soFar());
+      if (!readPage || pages.has(id) || pages.size === MOST_PAGES || givenUp) return;
+      pages.add(id);
+      const videos = await readPage(channel).catch(() => null);
+      // The page only says roughly when a video came out, so what is known already wins.
+      if (videos) keep(id, withoutRepeats([...videos, ...(found.get(id) ?? [])]));
+      if (videos) onProgress(soFar());
+    },
+    signal,
+    pause,
+  });
   return soFar();
 }
 
-export const latestVideos = (videos: Video[], includeShorts: boolean): Video[] =>
-  videos.filter((video) => includeShorts || !video.isShort).sort((a, b) => b.published - a.published);
+const newestFirst = (videos: Video[]): Video[] => [...videos].sort((a, b) => b.published - a.published);
+
+export const latestVideos = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => !video.isShort));
+export const latestShorts = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => video.isShort));

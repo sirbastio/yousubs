@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from "preact/hooks";
-import { type FeedResult, type Video, createFeedReader, latestVideos, loadFeeds } from "../feed";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { type FeedResult, type Video, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
-import { relativeTime, viewCount } from "../wording";
+import { searchFor } from "../search";
+import { rememberFeeds, rememberedFeeds } from "../state";
+import { pageData } from "../subscriptions";
+import { nothingToShow, relativeTime, viewCount } from "../wording";
+import { shortsFromPage, uploadsFromPage } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
+import { useColumns } from "./columns";
 import { ViewsIcon } from "./icons";
 import { Link } from "./link";
+import { NotLoaded, SHOW_EVERY, StillLoading } from "./loading";
+import { ShortsShelf } from "./shorts-shelf";
+import { Thumbnail } from "./thumbnail";
 
 const PAGE_SIZE = 60;
-const SHOW_EVERY = 500;
-const MISSING_PICTURE_WIDTH = 120;
+// As on YouTube's homepage: two rows, or three videos when there is one column.
+const videosAboveShorts = (columns: number): number => (columns === 1 ? 3 : columns * 2);
 const LOAD_AHEAD = "1000px";
 
 async function fetchFeed(list: string): Promise<string | null> {
@@ -18,20 +26,20 @@ async function fetchFeed(list: string): Promise<string | null> {
   return response.text();
 }
 
-const readVideos = createFeedReader(fetchFeed);
+export const readFeed = createFeedReader(fetchFeed);
 
-function Thumbnail({ id }: { id: string }) {
-  const [large, setLarge] = useState(true);
-  return (
-    <img
-      src={`https://i.ytimg.com/vi/${id}/${large ? "hq720" : "mqdefault"}.jpg`}
-      alt=""
-      loading="lazy"
-      onLoad={(event) => event.currentTarget.naturalWidth <= MISSING_PICTURE_WIDTH && setLarge(false)}
-      onError={() => setLarge(false)}
-    />
-  );
+// Signed out, YouTube answers in the language asked for, and dates can only be read in one.
+async function fetchPlaylist(id: string): Promise<unknown> {
+  const response = await fetch(`/playlist?list=${id}`, { credentials: "omit", headers: { "Accept-Language": "en" } });
+  if (!response.ok) throw new Error(`YouTube answered ${response.status}`);
+  return pageData(await response.text());
 }
+
+const readPage = createPageReader(async (channel) => {
+  const playlists = ["UU", "UUSH"].map((kind) => fetchPlaylist(channel.id.replace(/^UC/, kind)));
+  const [uploads, shorts] = await Promise.all(playlists);
+  return uploadsFromPage(uploads, shortsFromPage(shorts), channel, Date.now());
+});
 
 function MoreWhenNear({ onNear }: { onNear: () => void }) {
   const end = useRef<HTMLDivElement>(null);
@@ -48,8 +56,7 @@ function VideoCard({ video }: { video: Video }) {
   return (
     <li class="video">
       <Link to={to} class="thumbnail" label={video.title}>
-        <Thumbnail id={video.id} />
-        {video.isShort && <span class="badge">Short</span>}
+        <Thumbnail id={video.id} isShort={false} />
       </Link>
       <div class="video-about">
         <Link to={{ kind: "channel", id: video.channel.id }} label={video.channel.name}>
@@ -72,10 +79,20 @@ function VideoCard({ video }: { video: Video }) {
   );
 }
 
-export function Videos({ channels, showShorts }: { channels: Channel[]; showShorts: boolean }) {
+interface Props {
+  channels: Channel[];
+  showShorts: boolean;
+  watched: Set<string>;
+  search: string;
+  onLoaded: (videos: Video[]) => void;
+}
+
+export function Videos({ channels, showShorts, watched, search, onLoaded }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [shown, setShown] = useState(PAGE_SIZE);
+  const [columns, list] = useColumns();
+  const [paging, setPaging] = useState({ search, shown: PAGE_SIZE });
+  const shown = paging.search === search ? paging.shown : PAGE_SIZE;
   const channelIds = channels.map((channel) => channel.id).join();
 
   useEffect(() => {
@@ -86,60 +103,59 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
     const keep = (soFar: FeedResult) => {
       latest = soFar;
     };
-    void loadFeeds(channels, readVideos, keep, leaving.signal).then((loaded) => {
+    const load = async () => {
+      const remembered = await rememberedFeeds(channels);
+      const loaded = await loadFeeds(channels, readFeed, { readPage, remembered, onProgress: keep, signal: leaving.signal });
       clearInterval(showing);
-      if (!leaving.signal.aborted) setResult(loaded);
-    });
+      if (!leaving.signal.aborted) {
+        setResult(loaded);
+        onLoaded(latestVideos(loaded.videos));
+      }
+      await rememberFeeds(loaded.fresh);
+    };
+    void load();
     return () => {
       leaving.abort();
       clearInterval(showing);
     };
   }, [channelIds, attempt]);
 
+  const found = useMemo(() => {
+    const matches = searchFor(search);
+    return result?.videos.filter(({ title, channel }) => matches(`${title}\n${channel.name}`)) ?? [];
+  }, [result, search]);
+
   if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
-  const videos = latestVideos(result?.videos ?? [], showShorts);
-  if (!result || (result.waiting > 0 && videos.length === 0)) {
+  const unwatched = found.filter((video) => !watched.has(video.id));
+  const videos = latestVideos(unwatched);
+  const shorts = showShorts ? latestShorts(unwatched) : [];
+  const nothing = videos.length === 0 && shorts.length === 0;
+  const cards = videos.slice(0, shown).map((video) => <VideoCard key={video.id} video={video} />);
+  if (shorts.length > 0) cards.splice(videosAboveShorts(columns), 0, <ShortsShelf key="shorts" shorts={shorts} />);
+  if (!result || (result.waiting > 0 && nothing)) {
     return (
       <p class="empty" role="status">
         Loading videos from {channels.length === 1 ? "1 channel" : `${channels.length} channels`}…
       </p>
     );
   }
-  const loaded = channels.length - result.waiting;
   const finished = result.waiting === 0;
   return (
     <>
-      {!finished && (
-        <p
-          class="still-loading quiet"
-          role="progressbar"
-          aria-label="Loading videos"
-          aria-valuenow={loaded}
-          aria-valuemax={channels.length}
-        >
-          Loaded {loaded} of {channels.length} channels…
-        </p>
-      )}
+      {!finished && <StillLoading loaded={channels.length - result.waiting} total={channels.length} />}
       {finished && result.failed.length > 0 && (
-        <p class="notice" role="status">
-          Couldn't load videos from {result.failed.map((channel) => channel.name).join(", ")}.
-          <button type="button" class="text-button strong" onClick={() => setAttempt(attempt + 1)}>
-            Try again
-          </button>
+        <NotLoaded channels={result.failed} onRetry={() => setAttempt(attempt + 1)} />
+      )}
+      {nothing && result.failed.length < channels.length && (
+        <p class="empty" role="status">
+          {nothingToShow(found, unwatched, search.trim())}
         </p>
       )}
-      {videos.length === 0 && result.failed.length < channels.length && (
-        <p class="empty">
-          {result.videos.length > 0 ? "Only Shorts lately. Turn on Show Shorts to see them." : "No videos yet."}
-        </p>
-      )}
-      <ul class="videos">
-        {videos.slice(0, shown).map((video) => (
-          <VideoCard key={video.id} video={video} />
-        ))}
+      <ul ref={list} class="videos">
+        {cards}
       </ul>
       {videos.length > shown && (
-        <MoreWhenNear key={shown} onNear={() => setShown(shown + PAGE_SIZE)} />
+        <MoreWhenNear key={`${shown} ${search}`} onNear={() => setPaging({ search, shown: shown + PAGE_SIZE })} />
       )}
     </>
   );

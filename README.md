@@ -5,8 +5,14 @@ A Chrome extension that sorts YouTube channels into your own groups and lets you
 ![A YouSubs group open inside YouTube](docs/store/2-group-videos.png)
 
 - **Add to group** sits next to Subscribe on every channel page, video and Short. On a video by several creators it asks which one. A channel can be in several groups, subscribed or not.
-- **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first, with Shorts behind a switch.
+- **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first. Their Shorts have a shelf of their own, which you can turn off.
 - **Your subscriptions** appear in Ungrouped by themselves, ready to sort. When you subscribe to a channel on YouTube it follows within seconds. Subscriptions made elsewhere, such as on your phone, are there when you next open YouTube or come back to its tab.
+- **See what's new**: a small blue dot marks a group when channels you subscribe to in it have posted since you last opened it.
+- **Your order, your icons**: drag groups up or down in the sidebar, or use Move up and Move down in a group's menu. Search over 100 icons to pick one for each.
+- **Search a group**: type part of a channel's name or a video's title to narrow the page. In Ungrouped, ticks stay while you search for more channels.
+- **Hide watched** leaves out the videos you've already seen, in every group. Turn it off to see everything.
+- **Spot inactive channels**: in the Channels list, a small moon marks the ones with nothing new in six months. Point at it to see when they last posted.
+- **Share a group**: choose Copy link in its menu. Anyone with YouSubs can open the link, see the channels and add the group as their own.
 - **Sort several at once**: tick channels in Ungrouped and add them all to a group together.
 - **Unsubscribe** from a channel right there in Ungrouped, after a quick check that you meant it.
 - **Unsubscribed on YouTube?** An ungrouped channel goes too. If you'd put it in a group, a small note under Groups asks whether to keep it.

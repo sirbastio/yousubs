@@ -1,19 +1,21 @@
 import { useState } from "preact/hooks";
-import { type Group, UNGROUPED, deleteGroup, renameGroup, setGroupIcon } from "../library";
+import { type Group, UNGROUPED, deleteGroup, renameGroup, setGroupIcon, shiftGroup } from "../library";
 import { changeLibrary } from "../state";
+import { CopyLinkButton } from "./copy-link-button";
 import { focusFirst } from "./focus";
-import { GroupIcon, groupIcons } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
+import { IconPicker } from "./icon-picker";
 import { openDestination } from "./link";
 
 interface GroupMenuProps {
   group: Group;
   open: boolean;
+  canMove?: { up: boolean; down: boolean };
   close: () => void;
   onDeleted?: () => void;
 }
 
-export function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
+export function GroupMenu({ group, open, canMove, close, onDeleted }: GroupMenuProps) {
   const [step, setStep] = useState<"menu" | "rename" | "icon" | "delete">("menu");
   if (step === "rename") {
     return (
@@ -27,25 +29,13 @@ export function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
     );
   }
   if (step === "icon") {
-    const chosen = groupIcons.some(({ icon }) => icon === group.icon) ? group.icon : undefined;
     return (
-      <div class="icon-choices" role="group" aria-label="Icon">
-        {groupIcons.map(({ icon, label }) => (
-          <button
-            key={label}
-            ref={icon === chosen ? focusFirst : undefined}
-            type="button"
-            aria-label={label}
-            aria-pressed={icon === chosen}
-            title={label}
-            onClick={async () => {
-              if (await changeLibrary((library) => setGroupIcon(library, group.id, icon))) close();
-            }}
-          >
-            <GroupIcon icon={icon} />
-          </button>
-        ))}
-      </div>
+      <IconPicker
+        current={group.icon}
+        onChoose={async (icon) => {
+          if (await changeLibrary((library) => setGroupIcon(library, group.id, icon))) close();
+        }}
+      />
     );
   }
   if (step === "delete") {
@@ -72,6 +62,21 @@ export function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
       </div>
     );
   }
+  const mover = (label: string, by: 1 | -1) => (
+    <button
+      type="button"
+      onClick={async ({ currentTarget: pressed, detail: mouseClicks }) => {
+        if (!(await changeLibrary((library) => shiftGroup(library, group.id, by)))) return;
+        requestAnimationFrame(() => {
+          focusFirst(pressed);
+          // The items shift, so a second mouse click could hit the wrong one.
+          if (mouseClicks > 0 || !pressed.matches(":focus")) close();
+        });
+      }}
+    >
+      {label}
+    </button>
+  );
   return (
     <div class="menu">
       <button ref={focusFirst} type="button" onClick={() => setStep("rename")}>
@@ -80,6 +85,9 @@ export function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
       <button type="button" onClick={() => setStep("icon")}>
         Change icon
       </button>
+      {canMove?.up && mover("Move up", -1)}
+      {canMove?.down && mover("Move down", 1)}
+      <CopyLinkButton group={group} />
       <button type="button" onClick={() => setStep("delete")}>
         Delete
       </button>

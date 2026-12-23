@@ -20,11 +20,57 @@ Two computers changing the same item at once keep only the later change. If that
 
 They are outline icons in the weight YouTube's sidebar uses, so a group looks like one of YouTube's own rows. Only the icon's key is saved, next to the group's name. A key this version doesn't know shows as a folder and stays saved, in case it came from a newer version. Ungrouped always has the folder.
 
+## Groups stay in the order the user puts them
+
+The whole row is the handle, so there is no extra icon. A drag is saved once, when the group is dropped. It is saved as "before these groups" rather than as a position, so a group added, deleted or moved on another computer in the meantime isn't lost or misplaced. Touch scrolls the sidebar instead of dragging, so the group's menu has Move up and Move down, which also serve keyboards and screen readers.
+
+## A dot marks groups with new videos
+
+One read of YouTube's Subscriptions page lists the latest videos from every subscription, so YouSubs doesn't have to ask each channel. It reads the page at most every ten minutes, only when signed in and only if there is a group. After a failed read it waits an hour and says nothing.
+
+The page gives dates as translated text, so YouSubs goes by order instead. Opening a group saves the IDs of the newest videos, and anything listed above them later is new. Several IDs are kept in case one of those videos is deleted, or stays on top because it is live. The Most relevant shelf above the list is skipped, because it isn't in order. A new group starts with nothing new.
+
+The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they never light the dot.
+
+## Searching never loses a tick
+
+The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Add to group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
+
+## Watched videos are hidden unless the user turns it off
+
+The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Hide watched is on at first, because most people open a group to find something new. What it reads stays on the computer. Each YouTube account has its own switch, and turning it off deletes what was kept and stops the reading.
+
+The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
+
+## A channel is inactive only when its feed proves it
+
+A moon in the Channels list marks channels whose last upload, Shorts included, is more than six months old, and channels whose feed is empty. People unsubscribe because of it, so a feed that fails, is missing (404), is cut off or can't be read never counts. Those channels' playlist pages don't count either, because their dates are rough. Such a channel has no mark, and no error shows, because nobody asked for anything.
+
+Ungrouped can hold hundreds of channels, so feeds are read only when the list is open. The last upload time is remembered on this computer. An active channel is asked about again only once that upload is six months old, and an inactive one after a day.
+
+## A shared link carries the whole group
+
+There is no server to keep shared groups on, so the link holds the group's name, icon and channels, compressed, after the `#`. Browsers don't send that part when they request a page. Someone without YouSubs just sees YouTube's Subscriptions page. The link is a copy: later changes to the group don't reach people who have it.
+
+Anyone can make a link, so YouSubs treats it as untrusted. It limits the size before and after unpacking, checks every ID and name, and refuses the whole link if something is wrong. A link can't rename a channel the user already has. Nothing is saved until they press Add group, and adding never subscribes to anything.
+
+The `1.` at the start is the format's version. Change it if the format changes, so that older copies of YouSubs refuse the link and don't misread it.
+
 ## Videos come from YouTube's public feeds, not its API
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.
 
+The feeds are also unreliable. In December 2026 they answered most requests with an error for days, for many channels, while the next request sometimes worked. So a channel has three ways to show its videos, and is named as not loaded only when all of them fail:
+
+- YouSubs asks for the feed up to 12 times over about 40 seconds, and at most 300 times more in all for a long list.
+- After the first failure it reads two of the channel's playlist pages, for up to 60 channels at a time: every upload (`UU` in place of the channel ID's `UC`) and only Shorts (`UUSH`), because the first doesn't say which are Shorts. They are large and say only roughly when a video came out, so the feed's answer replaces them. They are requested without cookies and in English, because their dates can only be read in one language. Titles YouTube translates may therefore show in English until the feed answers.
+- It remembers each channel's last 30 videos on this computer.
+
 Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs also reads the feed of its regular videos, so hiding Shorts doesn't leave gaps. That feed's address (`UULF` in place of the channel ID's `UC`) isn't documented by YouTube.
+
+## Shorts have a shelf of their own
+
+Shorts sit on one shelf below the second row of videos, or the third video when there is one column, so they never mix with the videos. That is where YouTube's homepage has them. The shelf copies YouTube's icon, sizes and columns, and shows one row until the user asks for more. A Short opens in YouTube's Shorts player. Show Shorts is on at first, and YouSubs remembers it when it's turned off.
 
 ## Subscriptions appear by themselves
 

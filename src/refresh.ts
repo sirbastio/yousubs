@@ -1,25 +1,56 @@
 import { accountCode } from "./account";
 import { SUBSCRIPTION_CHANGES } from "./addresses";
 import { askYouTube } from "./bridge";
+import { withFailure, withList } from "./latest";
 import { importSubscriptions, unsubscribedSince } from "./library";
-import { currentLibrary, loadRefreshes, rememberAvatars, saveLibrary, saveRefresh, setState } from "./state";
-import { type SubscriptionList, readSubscriptions } from "./subscriptions";
+import {
+  changeLatest,
+  currentLibrary,
+  loadLatest,
+  loadRefreshes,
+  rememberAvatars,
+  saveLibrary,
+  saveRefresh,
+  setState,
+} from "./state";
+import { readLatestVideos, readSubscriptions } from "./subscriptions";
 
 const LOCK = "yousubs-refresh";
+const LATEST_LOCK = "yousubs-read-latest";
 const MINUTE = 60_000;
 const WHEN_OPENING = MINUTE;
 const WHILE_BROWSING = 10 * MINUTE;
 const AFTER_FAILING = 60 * MINUTE;
 const TIME_TO_REGISTER = 3000;
 
-async function fetchSubscriptions(accountId: string, sidebar: string[]): Promise<SubscriptionList | null> {
+async function fetchPage<Page extends { account: string }>(
+  address: string,
+  accountId: string,
+  read: (html: string) => Page | null,
+): Promise<Page | null> {
   try {
-    const response = await fetch("/feed/channels");
-    const list = response.ok ? readSubscriptions(await response.text(), sidebar) : null;
-    return list?.account === accountId ? list : null;
+    const response = await fetch(address);
+    const page = response.ok ? read(await response.text()) : null;
+    return page?.account === accountId ? page : null;
   } catch {
     return null;
   }
+}
+
+const isRecent = ({ read, failed }: { read: number; failed: boolean }, every: number): boolean =>
+  Date.now() < read + (failed ? AFTER_FAILING : every);
+
+async function refreshLatest(accountId: string, account: string): Promise<void> {
+  if (currentLibrary().groups.length === 0) return;
+  await navigator.locks.request(LATEST_LOCK, async () => {
+    const last = (await loadLatest())[account];
+    if (last && isRecent(last, WHILE_BROWSING)) return;
+    const read = Date.now();
+    const page = await fetchPage("/feed/subscriptions", accountId, readLatestVideos);
+    await changeLatest(account, (before) =>
+      page ? withList(before, currentLibrary().groups, page.videos, read) : withFailure(before, read),
+    );
+  });
 }
 
 async function refresh(every: number): Promise<void> {
@@ -29,10 +60,10 @@ async function refresh(every: number): Promise<void> {
   setState({ account });
   await navigator.locks.request(LOCK, async () => {
     const last = (await loadRefreshes())[account];
-    if (last && every > 0 && Date.now() < last.read + (last.failed ? AFTER_FAILING : every)) return;
+    if (last && every > 0 && isRecent(last, every)) return;
     const read = Date.now();
     const before = { gone: last?.gone ?? [], partial: last?.partial ?? false, problem: null };
-    const list = await fetchSubscriptions(accountId, sidebar);
+    const list = await fetchPage("/feed/channels", accountId, (html) => readSubscriptions(html, sidebar));
     if (!list) return saveRefresh(account, { ...before, read, failed: true });
     const { problem } = await saveLibrary((library) =>
       importSubscriptions(library, account, list.channels, list.complete),
@@ -45,19 +76,28 @@ async function refresh(every: number): Promise<void> {
       : before.gone.filter((id) => !listed.has(id));
     await saveRefresh(account, { read, failed: false, gone, partial: list.more, problem: null });
   });
+  await refreshLatest(accountId, account);
 }
 
 const quietly = (work: Promise<void>): Promise<void> => work.catch(() => {});
 
 export const refreshWhileBrowsing = (): Promise<void> => quietly(refresh(WHILE_BROWSING));
 
-export function refreshOnOpening(): void {
+export function onOpening(run: () => void): () => void {
   const opened = () => {
-    if (document.visibilityState === "visible") void quietly(refresh(WHEN_OPENING));
+    if (document.visibilityState === "visible") run();
   };
   document.addEventListener("visibilitychange", opened);
   window.addEventListener("focus", opened);
   opened();
+  return () => {
+    document.removeEventListener("visibilitychange", opened);
+    window.removeEventListener("focus", opened);
+  };
+}
+
+export function refreshOnOpening(): void {
+  onOpening(() => void quietly(refresh(WHEN_OPENING)));
 }
 
 export function refreshOnSubscribing(): void {

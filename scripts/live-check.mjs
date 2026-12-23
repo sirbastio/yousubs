@@ -72,10 +72,10 @@ function driver(page) {
       await view.getByRole("heading", { level: 1, name }).waitFor();
     },
     allLoaded: async () => {
-      await view.locator(".video").first().waitFor();
-      await view.getByRole("progressbar").waitFor({ state: "detached" });
+      await view.locator(".video").first().waitFor({ timeout: 60_000 });
+      await view.getByRole("progressbar").waitFor({ state: "detached", timeout: 60_000 });
     },
-    names: (tab) => view.locator(tab === "channels" ? ".channel-link span:last-child" : ".video h3").allInnerTexts(),
+    names: (tab) => view.locator(tab === "channels" ? ".channel-name" : ".video h3").allInnerTexts(),
   };
 }
 
@@ -96,20 +96,54 @@ const saved = (channels, groups = []) => {
   return `chrome.storage.sync.set(${JSON.stringify(items)})`;
 };
 
-async function readList(list) {
-  const response = await fetch(`https://www.youtube.com/feeds/videos.xml?${list}`);
-  const feed = new JSDOM(await response.text(), { contentType: "text/xml" }).window.document;
+function uploadsIn(xml) {
+  const feed = new JSDOM(xml, { contentType: "text/xml" }).window.document;
   return [...feed.getElementsByTagName("entry")].map((entry) => ({
     id: entry.getElementsByTagName("yt:videoId")[0].textContent,
     title: entry.getElementsByTagName("title")[0].textContent,
     published: Date.parse(entry.getElementsByTagName("published")[0].textContent),
+    channel: entry.getElementsByTagName("yt:channelId")[0].textContent,
     short: entry.getElementsByTagName("link")[0].getAttribute("href").includes("/shorts/"),
   }));
 }
 
-async function feedOf({ id }) {
-  const lists = await Promise.all([readList(`channel_id=${id}`), readList(`playlist_id=UULF${id.slice(2)}`)]);
-  return [...new Map(lists.flat().map((video) => [video.id, video])).values()];
+// YouTube's feeds fail at times, for minutes on end.
+async function latestOf({ id }) {
+  for (let tries = 0; tries < 30; tries++) {
+    const response = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`);
+    if (response.ok) return uploadsIn(await response.text());
+    await setTimeout(1000);
+  }
+  throw new Error("YouTube's feed kept failing");
+}
+
+function watchFeeds(page) {
+  const replies = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/feeds/videos.xml") && response.ok()) replies.push(response.text());
+  });
+  return async () => {
+    const uploads = (await Promise.all(replies)).flatMap(uploadsIn);
+    return [...new Map(uploads.map((video) => [video.id, video])).values()];
+  };
+}
+
+function pageHolding(data, account) {
+  const config = JSON.stringify({ DATASYNC_ID: account });
+  const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${JSON.stringify(data)};</script>`;
+  return { contentType: "text/html", body };
+}
+
+async function pretendLatestVideos(page, videos, account = FIRST_ACCOUNT) {
+  const contents = videos.map(([contentId, { id }]) => {
+    const commandContext = { onTap: { innertubeCommand: { browseEndpoint: { browseId: id } } } };
+    const image = { decoratedAvatarViewModel: { rendererContext: { commandContext } } };
+    const metadata = { lockupMetadataViewModel: { image } };
+    return { lockupViewModel: { contentId, contentType: "LOCKUP_CONTENT_TYPE_VIDEO", metadata } };
+  });
+  await page.route("**/feed/subscriptions", (route) =>
+    route.request().resourceType() === "fetch" ? route.fulfill(pageHolding({ contents }, account)) : route.continue(),
+  );
 }
 
 async function pretendSubscribedTo(page, channels, account = FIRST_ACCOUNT) {
@@ -119,15 +153,30 @@ async function pretendSubscribedTo(page, channels, account = FIRST_ACCOUNT) {
     const shelf = { shelfRenderer: { content: { expandedShelfContentsRenderer: { items } } } };
     const contents = [{ itemSectionRenderer: { contents: [shelf] } }];
     const tabs = [{ tabRenderer: { content: { sectionListRenderer: { contents } } } }];
-    const data = JSON.stringify({ contents: { twoColumnBrowseResultsRenderer: { tabs } } });
-    const config = JSON.stringify({ DATASYNC_ID: account });
-    const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${data};</script>`;
-    return route.fulfill({ contentType: "text/html", body });
+    return route.fulfill(pageHolding({ contents: { twoColumnBrowseResultsRenderer: { tabs } } }, account));
   });
   await page.evaluate((account) => {
     window.ytcfg.set("LOGGED_IN", true);
     window.ytcfg.set("DATASYNC_ID", account);
   }, account);
+}
+
+async function pretendWatched(page, videos) {
+  const asked = [];
+  await page.route("**/feed/history", (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
+    asked.push(Date.now());
+    const contents = videos.map(([contentId, startPercent]) => {
+      const progressBar = { thumbnailOverlayProgressBarViewModel: { startPercent } };
+      const overlays = [{ thumbnailBottomOverlayViewModel: { progressBar } }];
+      const contentImage = { thumbnailViewModel: { overlays } };
+      return { lockupViewModel: { contentId, contentType: "LOCKUP_CONTENT_TYPE_VIDEO", contentImage } };
+    });
+    const config = JSON.stringify({ DATASYNC_ID: FIRST_ACCOUNT });
+    const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${JSON.stringify({ contents })};</script>`;
+    return route.fulfill({ contentType: "text/html", body });
+  });
+  return asked;
 }
 
 async function subscribeOnYouTube(page) {
@@ -190,17 +239,49 @@ const scenarios = {
     await shot("group");
   },
 
-  async "3 latest videos of three channels, with a Shorts switch"({ page, on, shot }) {
+  async "2b a group dragged to a new place stays there after a reload"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, "", "g1"]], [["g1", "One"], ["g2", "Two"], ["g3", "Three"]]));
+    const link = (name) => on.sidebar.locator("a", { hasText: name });
+    const expectOrder = async (...names) => {
+      await on.sidebar.locator(`li:nth-child(1) a:has-text("${names[0]}")`).waitFor();
+      assert.deepEqual(await on.sidebar.locator("a .side-name").allInnerTexts(), [...names, "Ungrouped"]);
+    };
+    await expectOrder("One", "Two", "Three");
+    await link("One").scrollIntoViewIfNeeded();
+    const address = page.url();
+    const from = await link("Three").boundingBox();
+    const to = await link("One").boundingBox();
+    await page.mouse.move(from.x + 60, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 60, to.y + 18, { steps: 10 });
+    await on.sidebar.locator(".dragged", { hasText: "Three" }).waitFor();
+    await shot("dragging");
+    await page.mouse.up();
+    await expectOrder("Three", "One", "Two");
+    assert.equal(page.url(), address);
+    await page.reload();
+    await expectOrder("Three", "One", "Two");
+    await on.openGroup("One");
+    await shot("after-reload");
+  },
+
+  async "3 latest videos of three channels, with Shorts on a shelf of their own"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     const three = [MKBHD, VERITASIUM, KURZGESAGT];
     await run(saved(three.map((channel) => [channel, "", "g1"]), [["g1", "Science"]]));
+    const received = watchFeeds(page);
     await on.openGroup("Science");
-    await on.view.locator(".video").first().waitFor();
-    const uploads = (await Promise.all(three.map(feedOf))).flat();
-    const expected = (shorts) =>
+    await on.allLoaded();
+    await page.waitForTimeout(40_000);
+    const uploads = await received();
+    for (const { name } of three) await on.view.locator(".video", { hasText: name }).first().waitFor();
+    assert.ok(uploads.length > 0, "at least one channel's feed should have come");
+    const expected = (short) =>
       uploads
-        .filter((video) => shorts || !video.short)
+        .filter((video) => video.short === short)
         .sort((a, b) => b.published - a.published)
         .map((video) => video.title.trim());
     const shown = async () => {
@@ -212,14 +293,58 @@ const scenarios = {
       }
       return (await on.names("videos")).map((title) => title.trim());
     };
-    const same = (actual, wanted) =>
-      assert.deepEqual(actual.map((t) => t.replace(/\s+/g, " ")), wanted.map((t) => t.replace(/\s+/g, " ")));
+    // While a feed fails, older videos from the channel's page show as well.
+    const same = (actual, wanted) => {
+      const titles = wanted.map((t) => t.replace(/\s+/g, " "));
+      assert.deepEqual(actual.map((t) => t.replace(/\s+/g, " ")).filter((t) => titles.includes(t)), titles);
+    };
+    assert.ok(expected(true).length > 0, "these channels should have a Short to test with");
+    const shorts = on.view.locator(".shorts");
+    await shorts.waitFor();
+    await on.view.getByRole("switch").uncheck();
     same(await shown(), expected(false));
+    assert.equal(await shorts.count(), 0);
     await shot("without-shorts");
     await on.view.getByRole("switch").check();
-    same(await shown(), expected(true));
-    assert.ok(uploads.some((video) => video.short), "these channels should have a Short to test with");
+    same(await shown(), expected(false));
+    await shorts.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(PAUSE);
     await shot("with-shorts");
+    const more = shorts.getByRole("button", { name: "Show more" });
+    while (await more.isVisible()) await more.click();
+    same((await shorts.locator("h3").allInnerTexts()).map((title) => title.trim()), expected(true));
+    await page.evaluate(() => (window.sameVisit = true));
+    await shorts.locator("a").first().click();
+    await page.waitForURL(/\/shorts\//);
+    await on.view.waitFor({ state: "detached" });
+    await page.locator("ytd-shorts video").first().waitFor();
+    assert.equal(await page.evaluate(() => window.sameVisit), true);
+    await page.waitForTimeout(PAUSE);
+    await shot("short-opened");
+  },
+
+  async "hiding watched videos is on until turned off, and then reads and keeps nothing"({ page, on, shot }) {
+    const [finished, started] = (await latestOf(MKBHD)).filter((video) => !video.short);
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST, "g1"]], [["g1", "Tech"]]));
+    await pretendSubscribedTo(page, [MKBHD]);
+    const asked = await pretendWatched(page, [[finished.id, 100], [started.id, 40]]);
+    await subscribeOnYouTube(page);
+    await on.openGroup("Tech");
+    await on.allLoaded();
+    const card = ({ id }) => on.view.locator(`.video h3 a[href="/watch?v=${id}"]`);
+    const hide = on.view.getByRole("switch", { name: "Hide watched" });
+    const kept = () => run(`chrome.storage.local.get("watched").then(({ watched }) => watched)`);
+    await card(started).waitFor();
+    await card(finished).waitFor({ state: "detached" });
+    assert.equal(await hide.isChecked(), true);
+    assert.deepEqual((await kept())[FIRST].ids, [finished.id]);
+    await shot("hidden");
+    await hide.uncheck();
+    await card(finished).waitFor();
+    assert.deepEqual((await kept())[FIRST], { ids: [], read: 0, failed: false, off: true });
+    assert.equal(asked.length, 1);
   },
 
   async "4 deleting a subscription's only group sends it to Ungrouped"({ page, on, shot }) {
@@ -238,14 +363,66 @@ const scenarios = {
   },
 
   async "5 one failing channel is named and the rest still show"({ page, on, shot }) {
-    await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) => route.fulfill({ status: 500 }));
+    await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) => route.fulfill({ status: 404 }));
+    await page.route(`**/playlist?list=UU*${VERITASIUM.id.slice(2)}`, (route) => route.fulfill({ status: 404 }));
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, "", "g1"], [VERITASIUM, "", "g1"]], [["g1", "Mixed"]]));
     await on.openGroup("Mixed");
-    await on.view.getByText(`Couldn't load videos from ${VERITASIUM.name}`).waitFor();
+    await on.view.getByText(`Couldn't load videos from ${VERITASIUM.name}`).waitFor({ timeout: 60_000 });
     assert.ok((await on.names("videos")).length > 0);
     await shot("partial");
+  },
+
+  async "inactive channels are marked with their last video, and a failed feed never counts"({ page, on, shot }) {
+    const answer = (channel, reply) =>
+      page.route(`**/feeds/videos.xml?channel_id=${channel.id}`, (route) => route.fulfill(reply));
+    const published = new Date(Date.now() - 800 * 24 * 60 * 60_000).toISOString();
+    const entry = `<entry><yt:videoId>old</yt:videoId><title>Old</title><published>${published}</published></entry>`;
+    const names = 'xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"';
+    await answer(KURZGESAGT, { contentType: "text/xml", body: `<feed ${names}>${entry}</feed>` });
+    await answer(VERITASIUM, { status: 404 });
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    const three = [MKBHD, VERITASIUM, KURZGESAGT];
+    await run(saved(three.map((channel) => [channel, "", "g1"]), [["g1", "Mixed"]]));
+    await on.openGroup("Mixed");
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    const mark = on.view.getByRole("img", { name: "Inactive: last video 2y ago" });
+    await on.view.locator(".channel", { hasText: KURZGESAGT.name }).and(on.view.locator(":has(.inactive)")).waitFor();
+    await page.waitForTimeout(3000);
+    assert.equal(await mark.count(), 1);
+    assert.equal(await on.view.locator(".inactive").count(), 1);
+    await shot("marked");
+  },
+
+  async "when feeds fail, the channels' own playlists stand in, and last time's videos when those fail too"({ page, on, shot }) {
+    await page.route("**/feeds/videos.xml?*", (route) => route.fulfill({ status: 503 }));
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, "", "g1"], [VERITASIUM, "", "g1"]], [["g1", "Mixed"]]));
+    await on.openGroup("Mixed");
+    const card = (channel) => on.view.locator(".video", { hasText: channel.name }).first();
+    await card(MKBHD).waitFor();
+    await card(VERITASIUM).waitFor();
+    assert.match(await card(MKBHD).innerText(), /\d(\.\d)?[KMB]?\s+\d+( min|h|d|w|mo) ago/);
+    const shorts = on.view.locator(".shorts");
+    await shorts.waitFor();
+    assert.equal(await on.view.getByRole("progressbar").count(), 0);
+    await shorts.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(PAUSE);
+    await shot("from-pages");
+    const short = (await shorts.locator("a").first().getAttribute("href")).split("/").at(-1);
+    const isShort = await fetch(`https://www.youtube.com/shorts/${short}`, { method: "HEAD", redirect: "manual" });
+    assert.equal(isShort.status, 200, "YouTube sends anything but a Short on to its watch page");
+    const before = (await on.names("videos")).slice(0, 10);
+    await page.waitForTimeout(45_000);
+    assert.equal(await on.view.locator(".notice").count(), 0);
+    await page.route("**/playlist?list=UU*", (route) => route.fulfill({ status: 503 }));
+    await page.reload();
+    await card(MKBHD).waitFor({ timeout: 10_000 });
+    assert.deepEqual((await on.names("videos")).slice(0, 10), before);
+    assert.equal(await on.view.locator(".notice").count(), 0);
   },
 
   async "6 a full store says so and keeps the groups"({ page, on, shot }) {
@@ -299,6 +476,38 @@ const scenarios = {
     assert.deepEqual(await on.names("channels"), [MKBHD.name]);
   },
 
+  async "a dot marks the group with new videos until it is opened"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, FIRST, "g2"]], [["g1", "Tech"], ["g2", "Science"]]));
+    await on.sidebar.locator("a", { hasText: "Science" }).waitFor();
+    await pretendSubscribedTo(page, [MKBHD, VERITASIUM]);
+    const earlier = [["earlier-1", MKBHD], ["earlier-2", VERITASIUM]];
+    const readAgain = async (videos) => {
+      await pretendLatestVideos(page, videos);
+      await run(`chrome.storage.local.get("latest").then(({ latest = {} }) => {
+        for (const account of Object.values(latest)) account.read = 0;
+        return chrome.storage.local.set({ latest });
+      })`);
+      const read = page.waitForResponse((response) => response.url().endsWith("/feed/subscriptions"));
+      await subscribeOnYouTube(page);
+      await read;
+      await page.waitForTimeout(500);
+    };
+    const dots = on.sidebar.getByRole("img", { name: "New videos" });
+    await readAgain(earlier);
+    assert.equal(await dots.count(), 0);
+    await readAgain([["new", MKBHD], ...earlier]);
+    await on.sidebar.getByRole("link", { name: "Tech New videos" }).waitFor();
+    assert.equal(await dots.count(), 1);
+    await shot("dot");
+    await on.openGroup("Tech");
+    await dots.waitFor({ state: "detached" });
+    await on.openGroup("Science");
+    await page.waitForTimeout(500);
+    assert.equal(await dots.count(), 0);
+  },
+
   async "several ticked channels join a group together, from anywhere in a long list"({ page, on, shot }) {
     const others = Array.from({ length: 40 }, (_, i) => ({ id: `UC${String(i).padStart(22, "0")}`, name: `Zed ${i}` }));
     await on.visit(MKBHD.handle);
@@ -343,6 +552,53 @@ const scenarios = {
     await on.view.getByRole("tab", { name: "Channels" }).click();
     assert.deepEqual(await on.names("channels"), [KURZGESAGT, MKBHD, VERITASIUM, others[39]].map(({ name }) => name));
     assert.equal(await on.view.getByRole("checkbox", { name: /^Select/ }).count(), 0);
+  },
+
+  async "searching finds channels and videos, and keeps ticks it hides"({ page, on, shot }) {
+    const others = Array.from({ length: 40 }, (_, i) => ({ id: `UC${String(i).padStart(22, "0")}`, name: `Zed ${i}` }));
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([MKBHD, VERITASIUM, KURZGESAGT, ...others].map((channel) => [channel, FIRST]), [["g1", "Science"]]));
+    await on.openGroup("Ungrouped");
+    await on.view.getByText("43 channels").waitFor();
+    const search = on.view.getByRole("searchbox");
+    const only = (channel) => on.view.locator(".channel:only-child", { hasText: channel.name });
+    const pick = (channel) => on.view.getByRole("checkbox", { name: `Select ${channel.name}`, exact: true });
+    const says = (text) => on.view.locator(".select-bar").getByText(text, { exact: true }).waitFor();
+    await search.pressSequentially("TASIUM véri");
+    await only(VERITASIUM).waitFor();
+    await pick(VERITASIUM).check();
+    await search.fill("zed 3");
+    await says("1 selected, 1 not shown");
+    assert.equal((await on.names("channels")).length, 13);
+    const all = on.view.locator(".select-bar input");
+    await all.click();
+    await says("14 selected, 1 not shown");
+    await shot("hidden-tick");
+    await all.click();
+    await says("1 selected, 1 not shown");
+    await search.fill("kurz");
+    await pick(KURZGESAGT).check();
+    await says("2 selected, 1 not shown");
+    await search.press("Escape");
+    await says("2 selected");
+    assert.equal(await search.inputValue(), "");
+    await on.view.getByRole("button", { name: "Add selected channels to a group" }).click();
+    await on.view.getByRole("button", { name: "Science", exact: true }).click();
+    await on.view.getByText("41 channels").waitFor();
+    await search.fill("zed");
+    await on.openGroup("Science");
+    assert.equal(await search.inputValue(), "");
+    await on.allLoaded();
+    await search.fill("nutshell kurz");
+    await on.view.locator(".video", { hasText: VERITASIUM.name }).first().waitFor({ state: "detached" });
+    const channels = await on.view.locator(".video-facts a").allInnerTexts();
+    assert.ok(channels.length > 0 && channels.every((name) => name === KURZGESAGT.name), channels.join());
+    await shot("videos");
+    await search.fill("qqxxzz");
+    await on.view.getByText("No videos match “qqxxzz”.").waitFor();
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    await on.view.getByText("No channels match “qqxxzz”.").waitFor();
   },
 
   async "9 a refresh asks only about the unsubscribed channel, and keep keeps it"({ page, on, shot }) {
@@ -390,7 +646,7 @@ const scenarios = {
   },
 
   async "the button follows from one Short to the next"({ page, on, shot }) {
-    const [first] = (await feedOf(MKBHD)).filter((video) => video.short);
+    const [first] = (await latestOf(MKBHD)).filter((video) => video.short);
     await on.visit(`shorts/${first.id}`);
     await on.button.waitFor();
     assert.match(await on.button.getAttribute("aria-label"), new RegExp(MKBHD.name));
@@ -421,11 +677,16 @@ const scenarios = {
       };
       new MutationObserver(renameLayout).observe(document, { childList: true, subtree: true });
     });
-    const [first] = (await feedOf(MKBHD)).filter((video) => video.short);
+    const [first] = (await latestOf(MKBHD)).filter((video) => video.short);
     await on.visit(`shorts/${first.id}`);
-    await page.locator("ytd-shorts-carousel yt-reel-channel-bar-view-model").waitFor({ state: "attached" });
-    await on.button.waitFor();
-    assert.match(await on.button.getAttribute("aria-label"), new RegExp(MKBHD.name));
+    // YouTube sometimes serves other layouts by itself. The button has to show in those too.
+    const layouts = ["ytd-shorts-carousel", "ytd-shorts:not(:has(ytd-reel-video-renderer))"];
+    const bar = layouts.map((layout) => `${layout} yt-reel-channel-bar-view-model`).join();
+    await page.locator(bar).first().waitFor({ state: "attached" });
+    await page.waitForFunction(
+      (name) => document.querySelector("#yousubs-button")?.shadowRoot.querySelector("button")?.ariaLabel.includes(name),
+      MKBHD.name,
+    );
     await shot("carousel");
   },
 
@@ -460,6 +721,47 @@ const scenarios = {
     await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
   },
 
+  async "a shared link shows its group, adds it on request, and says when it's broken"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, "", "g1"]], [["g1", "Science", "science"]]));
+    await run(`navigator.clipboard.writeText = async (text) => void (document.documentElement.dataset.copied = text)`);
+    await on.openGroup("Science");
+    await on.view.getByRole("button", { name: "Edit Science" }).click();
+    await on.view.getByRole("button", { name: "Copy link" }).click();
+    await on.view.getByRole("button", { name: "Link copied" }).waitFor();
+    await shot("copied");
+    const link = await page.evaluate(() => document.documentElement.dataset.copied);
+    assert.match(link, /^https:\/\/www\.youtube\.com\/feed\/subscriptions#yousubs=1\.[\w-]+$/);
+    await run("chrome.storage.sync.clear()");
+
+    const add = on.view.getByRole("button", { name: "Add group" });
+    const groups = on.sidebar.locator("a", { hasText: "Science" });
+    await on.visit(MKBHD.handle);
+    await page.goto(link);
+    await add.waitFor();
+    await page.waitForTimeout(PAUSE);
+    assert.equal(new URL(page.url()).hash, new URL(link).hash);
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+    assert.equal(await groups.count(), 0);
+    await shot("opened");
+    await on.view.locator(".channel-link", { hasText: MKBHD.name }).click();
+    await on.view.waitFor({ state: "detached" });
+    await page.goBack();
+    await add.click();
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+    await groups.waitFor();
+    await page.goBack();
+    await add.waitFor();
+
+    await page.goto(`${link.slice(0, -8)}`);
+    await on.view.getByText("This link doesn't work.").waitFor();
+    await shot("broken");
+    await page.locator('ytd-guide-entry-renderer a[title="Subscriptions"]').first().click();
+    await on.view.waitFor({ state: "detached" });
+  },
+
   async "a group's icon shows in the sidebar and the picker, and survives a reload"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     await on.addToNewGroup("Tech");
@@ -471,6 +773,7 @@ const scenarios = {
       await row.hover();
       await on.sidebar.getByRole("button", { name: "Options for Tech" }).click();
       await on.sidebar.getByRole("button", { name: "Change icon" }).click();
+      await on.sidebar.getByLabel("Search icons").fill(name);
       const choice = on.sidebar.getByRole("button", { name, exact: true });
       await choice.waitFor();
       await shot(`choosing-${name}`);

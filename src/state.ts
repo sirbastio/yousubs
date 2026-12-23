@@ -1,15 +1,23 @@
 import { useEffect, useState } from "preact/hooks";
-import { type Library, emptyLibrary } from "./library";
+import { type Latest, withSeen } from "./latest";
+import type { Video } from "./feed";
+import type { LastUpload } from "./inactive";
+import { type ChannelRef, type Library, emptyLibrary } from "./library";
 import { createStore } from "./store";
+import { type Watched, neverRead } from "./watched";
 import type { PageChannel } from "./youtube-data";
 
 interface State {
   library: Library;
   avatars: Record<string, string>;
+  lastUploads: Record<string, LastUpload>;
   message: string | null;
   account: string | null;
   refreshes: Record<string, Refresh>;
+  latest: Record<string, Latest>;
   groupsOpen: boolean;
+  showShorts: boolean;
+  watched: Record<string, Watched>;
 }
 
 export interface Refresh {
@@ -21,8 +29,13 @@ export interface Refresh {
 }
 
 const AVATARS_KEY = "avatars";
+const LAST_UPLOADS_KEY = "lastUploads";
+const FEEDS_KEY = "feeds";
 const REFRESHES_KEY = "refreshes";
+const LATEST_KEY = "latest";
 const GROUPS_OPEN_KEY = "groupsOpen";
+const SHOW_SHORTS_KEY = "showShorts";
+const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 
 const store = createStore({
@@ -33,10 +46,14 @@ const store = createStore({
 let state: State = {
   library: emptyLibrary,
   avatars: {},
+  lastUploads: {},
   message: null,
   account: null,
   refreshes: {},
+  latest: {},
   groupsOpen: true,
+  showShorts: true,
+  watched: {},
 };
 const listeners = new Set<() => void>();
 let messageTimer = 0;
@@ -72,15 +89,21 @@ async function loadLocal<T>(key: string): Promise<Record<string, T>> {
 }
 
 const loadAvatars = () => loadLocal<string>(AVATARS_KEY);
+const loadLastUploads = () => loadLocal<LastUpload>(LAST_UPLOADS_KEY);
 export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
+export const loadLatest = () => loadLocal<Latest>(LATEST_KEY);
+export const loadWatched = () => loadLocal<Watched>(WATCHED_KEY);
 
-async function loadGroupsOpen(): Promise<boolean> {
-  return (await chrome.storage.local.get(GROUPS_OPEN_KEY))[GROUPS_OPEN_KEY] !== false;
-}
+const isOn = async (key: string): Promise<boolean> => (await chrome.storage.local.get(key))[key] !== false;
 
 export async function setGroupsOpen(groupsOpen: boolean): Promise<void> {
   setState({ groupsOpen });
   await chrome.storage.local.set({ [GROUPS_OPEN_KEY]: groupsOpen });
+}
+
+export async function setShowShorts(showShorts: boolean): Promise<void> {
+  setState({ showShorts });
+  await chrome.storage.local.set({ [SHOW_SHORTS_KEY]: showShorts });
 }
 
 export async function saveRefresh(account: string, refresh: Refresh): Promise<void> {
@@ -89,10 +112,44 @@ export async function saveRefresh(account: string, refresh: Refresh): Promise<vo
   setState({ refreshes });
 }
 
+export const changeLatest = (account: string, change: (before: Latest | undefined) => Latest): Promise<void> =>
+  navigator.locks.request("yousubs-latest", async () => {
+    const saved = await loadLatest();
+    const latest = { ...saved, [account]: change(saved[account]) };
+    await chrome.storage.local.set({ [LATEST_KEY]: latest });
+    setState({ latest });
+  });
+
+export async function markSeen(groupId: string, shown: { id: string }[] = []): Promise<void> {
+  const { account, library, latest } = state;
+  const known = account && latest[account];
+  if (!known || document.visibilityState !== "visible" || !library.groups.some(({ id }) => id === groupId)) return;
+  if (withSeen(known, groupId, shown) === known) return;
+  await changeLatest(account, (before) => withSeen(before ?? known, groupId, shown)).catch(() => {});
+}
+
+export const changeWatched = (change: (watched: State["watched"]) => State["watched"]): Promise<void> =>
+  navigator.locks.request("yousubs-watched", async () => {
+    const watched = change(await loadWatched());
+    await chrome.storage.local.set({ [WATCHED_KEY]: watched });
+    setState({ watched });
+  });
+
+export const setHideWatched = (account: string, hide: boolean): Promise<void> =>
+  changeWatched((watched) => ({ ...watched, [account]: hide ? neverRead : { ...neverRead, off: true } }));
+
 export async function start(): Promise<void> {
   const refresh = async () => setState({ library: await store.load() });
   const refreshLocal = async () =>
-    setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes(), groupsOpen: await loadGroupsOpen() });
+    setState({
+      avatars: await loadAvatars(),
+      lastUploads: await loadLastUploads(),
+      refreshes: await loadRefreshes(),
+      latest: await loadLatest(),
+      groupsOpen: await isOn(GROUPS_OPEN_KEY),
+      showShorts: await isOn(SHOW_SHORTS_KEY),
+      watched: await loadWatched(),
+    });
   chrome.storage.onChanged.addListener(async (_changes, area) => {
     if (area === "sync") await refresh();
     if (area === "local") await refreshLocal();
@@ -110,6 +167,7 @@ export async function saveLibrary(change: (library: Library) => Library): Promis
     return { problem: (error as Error).message };
   }
   if (Object.keys(state.avatars).some((id) => !isShown(id))) await changeAvatars({});
+  if (Object.keys(state.lastUploads).some((id) => !isShown(id))) await rememberLastUploads({});
   return { problem: null };
 }
 
@@ -131,6 +189,34 @@ export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
   const found = channels.filter(({ id, avatar }) => avatar && isShown(id) && state.avatars[id] !== avatar);
   if (found.length > 0) await changeAvatars(Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])));
 }
+
+export const rememberLastUploads = (found: Record<string, LastUpload>): Promise<void> =>
+  navigator.locks.request("yousubs-last-uploads", async () => {
+    const all = Object.entries({ ...(await loadLastUploads()), ...found });
+    const lastUploads = Object.fromEntries(all.filter(([id]) => isShown(id)));
+    setState({ lastUploads });
+    await chrome.storage.local.set({ [LAST_UPLOADS_KEY]: lastUploads });
+  });
+
+// Kept out of the state, because it is large and only needed when a group's videos load.
+type RememberedVideo = Omit<Video, "channel">;
+
+export async function rememberedFeeds(channels: ChannelRef[]): Promise<Record<string, Video[]>> {
+  const feeds = await loadLocal<RememberedVideo[]>(FEEDS_KEY);
+  return Object.fromEntries(
+    channels.flatMap((channel) => {
+      const videos = feeds[channel.id];
+      return videos ? [[channel.id, videos.map((video) => ({ ...video, channel }))]] : [];
+    }),
+  );
+}
+
+export const rememberFeeds = (found: Record<string, Video[]>): Promise<void> =>
+  navigator.locks.request("yousubs-feeds", async () => {
+    const bare = Object.entries(found).map(([id, videos]) => [id, videos.map(({ channel, ...video }) => video)]);
+    const all = Object.entries({ ...(await loadLocal<RememberedVideo[]>(FEEDS_KEY)), ...Object.fromEntries(bare) });
+    await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(all.filter(([id]) => isShown(id))) });
+  });
 
 export const currentLibrary = (): Library => state.library;
 export const newGroupId = (): string => crypto.randomUUID().slice(0, 8);

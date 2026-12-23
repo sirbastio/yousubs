@@ -24,6 +24,15 @@ export function Popover({ label, class: className, button, children }: Props) {
     panel.current!.style.left = `${Math.max(GAP, Math.min(from.left, innerWidth - width - GAP))}px`;
   };
 
+  const close = () => {
+    const focused = (panel.current?.getRootNode() as ShadowRoot | undefined)?.activeElement;
+    const movedOn = focused ? !panel.current?.contains(focused) : document.activeElement !== document.body;
+    panel.current?.hidePopover();
+    // Before Chrome 133, moving a row hides its open popover without a toggle event.
+    setOpen(false);
+    if (!movedOn) anchor.current?.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
     anchor.current!.popoverTargetElement = panel.current;
   }, []);
@@ -33,11 +42,11 @@ export function Popover({ label, class: className, button, children }: Props) {
     place();
     const resized = new ResizeObserver(place);
     resized.observe(panel.current!);
-    const close = () => panel.current?.hidePopover();
-    document.addEventListener("scroll", close);
+    const hide = () => panel.current?.hidePopover();
+    document.addEventListener("scroll", hide);
     return () => {
       resized.disconnect();
-      document.removeEventListener("scroll", close);
+      document.removeEventListener("scroll", hide);
     };
   }, [open]);
 
@@ -61,7 +70,7 @@ export function Popover({ label, class: className, button, children }: Props) {
         aria-label={label}
         onToggle={(event) => setOpen(event.newState === "open")}
       >
-        {open && children(() => panel.current?.hidePopover())}
+        {open && children(close)}
       </div>
     </>
   );
