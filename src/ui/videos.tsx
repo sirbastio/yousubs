@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type FeedResult, type Video, createFeedReader, latestShorts, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
 import { searchFor } from "../search";
+import { rememberFeeds, rememberedFeeds } from "../state";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { useColumns } from "./columns";
@@ -23,7 +24,7 @@ async function fetchFeed(list: string): Promise<string | null> {
   return response.text();
 }
 
-export const readVideos = createFeedReader(fetchFeed);
+export const readFeed = createFeedReader(fetchFeed);
 
 function MoreWhenNear({ onNear }: { onNear: () => void }) {
   const end = useRef<HTMLDivElement>(null);
@@ -87,12 +88,17 @@ export function Videos({ channels, showShorts, watched, search, onLoaded }: Prop
     const keep = (soFar: FeedResult) => {
       latest = soFar;
     };
-    void loadFeeds(channels, readVideos, keep, leaving.signal).then((loaded) => {
+    const load = async () => {
+      const remembered = await rememberedFeeds(channels);
+      const loaded = await loadFeeds(channels, readFeed, { remembered, onProgress: keep, signal: leaving.signal });
       clearInterval(showing);
-      if (leaving.signal.aborted) return;
-      setResult(loaded);
-      onLoaded(latestVideos(loaded.videos));
-    });
+      if (!leaving.signal.aborted) {
+        setResult(loaded);
+        onLoaded(latestVideos(loaded.videos));
+      }
+      await rememberFeeds(loaded.fresh);
+    };
+    void load();
     return () => {
       leaving.abort();
       clearInterval(showing);

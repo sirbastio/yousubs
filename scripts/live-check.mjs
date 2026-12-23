@@ -75,7 +75,7 @@ function driver(page) {
       await view.locator(".video").first().waitFor();
       await view.getByRole("progressbar").waitFor({ state: "detached" });
     },
-    names: (tab) => view.locator(tab === "channels" ? ".channel-link span:last-child" : ".video h3").allInnerTexts(),
+    names: (tab) => view.locator(tab === "channels" ? ".channel-name" : ".video h3").allInnerTexts(),
   };
 }
 
@@ -340,53 +340,58 @@ const scenarios = {
   },
 
   async "5 one failing channel is named and the rest still show"({ page, on, shot }) {
-    await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) => route.fulfill({ status: 500 }));
+    await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) => route.fulfill({ status: 404 }));
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, "", "g1"], [VERITASIUM, "", "g1"]], [["g1", "Mixed"]]));
     await on.openGroup("Mixed");
-    await on.view.getByText(`Couldn't load videos from ${VERITASIUM.name}`).waitFor();
+    await on.view.getByText(`Couldn't load videos from ${VERITASIUM.name}`).waitFor({ timeout: 60_000 });
     assert.ok((await on.names("videos")).length > 0);
     await shot("partial");
   },
 
-  async "quiet channels are listed with their last video, and a failed feed never counts as quiet"({ page, on, shot }) {
-    const asked = [];
+  async "inactive channels are marked with their last video, and a failed feed never counts"({ page, on, shot }) {
     const answer = (channel, reply) =>
-      page.route(`**/feeds/videos.xml?channel_id=${channel.id}`, (route) => {
-        asked.push(channel.name);
-        return route.fulfill(reply);
-      });
+      page.route(`**/feeds/videos.xml?channel_id=${channel.id}`, (route) => route.fulfill(reply));
     const published = new Date(Date.now() - 800 * 24 * 60 * 60_000).toISOString();
     const entry = `<entry><yt:videoId>old</yt:videoId><title>Old</title><published>${published}</published></entry>`;
     const names = 'xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"';
-    const old = { contentType: "text/xml", body: `<feed ${names}>${entry}</feed>` };
-    await answer(KURZGESAGT, old);
+    await answer(KURZGESAGT, { contentType: "text/xml", body: `<feed ${names}>${entry}</feed>` });
     await answer(VERITASIUM, { status: 404 });
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     const three = [MKBHD, VERITASIUM, KURZGESAGT];
     await run(saved(three.map((channel) => [channel, "", "g1"]), [["g1", "Mixed"]]));
     await on.openGroup("Mixed");
-    await on.view.getByRole("tab", { name: "Quiet" }).click();
-    await on.view.locator(".channel-link").first().waitFor();
-    await on.view.getByText(`Couldn't load videos from ${VERITASIUM.name}`).waitFor();
-    assert.deepEqual(await on.names("channels"), [`${KURZGESAGT.name}\nLast video 2y ago`]);
-    await shot("one-failed");
-    await answer(VERITASIUM, old);
-    await on.view.getByRole("button", { name: "Try again" }).click();
-    await on.view.locator(".channel-link", { hasText: VERITASIUM.name }).waitFor();
-    assert.equal((await on.names("channels")).length, 2);
-    await page.waitForTimeout(500);
-    const before = asked.length;
-    await page.reload();
-    await on.view.getByRole("tab", { name: "Quiet" }).click();
-    await on.view.locator(".channel-link").nth(1).waitFor();
     await on.view.getByRole("tab", { name: "Channels" }).click();
-    await on.view.getByRole("tab", { name: "Quiet" }).click();
-    assert.equal(await on.view.getByRole("progressbar").count(), 0);
+    const mark = on.view.getByRole("img", { name: "Inactive: last video 2y ago" });
+    await on.view.locator(".channel", { hasText: KURZGESAGT.name }).and(on.view.locator(":has(.inactive)")).waitFor();
+    await page.waitForTimeout(3000);
+    assert.equal(await mark.count(), 1);
+    assert.equal(await on.view.locator(".inactive").count(), 1);
+    await shot("marked");
+  },
+
+  async "a feed that keeps failing is asked for again, and last time's videos show when it never answers"({ page, on, shot }) {
+    let failures = 3;
+    await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) =>
+      failures-- > 0 ? route.fulfill({ status: 503 }) : route.continue(),
+    );
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[VERITASIUM, "", "g1"]], [["g1", "Science"]]));
+    await on.openGroup("Science");
+    await on.view.locator(".video").first().waitFor({ timeout: 45_000 });
+    await on.view.getByRole("progressbar").waitFor({ state: "detached", timeout: 45_000 });
+    assert.equal(await on.view.locator(".notice").count(), 0);
+    const before = await on.names("videos");
+    await page.waitForTimeout(500);
+    failures = Infinity;
+    await page.reload();
+    await on.view.locator(".video").first().waitFor({ timeout: 5000 });
+    assert.deepEqual(await on.names("videos"), before);
+    assert.equal(await on.view.locator(".notice").count(), 0);
     await shot("remembered");
-    assert.ok(asked.length - before <= 2, "only the Videos tab should have read the feeds again");
   },
 
   async "6 a full store says so and keeps the groups"({ page, on, shot }) {

@@ -42,11 +42,11 @@ The public feeds don't say what the user has watched, so YouSubs has to read the
 
 The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
 
-## A channel is quiet only when its feed proves it
+## A channel is inactive only when its feed proves it
 
-The Quiet tab lists channels whose last upload, Shorts included, is more than six months old, and channels whose feed is empty. People unsubscribe because of this list, so a feed that fails, is cut off or can't be read never counts. Neither does a missing one (404), because that can be a deleted channel or a fault at YouTube. Those channels are named with a Try again button instead.
+A moon in the Channels list marks channels whose last upload, Shorts included, is more than six months old, and channels whose feed is empty. People unsubscribe because of it, so a feed that fails, is missing (404), is cut off or can't be read never counts. Such a channel has no mark, and no error shows, because nobody asked for anything.
 
-Ungrouped can hold hundreds of channels, so feeds are read only when the tab is open, and each channel's last upload time is remembered on this computer for a day. While the pointer or keyboard focus is in the list, rows keep their places and new ones join at the end, so nobody presses Unsubscribe on the wrong one.
+Ungrouped can hold hundreds of channels, so feeds are read only when the list is open. The last upload time is remembered on this computer. An active channel is asked about again only once that upload is six months old, and an inactive one after a day.
 
 ## A shared link carries the whole group
 
@@ -59,6 +59,8 @@ The `1.` at the start is the format's version. Change it if the format changes, 
 ## Videos come from YouTube's public feeds, not its API
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.
+
+The feeds are also unreliable. In December 2026 some channels' feeds answered most requests with an error for a while, and the next request often worked. So YouSubs asks up to 12 times over about 40 seconds, and up to 300 times more per page in all. It also remembers each channel's last 30 videos on this computer and shows them until the feed answers. Only a channel with nothing to show is named as not loaded.
 
 Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs also reads the feed of its regular videos, so hiding Shorts doesn't leave gaps. That feed's address (`UULF` in place of the channel ID's `UC`) isn't documented by YouTube.
 

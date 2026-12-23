@@ -1,7 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { type Latest, withSeen } from "./latest";
-import { type Library, emptyLibrary } from "./library";
-import type { LastUpload } from "./quiet";
+import type { Video } from "./feed";
+import type { LastUpload } from "./inactive";
+import { type ChannelRef, type Library, emptyLibrary } from "./library";
 import { createStore } from "./store";
 import { type Watched, neverRead } from "./watched";
 import type { PageChannel } from "./youtube-data";
@@ -29,6 +30,7 @@ export interface Refresh {
 
 const AVATARS_KEY = "avatars";
 const LAST_UPLOADS_KEY = "lastUploads";
+const FEEDS_KEY = "feeds";
 const REFRESHES_KEY = "refreshes";
 const LATEST_KEY = "latest";
 const GROUPS_OPEN_KEY = "groupsOpen";
@@ -194,6 +196,26 @@ export const rememberLastUploads = (found: Record<string, LastUpload>): Promise<
     const lastUploads = Object.fromEntries(all.filter(([id]) => isShown(id)));
     setState({ lastUploads });
     await chrome.storage.local.set({ [LAST_UPLOADS_KEY]: lastUploads });
+  });
+
+// Kept out of the state, because it is large and only needed when a group's videos load.
+type RememberedVideo = Omit<Video, "channel">;
+
+export async function rememberedFeeds(channels: ChannelRef[]): Promise<Record<string, Video[]>> {
+  const feeds = await loadLocal<RememberedVideo[]>(FEEDS_KEY);
+  return Object.fromEntries(
+    channels.flatMap((channel) => {
+      const videos = feeds[channel.id];
+      return videos ? [[channel.id, videos.map((video) => ({ ...video, channel }))]] : [];
+    }),
+  );
+}
+
+export const rememberFeeds = (found: Record<string, Video[]>): Promise<void> =>
+  navigator.locks.request("yousubs-feeds", async () => {
+    const bare = Object.entries(found).map(([id, videos]) => [id, videos.map(({ channel, ...video }) => video)]);
+    const all = Object.entries({ ...(await loadLocal<RememberedVideo[]>(FEEDS_KEY)), ...Object.fromEntries(bare) });
+    await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(all.filter(([id]) => isShown(id))) });
   });
 
 export const currentLibrary = (): Library => state.library;

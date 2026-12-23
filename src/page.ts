@@ -29,7 +29,9 @@ const pageTypes: Record<Destination["kind"], string> = {
   short: "WEB_PAGE_TYPE_SHORTS",
 };
 
-const opened = location.href;
+let opened = location.href;
+// Another link can be opened in the same tab before YouTube has loaded.
+window.addEventListener("popstate", () => (opened = location.href));
 document.addEventListener(
   "yt-navigate-finish",
   () => {

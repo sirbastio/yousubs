@@ -68,6 +68,8 @@ describe("a group's latest videos", () => {
   };
   const read = createFeedReader(async (list) => pages[list] ?? null);
 
+  const nothing = { videos: [], complete: true };
+
   test("come from every channel, newest first, with Shorts apart", async () => {
     const { videos } = await loadFeeds([a, b], read);
     expect(latestVideos(videos).map((v) => v.id)).toEqual(["a-new", "b-mid", "a-old"]);
@@ -94,7 +96,9 @@ describe("a group's latest videos", () => {
 
   test("arrive channel by channel, counting the channels still to come", async () => {
     const steps: [number, number][] = [];
-    await loadFeeds([a, { id: "UCgone", name: "Gone" }, b], read, ({ videos, waiting }) => steps.push([videos.length, waiting]));
+    await loadFeeds([a, { id: "UCgone", name: "Gone" }, b], read, {
+      onProgress: ({ videos, waiting }) => steps.push([videos.length, waiting]),
+    });
     expect(steps.map(([, waiting]) => waiting)).toEqual([2, 1, 0]);
     expect(steps[0]![0]).toBeLessThan(4);
     expect(steps[2]![0]).toBe(4);
@@ -104,7 +108,10 @@ describe("a group's latest videos", () => {
     const leaving = new AbortController();
     const channels = Array.from({ length: 30 }, (_, i) => ({ id: `UC${i}`, name: `${i}` }));
     let asked = 0;
-    await loadFeeds(channels, async () => (asked++, []), () => leaving.abort(), leaving.signal);
+    await loadFeeds(channels, async () => (asked++, nothing), {
+      onProgress: () => leaving.abort(),
+      signal: leaving.signal,
+    });
     expect(asked).toBeLessThanOrEqual(6);
   });
 
@@ -116,10 +123,77 @@ describe("a group's latest videos", () => {
       most = Math.max(most, ++active);
       await new Promise((resolve) => setTimeout(resolve, 1));
       active--;
-      return [];
+      return nothing;
     });
     expect(most).toBeGreaterThan(1);
     expect(most).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("when YouTube's feeds keep failing", () => {
+  const good = feed(entry("v1", "2026-12-20T10:00:00+00:00"));
+  const old = parseFeed(feed(entry("old", "2026-12-01T10:00:00+00:00")), a);
+  const failing = (times: number, asked: string[] = []) =>
+    createFeedReader(async (list) => {
+      asked.push(list);
+      if (asked.length <= times) throw new Error("503");
+      return good;
+    });
+  const pauses: number[] = [];
+  const pause = async (time: number) => void pauses.push(time);
+
+  test("a channel is asked for again until it answers", async () => {
+    pauses.length = 0;
+    const { videos, failed } = await loadFeeds([a], failing(6), { pause });
+    expect(videos.map((v) => v.id)).toEqual(["v1"]);
+    expect(failed).toEqual([]);
+    expect(pauses).toEqual([1000, 2000, 3000, 4000, 4000, 4000]);
+  });
+
+  test("one that never answers is named in the end", async () => {
+    const asked: string[] = [];
+    const { failed, waiting } = await loadFeeds([a], failing(Infinity, asked), { pause });
+    expect(failed).toEqual([a]);
+    expect(waiting).toBe(0);
+    expect(asked).toHaveLength(12);
+  });
+
+  test("the videos it had last time show instead, without a complaint", async () => {
+    const steps: string[][] = [];
+    const { videos, fresh, failed } = await loadFeeds([a], failing(Infinity), {
+      remembered: { UCa: old },
+      onProgress: (soFar) => steps.push(soFar.videos.map((v) => v.id)),
+      pause,
+    });
+    expect(steps[0]).toEqual(["old"]);
+    expect(videos.map((v) => v.id)).toEqual(["old"]);
+    expect(failed).toEqual([]);
+    expect(fresh).toEqual({});
+  });
+
+  test("new videos show even when the list without Shorts never comes", async () => {
+    const short = feed(entry("s1", "2026-12-20T10:00:00+00:00", "shorts"));
+    const read = createFeedReader(async (list) => {
+      if (list.startsWith("playlist_id")) throw new Error("503");
+      return short;
+    });
+    const { videos, failed } = await loadFeeds([a], read, { remembered: { UCa: old }, pause });
+    expect(videos.map((v) => v.id)).toEqual(["s1", "old"]);
+    expect(failed).toEqual([]);
+  });
+
+  test("a channel YouTube says has no feed isn't asked for again", async () => {
+    let asked = 0;
+    const { failed } = await loadFeeds([a], createFeedReader(async () => (asked++, null)), { pause });
+    expect(failed).toEqual([a]);
+    expect(asked).toBe(1);
+  });
+
+  test("nothing more is asked once the list is left", async () => {
+    const leaving = new AbortController();
+    const asked: string[] = [];
+    await loadFeeds([a], failing(Infinity, asked), { signal: leaving.signal, pause: async () => leaving.abort() });
+    expect(asked).toHaveLength(1);
   });
 });
 
@@ -143,9 +217,9 @@ describe("asking YouTube again", () => {
     const asked: string[] = [];
     const short = feed(entry("s1", "2026-12-20T10:00:00+00:00", "shorts"));
     const read = createFeedReader(async (list) => (asked.push(list), list.startsWith("channel_id") ? short : good));
-    expect((await read(a, true)).map((video) => video.id)).toEqual(["s1"]);
+    expect((await read(a, true)).videos.map((video) => video.id)).toEqual(["s1"]);
     expect(asked).toEqual(["channel_id=UCa"]);
-    expect((await read(a)).map((video) => video.id)).toEqual(["s1", "v1"]);
+    expect((await read(a)).videos.map((video) => video.id)).toEqual(["s1", "v1"]);
     expect(asked).toEqual(["channel_id=UCa", "playlist_id=UULFa"]);
   });
 
@@ -153,6 +227,6 @@ describe("asking YouTube again", () => {
     const replies = ["<html><body>Error", good];
     const read = createFeedReader(async () => replies.shift()!);
     await expect(read(a)).rejects.toThrow();
-    expect((await read(a)).map((video) => video.id)).toEqual(["v1"]);
+    expect((await read(a)).videos.map((video) => video.id)).toEqual(["v1"]);
   });
 });

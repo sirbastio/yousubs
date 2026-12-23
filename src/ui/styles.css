@@ -153,8 +153,9 @@ header + .channels { margin-top: 12px; }
 .select input { flex: none; width: 18px; height: 18px; margin: 0; cursor: pointer; }
 .channel { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .channel-link { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; font-size: 16px; }
-.channel-link span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.channel-link small { display: block; font-size: 12px; line-height: 18px; }
+.channel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inactive { flex: none; display: grid; margin-left: -8px; color: var(--yousubs-quiet); }
+.inactive svg { width: 18px; height: 18px; }
 
 .gone { max-height: 300px; margin: 8px -16px 0; overflow: auto; }
 

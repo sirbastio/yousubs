@@ -37,7 +37,7 @@ export function SharedGroupView({ code }: { code: string }) {
             <li key={channel.id} class="channel">
               <Link to={{ kind: "channel", id: channel.id }} class="channel-link">
                 <ChannelAvatar channel={channel} />
-                <span>{channel.name}</span>
+                <span class="channel-name">{channel.name}</span>
               </Link>
             </li>
           ))}
