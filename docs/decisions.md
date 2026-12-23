@@ -18,7 +18,7 @@ Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs al
 
 ## Subscriptions appear by themselves
 
-One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks at most once an hour per account, and a few seconds after the user subscribes or unsubscribes. The page is about 3 MB, which is why it isn't read more often.
+One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks when the user opens YouTube or comes back to its tab (at most once a minute), every ten minutes while they browse, and a few seconds after they subscribe or unsubscribe. YouTube doesn't tell a page about a subscription made on another device, so opening or returning is the first chance to notice one. After a failed read it waits an hour. The page is about 3 MB, which is why it isn't read more often.
 
 A channel the user removes while still subscribed is remembered as removed. Otherwise the next refresh would add it back.
 
@@ -27,6 +27,14 @@ There is no refresh button and no message when it works. YouSubs speaks up only 
 The list is copied rather than read afresh each time because YouTube has no quick way to ask for it, and groups need somewhere to live anyway.
 
 When the user sorts that page A-Z, YouTube sends 100 channels and loads the rest through its internal API. Calling that from YouSubs would mean building a login token from the user's cookies, so YouSubs asks them to choose Most relevant instead.
+
+## Groups sits inside YouTube's Subscriptions block
+
+YouTube deletes anything placed between its sidebar rows when it redraws them. The Groups list is added to the end of the Subscriptions block instead, which YouTube leaves alone. Signed out, that block doesn't exist, so Groups gets a section of its own below the first one.
+
+## The group page copies YouTube's own layout
+
+Columns, spacing and text match YouTube's Subscriptions page as measured in December 2026: one column, then two from 548 px of page width, three from 874 px and four from 1672 px. Video lengths are missing because the public feeds don't include them.
 
 ## Refreshing keeps YouTube accounts apart
 

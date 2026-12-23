@@ -2,7 +2,7 @@ import { type ComponentChild, render } from "preact";
 import { viewAt } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
-import { refreshOnSubscribing, refreshWhenDue } from "./refresh";
+import { refreshOnOpening, refreshOnSubscribing, refreshWhileBrowsing } from "./refresh";
 import { currentLibrary, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
@@ -16,6 +16,8 @@ const BUTTON_PLACES = [
   "ytd-page-manager > ytd-watch-flexy:not([hidden]) ytd-watch-metadata #owner",
   SHORTS_BAR,
 ];
+const SUBSCRIPTIONS =
+  'ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(> #header a[href="/feed/subscriptions"])';
 const SETTLE_TIME = 100;
 const LOOK_AGAIN_AFTER = 1000;
 
@@ -50,8 +52,14 @@ function placeButton(): void {
 }
 
 function placeSidebar(openView: string | null): void {
+  const subscriptions = document.querySelector(SUBSCRIPTIONS);
   const firstSection = document.querySelector("ytd-guide-renderer #sections > :first-child");
-  if (firstSection && firstSection.nextSibling !== sidebar.element) firstSection.after(sidebar.element);
+  if (subscriptions) {
+    if (subscriptions.lastElementChild !== sidebar.element) subscriptions.append(sidebar.element);
+  } else if (firstSection && firstSection.nextSibling !== sidebar.element) {
+    firstSection.after(sidebar.element);
+  }
+  sidebar.element.toggleAttribute("apart", !subscriptions);
   sidebar.show(<Sidebar openView={openView} />);
 }
 
@@ -93,12 +101,12 @@ async function run(): Promise<void> {
   onChange(refreshSoon);
   document.addEventListener("yt-navigate-finish", () => {
     refreshSoon();
-    void refreshWhenDue();
+    void refreshWhileBrowsing();
   });
   window.addEventListener("popstate", refreshSoon);
   refresh();
   refreshOnSubscribing();
-  await refreshWhenDue();
+  refreshOnOpening();
 }
 
 void run();

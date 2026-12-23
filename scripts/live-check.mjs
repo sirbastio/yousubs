@@ -203,8 +203,11 @@ const scenarios = {
         .map((video) => video.title.trim());
     const shown = async () => {
       await on.allLoaded();
-      const more = on.view.getByRole("button", { name: "Show more" });
-      while (await more.isVisible()) await more.click();
+      let count = 0;
+      while (count < (count = await on.view.locator(".video").count())) {
+        await on.view.locator(".video").last().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+      }
       return (await on.names("videos")).map((title) => title.trim());
     };
     const same = (actual, wanted) =>

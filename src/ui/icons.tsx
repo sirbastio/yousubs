@@ -4,7 +4,16 @@ const icon = (path: string) => () => (
   </svg>
 );
 
+export const ViewsIcon = icon(
+  "M5 4.623v14.755a1.5 1.5 0 0 0 2.261 1.294l12.766-7.51L22 12.002l-1.973-1.162L7.26 3.33A1.5 1.5 0 0 0 5 4.623Zm2 13.88V5.497L18.056 12 7 18.503Z",
+);
 export const FolderIcon = icon("M10.2 5.5 12 7.3h8.5v11.2h-17v-13h6.7M10.8 4H2v16h20V5.8h-9.4L10.8 4Z");
+export const GroupsIcon = icon(
+  "M4 4h7v7H4V4Zm1.5 1.5v4h4v-4h-4ZM13 4h7v7h-7V4Zm1.5 1.5v4h4v-4h-4ZM4 13h7v7H4v-7Zm1.5 1.5v4h4v-4h-4ZM13 13h7v7h-7v-7Zm1.5 1.5v4h4v-4h-4Z",
+);
+export const ChevronIcon = icon(
+  "M5.293 15.207a1 1 0 0 0 1.414 0L12 9.914l5.293 5.293a1 1 0 1 0 1.414-1.414L12 7.086l-6.707 6.707a1 1 0 0 0 0 1.414Z",
+);
 export const PlusIcon = icon("M20 12.75h-7.25V20h-1.5v-7.25H4v-1.5h7.25V4h1.5v7.25H20v1.5Z");
 export const MoreIcon = icon(
   "M12 16.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z",

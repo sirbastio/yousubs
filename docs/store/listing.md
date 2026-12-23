@@ -12,7 +12,7 @@
 >
 > • Add any channel to a group from its page, its videos or its Shorts
 > • Put a channel in as many groups as you like, whether or not you subscribe to it
-> • Open a group from the sidebar to see its latest videos, newest first
+> • Open a group from the Groups list in the sidebar to see its latest videos, newest first
 > • Hide or show Shorts with one switch
 > • Your subscriptions appear by themselves, ready to sort
 > • Light and dark, matching YouTube
@@ -26,7 +26,7 @@
 **Permission reasons**
 
 - `storage`: saves the user's groups, their channel list, the channels' picture addresses and when it last checked subscriptions.
-- Access to `www.youtube.com`: shows the button, sidebar section and group view, reads the user's subscriptions page at most once an hour and after they subscribe or unsubscribe, and loads public video feeds.
+- Access to `www.youtube.com`: shows the button, sidebar section and group view, reads the user's subscriptions page when they open or return to YouTube, while they browse it and after they subscribe or unsubscribe, and loads public video feeds.
 
 **Remote code:** none.
 

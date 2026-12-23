@@ -9,10 +9,12 @@ interface State {
   message: string | null;
   account: string | null;
   refreshes: Record<string, Refresh>;
+  groupsOpen: boolean;
 }
 
 export interface Refresh {
   read: number;
+  failed: boolean;
   gone: string[];
   partial: boolean;
   problem: string | null;
@@ -20,6 +22,7 @@ export interface Refresh {
 
 const AVATARS_KEY = "avatars";
 const REFRESHES_KEY = "refreshes";
+const GROUPS_OPEN_KEY = "groupsOpen";
 const MESSAGE_TIME = 8000;
 
 const store = createStore({
@@ -33,6 +36,7 @@ let state: State = {
   message: null,
   account: null,
   refreshes: {},
+  groupsOpen: true,
 };
 const listeners = new Set<() => void>();
 let messageTimer = 0;
@@ -70,6 +74,15 @@ async function loadLocal<T>(key: string): Promise<Record<string, T>> {
 const loadAvatars = () => loadLocal<string>(AVATARS_KEY);
 export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
 
+async function loadGroupsOpen(): Promise<boolean> {
+  return (await chrome.storage.local.get(GROUPS_OPEN_KEY))[GROUPS_OPEN_KEY] !== false;
+}
+
+export async function setGroupsOpen(groupsOpen: boolean): Promise<void> {
+  setState({ groupsOpen });
+  await chrome.storage.local.set({ [GROUPS_OPEN_KEY]: groupsOpen });
+}
+
 export async function saveRefresh(account: string, refresh: Refresh): Promise<void> {
   const refreshes = { ...(await loadRefreshes()), [account]: refresh };
   await chrome.storage.local.set({ [REFRESHES_KEY]: refreshes });
@@ -78,11 +91,13 @@ export async function saveRefresh(account: string, refresh: Refresh): Promise<vo
 
 export async function start(): Promise<void> {
   const refresh = async () => setState({ library: await store.load() });
+  const refreshLocal = async () =>
+    setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes(), groupsOpen: await loadGroupsOpen() });
   chrome.storage.onChanged.addListener(async (_changes, area) => {
     if (area === "sync") await refresh();
-    if (area === "local") setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes() });
+    if (area === "local") await refreshLocal();
   });
-  setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes() });
+  await refreshLocal();
   await refresh();
 }
 
