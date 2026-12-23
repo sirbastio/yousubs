@@ -4,6 +4,7 @@ export interface SubscriptionList {
   account: string;
   channels: PageChannel[];
   complete: boolean;
+  more: boolean;
 }
 
 const YOUTUBE_PAGE_LIMIT = 200;
@@ -26,5 +27,5 @@ export function readSubscriptions(html: string, sidebar: string[]): Subscription
   const listed = new Set(channels.map((channel) => channel.id));
   const complete =
     rows > 0 && rows === channels.length && rows !== YOUTUBE_PAGE_LIMIT && !more && sidebar.every((id) => listed.has(id));
-  return { account, channels, complete };
+  return { account, channels, complete, more };
 }

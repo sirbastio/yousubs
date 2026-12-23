@@ -26,7 +26,7 @@
 **Permission reasons**
 
 - `storage`: saves the user's groups, their channel list, the channels' picture addresses and when to check subscriptions next.
-- Access to `www.youtube.com`: shows the button, sidebar section and group view, reads the user's subscriptions page about once a day and when they choose Refresh now, and loads public video feeds.
+- Access to `www.youtube.com`: shows the button, sidebar section and group view, reads the user's subscriptions page about once a day, after they subscribe or unsubscribe, and when they choose Refresh now, and loads public video feeds.
 
 **Remote code:** none.
 

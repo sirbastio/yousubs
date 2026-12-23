@@ -11,7 +11,7 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 
 - The channel shown on the YouTube page you're on, so the button knows what to add.
 - Which YouTube account is signed in, whenever you open a YouTube page.
-- Your YouTube subscriptions page and the subscriptions in YouTube's sidebar. YouSubs reads these by itself about once a day while you use YouTube, and when you choose Refresh now. After a failed try it waits an hour.
+- Your YouTube subscriptions page and the subscriptions in YouTube's sidebar. YouSubs reads these by itself about once a day while you use YouTube, just after you subscribe or unsubscribe there, and when you choose Refresh now. To notice that, it looks at the addresses of the requests the YouTube page makes, not their contents. After a failed try it waits an hour.
 - YouTube's public video feeds for the channels in a group, when you open that group.
 
 It only runs on `www.youtube.com`, and only makes requests to YouTube and its image servers.

@@ -18,9 +18,13 @@ Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs al
 
 ## Subscriptions appear by themselves
 
-One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks about once a day per account, an hour after a failed try, or when the user chooses Refresh now. The request copies about 3 MB, which is why it isn't made more often.
+One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks about once a day per account, a few seconds after the user subscribes or unsubscribes, an hour after a failed try, or when the user chooses Refresh now. The request copies about 3 MB, which is why it isn't made more often.
 
 A channel the user removes while still subscribed is remembered as removed. Otherwise the next refresh would add it back.
+
+The list is copied rather than read afresh each time because YouTube has no quick way to ask for it, and groups need somewhere to live anyway.
+
+When the user sorts that page A-Z, YouTube sends 100 channels and loads the rest through its internal API. Calling that from YouSubs would mean building a login token from the user's cookies, so YouSubs asks them to choose Most relevant instead.
 
 ## Refreshing keeps YouTube accounts apart
 

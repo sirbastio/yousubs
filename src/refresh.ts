@@ -8,6 +8,8 @@ import { refreshed } from "./wording";
 const LOCK = "yousubs-refresh";
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
+const SUBSCRIBING = "/youtubei/v1/subscription/";
+const TIME_TO_REGISTER = 3000;
 
 async function fetchSubscriptions(accountId: string, sidebar: string[]): Promise<SubscriptionList | null> {
   try {
@@ -19,7 +21,10 @@ async function fetchSubscriptions(accountId: string, sidebar: string[]): Promise
   }
 }
 
-async function refresh(chosen: boolean): Promise<void> {
+type Reason = "due" | "changed" | "chosen";
+
+async function refresh(reason: Reason): Promise<void> {
+  const chosen = reason === "chosen";
   const { account: accountId, sidebar } = askYouTube("visitor", null) ?? { account: null, sidebar: [] };
   if (!accountId) {
     if (chosen) showMessage("Sign in to YouTube first, then refresh.");
@@ -29,7 +34,7 @@ async function refresh(chosen: boolean): Promise<void> {
   setState({ account });
   await navigator.locks.request(LOCK, async () => {
     const last = (await loadRefreshes())[account];
-    if (!chosen && last && Date.now() < last.next) return;
+    if (reason === "due" && last && Date.now() < last.next) return;
     setState({ refreshing: true });
     const list = await fetchSubscriptions(accountId, sidebar);
     if (!list) {
@@ -52,19 +57,30 @@ async function refresh(chosen: boolean): Promise<void> {
       ? unsubscribedSince(currentLibrary(), account, list.channels).map((channel) => channel.id)
       : (last?.gone ?? []).filter((id) => !listed.has(id));
     await saveRefresh(account, { next: Date.now() + DAY, gone });
-    if (chosen || (!last && added > 0)) showMessage(refreshed({ found: list.channels.length, added, complete: list.complete }));
+    if (chosen || (!last && added > 0)) {
+      showMessage(refreshed({ found: list.channels.length, added, complete: list.complete, more: list.more }));
+    }
   });
 }
 
-async function run(chosen: boolean): Promise<void> {
+async function run(reason: Reason): Promise<void> {
   try {
-    await refresh(chosen);
+    await refresh(reason);
   } catch {
-    if (chosen) showMessage("Couldn't refresh your subscriptions. Reload the page and try again.");
+    if (reason === "chosen") showMessage("Couldn't refresh your subscriptions. Reload the page and try again.");
   } finally {
     setState({ refreshing: false });
   }
 }
 
-export const refreshNow = (): Promise<void> => run(true);
-export const refreshWhenDue = (): Promise<void> => run(false);
+export const refreshNow = (): Promise<void> => run("chosen");
+export const refreshWhenDue = (): Promise<void> => run("due");
+
+export function refreshOnSubscribing(): void {
+  let waiting = 0;
+  new PerformanceObserver((requests) => {
+    if (!requests.getEntries().some(({ name }) => name.includes(SUBSCRIBING))) return;
+    clearTimeout(waiting);
+    waiting = window.setTimeout(() => void run("changed"), TIME_TO_REGISTER);
+  }).observe({ type: "resource" });
+}

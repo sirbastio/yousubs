@@ -23,13 +23,15 @@ interface Refreshed {
   found: number;
   added: number;
   complete: boolean;
+  more: boolean;
 }
 
-export function refreshed({ found, added, complete }: Refreshed): string {
+export function refreshed({ found, added, complete, more }: Refreshed): string {
   if (found === 0) return "YouTube didn't show any subscriptions.";
   const news = added === 0 ? "No new subscriptions." : `Added ${added} ${added === 1 ? "subscription" : "subscriptions"} to Ungrouped.`;
-  return complete
-    ? news
+  if (complete) return news;
+  return more
+    ? `${news} YouTube only sent part of your list. If YouTube's All subscriptions page is sorted another way, choose Most relevant there, then refresh.`
     : `${news} YouTube may not have shown your whole list, so YouSubs didn't look for channels you've unsubscribed from.`;
 }
 

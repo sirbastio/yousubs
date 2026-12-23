@@ -2,7 +2,7 @@ import { type ComponentChild, render } from "preact";
 import { viewAt } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
-import { refreshWhenDue } from "./refresh";
+import { refreshOnSubscribing, refreshWhenDue } from "./refresh";
 import { currentLibrary, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
@@ -97,6 +97,7 @@ async function run(): Promise<void> {
   });
   window.addEventListener("popstate", refreshSoon);
   refresh();
+  refreshOnSubscribing();
   await refreshWhenDue();
 }
 

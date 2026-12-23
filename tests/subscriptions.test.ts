@@ -28,7 +28,7 @@ describe("reading the subscriptions page", () => {
   });
 
   test("a list that promises more is incomplete", () => {
-    expect(readSubscriptions(page(rows(5), { more: true }), [])?.complete).toBe(false);
+    expect(readSubscriptions(page(rows(5), { more: true }), [])).toMatchObject({ complete: false, more: true });
   });
 
   test("a list missing a subscription the sidebar shows is incomplete", () => {

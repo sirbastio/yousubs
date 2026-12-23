@@ -1,4 +1,4 @@
-import { addressOf } from "./addresses";
+import { addressOf, droppedAddress } from "./addresses";
 import { type Destination, answerQuestions } from "./bridge";
 import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions } from "./youtube-data";
 
@@ -24,6 +24,16 @@ const pageTypes: Record<Destination["kind"], string> = {
   channel: "WEB_PAGE_TYPE_CHANNEL",
   video: "WEB_PAGE_TYPE_WATCH",
 };
+
+const opened = location.href;
+document.addEventListener(
+  "yt-navigate-finish",
+  () => {
+    const address = droppedAddress(opened, location.href);
+    if (address) history.replaceState(history.state, "", address);
+  },
+  { once: true, capture: true },
+);
 
 answerQuestions({
   channels: () => {

@@ -15,3 +15,6 @@ export function viewAt(address: string): string | null {
   const url = new URL(address);
   return url.pathname === "/feed/subscriptions" ? url.searchParams.get("yousubs") || null : null;
 }
+
+export const droppedAddress = (opened: string, now: string): string | null =>
+  viewAt(opened) && !viewAt(now) && new URL(opened).pathname === new URL(now).pathname ? opened : null;

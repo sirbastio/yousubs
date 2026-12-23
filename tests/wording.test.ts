@@ -25,9 +25,10 @@ test.each([
 });
 
 test("refreshing says what is new, and when the list may be cut off", () => {
-  expect(refreshed({ found: 200, added: 200, complete: true })).toBe("Added 200 subscriptions to Ungrouped.");
-  expect(refreshed({ found: 9, added: 1, complete: true })).toBe("Added 1 subscription to Ungrouped.");
-  expect(refreshed({ found: 9, added: 0, complete: true })).toBe("No new subscriptions.");
-  expect(refreshed({ found: 0, added: 0, complete: false })).toBe("YouTube didn't show any subscriptions.");
-  expect(refreshed({ found: 200, added: 0, complete: false })).toMatch(/^No new subscriptions\. .*unsubscribed/);
+  expect(refreshed({ found: 200, added: 200, complete: true, more: false })).toBe("Added 200 subscriptions to Ungrouped.");
+  expect(refreshed({ found: 9, added: 1, complete: true, more: false })).toBe("Added 1 subscription to Ungrouped.");
+  expect(refreshed({ found: 9, added: 0, complete: true, more: false })).toBe("No new subscriptions.");
+  expect(refreshed({ found: 0, added: 0, complete: false, more: false })).toBe("YouTube didn't show any subscriptions.");
+  expect(refreshed({ found: 200, added: 0, complete: false, more: false })).toMatch(/^No new subscriptions\. .*unsubscribed/);
+  expect(refreshed({ found: 100, added: 100, complete: false, more: true })).toMatch(/^Added 100 .*part of your list.*Most relevant/);
 });
