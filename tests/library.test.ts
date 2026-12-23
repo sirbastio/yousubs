@@ -19,6 +19,11 @@ const mkbhd = { id: "UCBJycsmduvYEL83R_U4JriQ", name: "Marques Brownlee" };
 const veritasium = { id: "UCHnyfMqiRRG1u-2MsSQLbXA", name: "Veritasium" };
 const names = (library: Library, view: string) => channelsIn(library, view).map((c) => c.name);
 
+const mine = "account-1";
+const other = "account-2";
+const imported = (account: string, ...channels: (typeof mkbhd)[]) =>
+  importSubscriptions(emptyLibrary, account, channels, true);
+
 const withGroups = () =>
   createGroup(createGroup(emptyLibrary, { id: "tech", name: "Tech" }), { id: "fav", name: "Favourites" });
 
@@ -86,11 +91,11 @@ describe("groups", () => {
 
   test("channels are listed by name, ignoring case", () => {
     let library = emptyLibrary;
-    library = importSubscriptions(library, [
+    library = importSubscriptions(library, mine, [
       { id: "1", name: "zebra" },
       { id: "2", name: "Apple" },
       { id: "3", name: "banana" },
-    ]);
+    ], true);
     expect(names(library, "ungrouped")).toEqual(["Apple", "banana", "zebra"]);
   });
 });
@@ -98,27 +103,48 @@ describe("groups", () => {
 describe("importing subscriptions", () => {
   test("new channels land in Ungrouped and existing groups are untouched", () => {
     const before = setMembership(withGroups(), mkbhd, "tech", true);
-    const after = importSubscriptions(before, [mkbhd, veritasium]);
+    const after = importSubscriptions(before, mine, [mkbhd, veritasium], true);
     expect(names(after, "tech")).toEqual(["Marques Brownlee"]);
     expect(names(after, "ungrouped")).toEqual(["Veritasium"]);
   });
 
   test("a channel that left the subscriptions list is reported, not removed", () => {
-    const library = importSubscriptions(importSubscriptions(emptyLibrary, [mkbhd, veritasium]), [mkbhd]);
-    expect(unsubscribedSince(library, [mkbhd]).map((c) => c.name)).toEqual(["Veritasium"]);
+    const library = importSubscriptions(imported(mine, mkbhd, veritasium), mine, [mkbhd], true);
+    expect(unsubscribedSince(library, mine, [mkbhd]).map((c) => c.name)).toEqual(["Veritasium"]);
     expect(names(library, "ungrouped")).toEqual(["Marques Brownlee", "Veritasium"]);
   });
 
   test("a channel grouped without ever being subscribed to is never reported", () => {
     const library = setMembership(withGroups(), veritasium, "tech", true);
-    expect(unsubscribedSince(library, [mkbhd])).toEqual([]);
+    expect(unsubscribedSince(library, mine, [mkbhd])).toEqual([]);
   });
 
   test("a kept channel is not asked about again until it is subscribed to again", () => {
-    let library = importSubscriptions(emptyLibrary, [mkbhd, veritasium]);
-    library = keepUnsubscribed(library, [veritasium.id]);
-    expect(unsubscribedSince(library, [mkbhd])).toEqual([]);
-    library = importSubscriptions(library, [mkbhd, veritasium]);
-    expect(unsubscribedSince(library, [mkbhd]).map((c) => c.name)).toEqual(["Veritasium"]);
+    let library = imported(mine, mkbhd, veritasium);
+    library = keepUnsubscribed(library, mine, [veritasium.id]);
+    expect(unsubscribedSince(library, mine, [mkbhd])).toEqual([]);
+    library = importSubscriptions(library, mine, [mkbhd, veritasium], true);
+    expect(unsubscribedSince(library, mine, [mkbhd]).map((c) => c.name)).toEqual(["Veritasium"]);
+  });
+
+  test("importing from a second account never reports the first account's channels", () => {
+    const library = importSubscriptions(imported(mine, mkbhd), other, [veritasium], true);
+    expect(unsubscribedSince(library, other, [veritasium])).toEqual([]);
+    expect(unsubscribedSince(library, mine, []).map((c) => c.name)).toEqual(["Marques Brownlee"]);
+  });
+
+  test("a channel another account still subscribes to isn't reported", () => {
+    let library = importSubscriptions(imported(mine, mkbhd), other, [mkbhd], true);
+    library = importSubscriptions(library, other, [], true);
+    expect(unsubscribedSince(library, other, [])).toEqual([]);
+    library = importSubscriptions(library, mine, [], true);
+    expect(unsubscribedSince(library, mine, []).map((c) => c.name)).toEqual(["Marques Brownlee"]);
+  });
+
+  test("a cut-off list changes nothing about the channels it lacks", () => {
+    let library = importSubscriptions(imported(mine, mkbhd), other, [mkbhd], true);
+    library = importSubscriptions(library, mine, [], false);
+    library = importSubscriptions(library, other, [], true);
+    expect(unsubscribedSince(library, mine, []).map((c) => c.name)).toEqual(["Marques Brownlee"]);
   });
 });

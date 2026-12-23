@@ -5,6 +5,7 @@ const channel = (n: number) => ({ id: `UC${n}`, name: `Channel ${n}`, avatar: nu
 const channels = (count: number) => Array.from({ length: count }, (_, i) => channel(i));
 const page = (count: number, more = false, sidebar: string[] = []): SubscriptionPage => ({
   signedIn: true,
+  account: "123||",
   rows: count,
   channels: channels(count),
   more,
@@ -68,6 +69,10 @@ describe("reading the subscriptions page", () => {
     const unreadable = { ...page(200), channels: channels(199) };
     expect(await showing(unreadable).result).toMatchObject({ status: "read", complete: false });
     expect(await showing({ ...page(50), channels: channels(49) }).result).toMatchObject({ complete: false });
+  });
+
+  test("a list whose account is unknown is incomplete", async () => {
+    expect(await showing({ ...page(5), account: null }).result).toMatchObject({ status: "read", complete: false });
   });
 
   test("an empty page is reported as empty, never as everything unsubscribed", async () => {

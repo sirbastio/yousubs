@@ -36,8 +36,9 @@ function decode(items: Record<string, unknown>): Library {
     if (!isRecord(bucket)) continue;
     for (const [id, saved] of Object.entries(bucket)) {
       if (!Array.isArray(saved) || typeof saved[0] !== "string") continue;
-      const [name, subscribed, ...groupIds] = saved;
-      channels[id] = { id, name, subscribed: subscribed === 1, groupIds };
+      const [name, accounts, ...groupIds] = saved;
+      const subscribedBy = typeof accounts === "string" && accounts ? accounts.split(",") : [];
+      channels[id] = { id, name, subscribedBy, groupIds };
     }
   }
   return { groups, channels };
@@ -45,8 +46,8 @@ function decode(items: Record<string, unknown>): Library {
 
 function encode(library: Library): Record<string, unknown> {
   const buckets: Record<string, Record<string, unknown>> = Object.fromEntries(bucketKeys.map((key) => [key, {}]));
-  for (const { id, name, subscribed, groupIds } of Object.values(library.channels)) {
-    buckets[bucketOf(id)]![id] = [name, subscribed ? 1 : 0, ...groupIds];
+  for (const { id, name, subscribedBy, groupIds } of Object.values(library.channels)) {
+    buckets[bucketOf(id)]![id] = [name, subscribedBy.join(","), ...groupIds];
   }
   return { [GROUPS_KEY]: library.groups.map((group) => [group.id, group.name]), ...buckets };
 }

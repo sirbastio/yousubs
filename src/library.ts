@@ -4,7 +4,7 @@ export interface ChannelRef {
 }
 
 export interface Channel extends ChannelRef {
-  subscribed: boolean;
+  subscribedBy: string[];
   groupIds: string[];
 }
 
@@ -56,7 +56,7 @@ export const deleteGroup = (library: Library, groupId: string): Library => ({
 });
 
 export function setMembership(library: Library, ref: ChannelRef, groupId: string, member: boolean): Library {
-  const channel = library.channels[ref.id] ?? { ...ref, subscribed: false, groupIds: [] };
+  const channel = library.channels[ref.id] ?? { ...ref, subscribedBy: [], groupIds: [] };
   const others = channel.groupIds.filter((id) => id !== groupId);
   const updated = { ...channel, name: ref.name, groupIds: member ? [...others, groupId] : others };
   return { ...library, channels: { ...library.channels, [ref.id]: updated } };
@@ -70,22 +70,42 @@ export function removeChannels(library: Library, channelIds: string[]): Library 
   };
 }
 
-export function importSubscriptions(library: Library, subscriptions: ChannelRef[]): Library {
-  const channels = { ...library.channels };
+const without = (accounts: string[], account: string): string[] => accounts.filter((known) => known !== account);
+
+export function importSubscriptions(
+  library: Library,
+  account: string | null,
+  subscriptions: ChannelRef[],
+  complete: boolean,
+): Library {
+  const listed = new Set(subscriptions.map((channel) => channel.id));
+  const { channels } = mapChannels(library, (channel) =>
+    account !== null && complete && !listed.has(channel.id) && channel.subscribedBy.length > 1
+      ? { ...channel, subscribedBy: without(channel.subscribedBy, account) }
+      : channel,
+  );
   for (const { id, name } of subscriptions) {
-    channels[id] = { id, name, subscribed: true, groupIds: channels[id]?.groupIds ?? [] };
+    const known = channels[id] ?? { id, name, subscribedBy: [], groupIds: [] };
+    const subscribedBy = account === null ? known.subscribedBy : [...without(known.subscribedBy, account), account];
+    channels[id] = { ...known, name, subscribedBy };
   }
   return { ...library, channels };
 }
 
-export function unsubscribedSince(library: Library, subscriptions: ChannelRef[]): Channel[] {
-  const current = new Set(subscriptions.map((channel) => channel.id));
-  return byName(Object.values(library.channels).filter((channel) => channel.subscribed && !current.has(channel.id)));
+export function unsubscribedSince(library: Library, account: string, subscriptions: ChannelRef[]): Channel[] {
+  const listed = new Set(subscriptions.map((channel) => channel.id));
+  return byName(
+    Object.values(library.channels).filter(
+      ({ id, subscribedBy }) => subscribedBy.length === 1 && subscribedBy[0] === account && !listed.has(id),
+    ),
+  );
 }
 
-export function keepUnsubscribed(library: Library, channelIds: string[]): Library {
+export function keepUnsubscribed(library: Library, account: string, channelIds: string[]): Library {
   const kept = new Set(channelIds);
-  return mapChannels(library, (channel) => (kept.has(channel.id) ? { ...channel, subscribed: false } : channel));
+  return mapChannels(library, (channel) =>
+    kept.has(channel.id) ? { ...channel, subscribedBy: without(channel.subscribedBy, account) } : channel,
+  );
 }
 
 export const groupsOf = (library: Library, channelId: string): Group[] => {

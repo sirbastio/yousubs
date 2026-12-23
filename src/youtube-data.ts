@@ -28,9 +28,18 @@ export function channelFromBrowse(data: unknown): PageChannel | null {
   return pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
 }
 
-function collaborators(owner: unknown): unknown[] {
-  const dialog = at(owner, "navigationEndpoint", "showDialogCommand", "panelLoadingStrategy", "inlineContent");
-  return list(at(dialog, "dialogViewModel", "customContent", "listViewModel", "listItems"));
+function collaborators(command: unknown): PageChannel[] {
+  const dialog = at(command, "showDialogCommand", "panelLoadingStrategy", "inlineContent", "dialogViewModel");
+  return list(at(dialog, "customContent", "listViewModel", "listItems"))
+    .map((item) => at(item, "listItemViewModel"))
+    .map((item) =>
+      pageChannel(
+        at(item, "title", "commandRuns", 0, "onTap", "innertubeCommand", "browseEndpoint", "browseId"),
+        at(item, "title", "content"),
+        at(item, "leadingAccessory", "avatarViewModel", "image"),
+      ),
+    )
+    .filter((channel) => channel !== null);
 }
 
 export function channelsFromWatch(data: unknown): PageChannel[] {
@@ -43,17 +52,28 @@ export function channelsFromWatch(data: unknown): PageChannel[] {
     at(owner, "title", "runs", 0, "text"),
     at(owner, "thumbnail"),
   );
-  if (only) return [only];
-  return collaborators(owner)
-    .map((item) => at(item, "listItemViewModel"))
-    .map((item) =>
-      pageChannel(
-        at(item, "title", "commandRuns", 0, "onTap", "innertubeCommand", "browseEndpoint", "browseId"),
-        at(item, "title", "content"),
-        at(item, "leadingAccessory", "avatarViewModel", "image"),
-      ),
-    )
-    .filter((channel) => channel !== null);
+  return only ? [only] : collaborators(at(owner, "navigationEndpoint"));
+}
+
+function nameInDescription(data: unknown, channelId: unknown): unknown {
+  const header = list(at(data, "engagementPanels"))
+    .map((panel) => at(panel, "engagementPanelSectionListRenderer", "content", "structuredDescriptionContentRenderer"))
+    .flatMap((description) => list(at(description, "items")))
+    .map((item) => at(item, "videoDescriptionHeaderRenderer"))
+    .find((found) => at(found, "channelNavigationEndpoint", "browseEndpoint", "browseId") === channelId);
+  return at(header, "channel", "simpleText");
+}
+
+export function channelsFromShort(data: unknown): PageChannel[] {
+  const overlay = at(data, "overlay", "reelPlayerOverlayRenderer", "playerOverlay", "reelPlayerOverlayViewModel");
+  const bar = list(at(overlay, "metapanel", "reelMetapanelViewModel", "metadataItems"))
+    .map((item) => at(item, "reelChannelBarViewModel"))
+    .find((found) => found !== undefined);
+  const command = at(bar, "channelName", "commandRuns", 0, "onTap", "innertubeCommand");
+  const id = at(command, "browseEndpoint", "browseId");
+  const picture = at(bar, "decoratedAvatarViewModel", "decoratedAvatarViewModel", "avatar", "avatarViewModel", "image");
+  const only = pageChannel(id, id && (nameInDescription(data, id) ?? at(bar, "channelName", "content")), picture);
+  return only ? [only] : collaborators(command);
 }
 
 export const subscriptionFromRow = (row: unknown): PageChannel | null =>

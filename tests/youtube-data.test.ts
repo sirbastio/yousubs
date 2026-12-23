@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelFromBrowse, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "../src/youtube-data";
+import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "../src/youtube-data";
 
 const id = "UCBJycsmduvYEL83R_U4JriQ";
 const picture = { thumbnails: [{ url: "https://yt3.ggpht.com/small" }, { url: "https://yt3.ggpht.com/large" }] };
@@ -62,6 +62,55 @@ describe("finding the channel in YouTube's page data", () => {
   test("under a video whose owner can't be read, none rather than a guess", () => {
     expect(channelsFromWatch(watch({}))).toEqual([]);
     expect(channelsFromWatch(undefined)).toEqual([]);
+  });
+
+  const short = (innertubeCommand: object, panels: object[] = []) => ({
+    overlay: {
+      reelPlayerOverlayRenderer: {
+        playerOverlay: {
+          reelPlayerOverlayViewModel: {
+            metapanel: {
+              reelMetapanelViewModel: {
+                metadataItems: [
+                  {},
+                  {
+                    reelChannelBarViewModel: {
+                      channelName: { content: "@mkbhd", commandRuns: [{ onTap: { innertubeCommand } }] },
+                      decoratedAvatarViewModel: {
+                        decoratedAvatarViewModel: {
+                          avatar: { avatarViewModel: { image: { sources: [{ url: "https://yt3.ggpht.com/small" }] } } },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    engagementPanels: panels,
+  });
+
+  test("on a Short, with the channel's name rather than its handle", () => {
+    const header = {
+      videoDescriptionHeaderRenderer: {
+        channel: { simpleText: "Marques Brownlee" },
+        channelNavigationEndpoint: { browseEndpoint: { browseId: id } },
+      },
+    };
+    const description = {
+      engagementPanelSectionListRenderer: { content: { structuredDescriptionContentRenderer: { items: [{}, header] } } },
+    };
+    const command = { browseEndpoint: { browseId: id } };
+    expect(channelsFromShort(short(command, [{}, description]))).toEqual([expected]);
+    expect(channelsFromShort(short(command))).toEqual([{ ...expected, name: "@mkbhd" }]);
+  });
+
+  test("on a Short whose owner can't be read, none", () => {
+    expect(channelsFromShort(short({}))).toEqual([]);
+    expect(channelsFromShort(undefined)).toEqual([]);
   });
 
   test("a row on the subscriptions page", () => {

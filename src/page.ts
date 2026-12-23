@@ -1,6 +1,6 @@
 import { addressOf } from "./addresses";
 import { type Destination, answerQuestions } from "./bridge";
-import { channelFromBrowse, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "./youtube-data";
+import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "./youtube-data";
 
 type YouTubeElement = HTMLElement & { data?: unknown };
 
@@ -33,6 +33,9 @@ answerQuestions({
     if (location.pathname === "/watch") {
       return channelsFromWatch(find("ytd-page-manager > ytd-watch-flexy:not([hidden])")?.data);
     }
+    if (location.pathname.startsWith("/shorts/")) {
+      return channelsFromShort(find("ytd-page-manager > ytd-shorts:not([hidden])")?.data);
+    }
     const channel = channelFromBrowse(openBrowsePage()?.data);
     return channel ? [channel] : [];
   },
@@ -40,8 +43,10 @@ answerQuestions({
     const page = location.pathname === "/feed/channels" ? openBrowsePage() : null;
     const rows = [...(page?.querySelectorAll<YouTubeElement>("ytd-channel-renderer") ?? [])];
     const { ytcfg } = window as { ytcfg?: { get(key: string): unknown } };
+    const account = ytcfg?.get("DATASYNC_ID");
     return {
       signedIn: ytcfg?.get("LOGGED_IN") === true,
+      account: typeof account === "string" && account ? account : null,
       rows: rows.length,
       channels: rows.map((row) => subscriptionFromRow(row.data)).filter((channel) => channel !== null),
       more: Boolean(page?.querySelector("ytd-continuation-item-renderer")),

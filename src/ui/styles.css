@@ -16,6 +16,8 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .pill-text { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .pill.small { height: 32px; padding: 0 12px; font-size: 12px; }
 .pill.small svg { width: 16px; height: 16px; }
+.pill.on-video { background: rgb(60 60 60 / 0.8); color: #fff; }
+.pill.on-video:hover { background: rgb(80 80 80 / 0.9); }
 .centred { display: flex; margin: 24px auto; }
 .push-right { margin-left: auto; }
 .text-button { padding: 0 12px; height: 32px; border-radius: 16px; font-weight: 500; white-space: nowrap; }
@@ -26,6 +28,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .popover { position: fixed; inset: auto; margin: 0; border: 0; padding: 8px 0; width: 260px; max-height: calc(100vh - 16px); overflow: auto; border-radius: 12px; background: var(--yousubs-raised); color: var(--yousubs-text); box-shadow: 0 4px 32px rgb(0 0 0 / 0.2); }
 .menu button, .picker-new { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 16px; text-align: left; }
 .menu button:hover, .picker-new:hover, .picker-group:hover { background: var(--yousubs-chip); }
+.menu button:focus-visible, .picker-new:focus-visible { outline-offset: -2px; }
 .picker-title { padding: 6px 16px 8px; font-weight: 500; overflow-wrap: anywhere; }
 .picker-groups { max-height: 280px; overflow: auto; }
 .picker-group { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 16px; cursor: pointer; overflow-wrap: anywhere; }

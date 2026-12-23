@@ -10,9 +10,11 @@ import { Message } from "./ui/message";
 import { Sidebar } from "./ui/sidebar";
 import styles from "./ui/styles.css";
 
+const SHORTS_BAR = "ytd-page-manager > ytd-shorts:not([hidden]) ytd-reel-video-renderer yt-reel-channel-bar-view-model";
 const BUTTON_PLACES = [
   'ytd-page-manager > ytd-browse[page-subtype="channels"]:not([hidden]) yt-flexible-actions-view-model',
   "ytd-page-manager > ytd-watch-flexy:not([hidden]) ytd-watch-metadata #owner",
+  SHORTS_BAR,
 ];
 const SETTLE_TIME = 100;
 
@@ -39,7 +41,8 @@ function placeButton(): void {
   const channels = (place && askYouTube("channels", null)) ?? [];
   if (!place || channels.length === 0) return button.element.remove();
   if (button.element.parentElement !== place) place.append(button.element);
-  button.show(<AddToGroupButton key={channels.map(({ id }) => id).join()} channels={channels} />);
+  const key = channels.map(({ id }) => id).join();
+  button.show(<AddToGroupButton key={key} channels={channels} look={place.matches(SHORTS_BAR) ? "on-video" : "page"} />);
 }
 
 function placeSidebar(openView: string | null): void {

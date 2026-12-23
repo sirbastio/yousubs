@@ -90,14 +90,19 @@ function groupedText(library: Library, channels: PageChannel[]): string | null {
   return groups.length === 1 ? groups[0]!.name : `${groups.length} groups`;
 }
 
-export function AddToGroupButton({ channels, small }: { channels: PageChannel[]; small?: boolean }) {
+interface AddToGroupButtonProps {
+  channels: PageChannel[];
+  look: "page" | "small" | "on-video";
+}
+
+export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
   const { library } = useYouSubs();
   const grouped = groupedText(library, channels);
   const names = channels.map((channel) => channel.name).join(", ");
   return (
     <Popover
       label={grouped ? `${grouped}. Change groups for ${names}` : `Add ${names} to a group`}
-      class={small ? "pill small" : "pill"}
+      class={`pill ${look}`}
       button={
         <>
           {grouped ? <CheckIcon /> : <FolderIcon />}

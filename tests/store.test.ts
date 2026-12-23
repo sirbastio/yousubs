@@ -36,29 +36,29 @@ describe("saving", () => {
     const { area } = fakeSync();
     await createStore(area).update((library) => {
       const grouped = createGroup(library, { id: "tech", name: "Tech & “más”" });
-      const imported = importSubscriptions(grouped, manyChannels(3));
+      const imported = importSubscriptions(grouped, "a1b2c3d4", manyChannels(3), true);
       return setMembership(imported, manyChannels(1)[0]!, "tech", true);
     });
     const library = await createStore(area).load();
     expect(library.groups).toEqual([{ id: "tech", name: "Tech & “más”" }]);
     expect(channelsIn(library, "tech").map((c) => c.name)).toEqual(["Channel number 0"]);
-    expect(channelsIn(library, "ungrouped").map((c) => [c.name, c.subscribed])).toEqual([
-      ["Channel number 1", true],
-      ["Channel number 2", true],
+    expect(channelsIn(library, "ungrouped").map((c) => [c.name, c.subscribedBy])).toEqual([
+      ["Channel number 1", ["a1b2c3d4"]],
+      ["Channel number 2", ["a1b2c3d4"]],
     ]);
   });
 
   test("a thousand channels fit in Chrome's limits", async () => {
     const { area } = fakeSync();
     const store = createStore(area);
-    await store.update((library) => importSubscriptions(library, manyChannels(1000)));
+    await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(1000), true));
     expect(channelsIn(await store.load(), "ungrouped")).toHaveLength(1000);
   });
 
   test("removed channels stay removed", async () => {
     const { area } = fakeSync();
     const store = createStore(area);
-    await store.update((library) => importSubscriptions(library, manyChannels(5)));
+    await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(5), true));
     await store.update(() => emptyLibrary);
     expect(await store.load()).toEqual(emptyLibrary);
   });
@@ -77,7 +77,7 @@ describe("saving", () => {
 test("only what changed is written, so other computers' changes aren't overwritten", async () => {
   const { area, writes } = fakeSync();
   const store = createStore(area);
-  await store.update((library) => importSubscriptions(library, manyChannels(300)));
+  await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(300), true));
   await store.update((library) => createGroup(library, { id: "a", name: "A" }));
   await store.update((library) => library);
   expect(writes.slice(1)).toEqual([["groups"]]);
@@ -99,7 +99,7 @@ describe("when saving fails", () => {
     const { area } = fakeSync(1500);
     const store = createStore(area);
     await store.update((library) => createGroup(library, { id: "tech", name: "Tech" }));
-    const tooMuch = store.update((library) => importSubscriptions(library, manyChannels(200)));
+    const tooMuch = store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(200), true));
     await expect(tooMuch).rejects.toThrow(/storage is full/i);
     const library = await store.load();
     expect(library.groups.map((g) => g.name)).toEqual(["Tech"]);
@@ -136,14 +136,14 @@ describe("loading data from another computer", () => {
       setMembership(createGroup(library, { id: "tech", name: "Tech" }), manyChannels(1)[0]!, "tech", true),
     );
     put({ groups: [] });
-    await store.update((library) => importSubscriptions(library, manyChannels(200)));
+    await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(200), true));
     put({ groups: [["tech", "Tech"]] });
     expect(channelsIn(await store.load(), "tech").map((c) => c.name)).toEqual(["Channel number 0"]);
   });
 
   test("entries it can't read are skipped", async () => {
     const { area, put } = fakeSync();
-    put({ groups: [["a", "A"], ["broken"], 7], c0: { UCx: ["Good", 1], UCy: "bad" }, c1: null });
+    put({ groups: [["a", "A"], ["broken"], 7], c0: { UCx: ["Good", ""], UCy: "bad" }, c1: null });
     const library = await createStore(area).load();
     expect(library.groups).toEqual([{ id: "a", name: "A" }]);
     expect(Object.keys(library.channels)).toEqual(["UCx"]);
