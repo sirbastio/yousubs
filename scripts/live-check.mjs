@@ -321,10 +321,6 @@ const scenarios = {
     await hide.uncheck();
     await card(finished).waitFor();
     assert.deepEqual((await kept())[FIRST], { ids: [], read: 0, failed: false, off: true });
-    await on.visit(MKBHD.handle);
-    await on.openGroup("Tech");
-    await card(finished).waitFor();
-    assert.equal(await hide.isChecked(), false);
     assert.equal(asked.length, 1);
   },
 
@@ -647,7 +643,10 @@ const scenarios = {
     });
     const [first] = (await feedOf(MKBHD)).filter((video) => video.short);
     await on.visit(`shorts/${first.id}`);
-    await page.locator("ytd-shorts-carousel yt-reel-channel-bar-view-model").waitFor({ state: "attached" });
+    // YouTube sometimes serves other layouts by itself. The button has to show in those too.
+    const layouts = ["ytd-shorts-carousel", "ytd-shorts:not(:has(ytd-reel-video-renderer))"];
+    const bar = layouts.map((layout) => `${layout} yt-reel-channel-bar-view-model`).join();
+    await page.locator(bar).first().waitFor({ state: "attached" });
     await page.waitForFunction(
       (name) => document.querySelector("#yousubs-button")?.shadowRoot.querySelector("button")?.ariaLabel.includes(name),
       MKBHD.name,

@@ -27,14 +27,15 @@ export function GroupView({ view }: { view: string }) {
   const [search, setSearch] = useState("");
   const watchedHere = account ? watched[account] : undefined;
   const hideWatched = !watchedHere?.off;
+  const channels = channelsIn(library, view);
+  const hasVideosToHide = hideWatched && tab === "videos" && channels.length > 0;
   useEffect(() => {
-    if (account && hideWatched && tab === "videos") return readHistoryWhileOpen(account);
-  }, [account, hideWatched, tab]);
+    if (account && hasVideosToHide) return readHistoryWhileOpen(account);
+  }, [account, hasVideosToHide]);
   const group = library.groups.find(({ id }) => id === view);
   const name = view === UNGROUPED ? "Ungrouped" : group?.name;
   if (!name) return <p class="empty">This group doesn't exist any more.</p>;
 
-  const channels = channelsIn(library, view);
   const tabButton = (value: Tab, text: string) => (
     <button type="button" role="tab" aria-selected={tab === value} class="chip" onClick={() => setTab(value)}>
       {text}
