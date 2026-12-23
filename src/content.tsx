@@ -17,6 +17,7 @@ const BUTTON_PLACES = [
   SHORTS_BAR,
 ];
 const SETTLE_TIME = 100;
+const LOOK_AGAIN_AFTER = 1000;
 
 function createHost(id: string) {
   const element = document.createElement("div");
@@ -36,9 +37,12 @@ const sidebar = createHost("yousubs-sidebar");
 const view = createHost("yousubs-view");
 const overlay = createHost("yousubs-overlay");
 
+let lookingAgain = 0;
 function placeButton(): void {
+  window.clearTimeout(lookingAgain);
   const place = document.querySelector(BUTTON_PLACES.join());
   const channels = (place && askYouTube("channels", null)) ?? [];
+  if (place && channels.length === 0) lookingAgain = window.setTimeout(refreshSoon, LOOK_AGAIN_AFTER);
   if (!place || channels.length === 0) return button.element.remove();
   if (button.element.parentElement !== place) place.append(button.element);
   const key = channels.map(({ id }) => id).join();

@@ -18,6 +18,11 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .pill.small svg { width: 16px; height: 16px; }
 .pill.on-video { background: rgb(60 60 60 / 0.8); color: #fff; }
 .pill.on-video:hover { background: rgb(80 80 80 / 0.9); }
+@media (max-height: 800px) {
+  .pill.on-video { padding: 0 14px; }
+  .pill.on-video .pill-text { display: none; }
+  .pill.on-video svg { margin: 0 -4px; }
+}
 .centred { display: flex; margin: 24px auto; }
 .push-right { margin-left: auto; }
 .text-button { padding: 0 12px; height: 32px; border-radius: 16px; font-weight: 500; white-space: nowrap; }
