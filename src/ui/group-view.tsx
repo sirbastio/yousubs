@@ -89,7 +89,8 @@ export function GroupView({ view }: { view: string }) {
             <Videos
               channels={channels}
               showShorts={showShorts}
-              watched={new Set(watchedHere?.ids)}
+              hideWatched={account !== null && hideWatched}
+              watched={watchedHere}
               search={search}
               onLoaded={(videos) => void markSeen(view, videos)}
             />

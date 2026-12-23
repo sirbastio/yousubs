@@ -40,7 +40,7 @@ The search box filters what YouSubs has already loaded and asks YouTube nothing.
 
 The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Hide watched is on at first, because most people open a group to find something new. What it reads stays on the computer. Each YouTube account has its own switch, and turning it off deletes what was kept and stops the reading.
 
-The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
+The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. For the red bar it also keeps how much was watched of up to 500 that were started. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
 
 ## A channel is inactive only when its feed proves it
 
@@ -88,7 +88,17 @@ YouTube deletes anything placed between its sidebar rows when it redraws them. T
 
 ## The group page copies YouTube's own layout
 
-Columns, spacing and text match YouTube's Subscriptions page as measured in December 2026: one column, then two from 548 px of page width, three from 874 px and four from 1672 px. Video lengths are missing because the public feeds don't include them.
+Columns, spacing and text match YouTube's Subscriptions page as measured in December 2026: one column, then two from 548 px of page width, three from 874 px and four from 1672 px.
+
+The public feeds have no video lengths. They come from YouTube's own Subscriptions page, which is loaded underneath a group anyway, and for older videos from the channel's playlist page, once. Live videos have none.
+
+## Hovering uses YouTube's own player, with YouTube's own command
+
+YouTube has one preview player per page. An event inside the page opens it over any element, so a YouSubs card gets the same player, sound, captions and seeking as a YouTube card. The player finds its place through an element outside of YouSubs' shadow root, which a slot puts inside the card.
+
+The command must be the one YouTube made for that video. A command without YouTube's marker also plays, but YouTube counts it as watching: tests showed an ad first, and the video landed in the watch history. YouTube refuses a marker it didn't make. So YouSubs only uses the commands on YouTube's Subscriptions page, which YouTube has already loaded underneath the group: about the newest 110 videos and a dozen Shorts. Those are rarely the Shorts a group shows, and YouTube's page of all new Shorts has no commands, so most Shorts stay still.
+
+Other videos show the moving picture YouTube itself uses on channel pages. Its address is signed, so YouSubs reads the channel's page, once per channel, only when the mouse is over such a video. If Inline playback is off in YouTube's settings, YouSubs shows neither.
 
 ## Refreshing keeps YouTube accounts apart
 

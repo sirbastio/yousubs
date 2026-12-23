@@ -6,6 +6,7 @@ export interface Video {
   published: number;
   views: number;
   isShort: boolean;
+  length?: string;
   channel: ChannelRef;
 }
 
@@ -93,7 +94,11 @@ export function createPageReader(fetchPage: ReadPage, now = Date.now): ReadPage 
     });
 }
 
-const withoutRepeats = (videos: Video[]): Video[] => [...new Map(videos.map((video) => [video.id, video])).values()];
+function withoutRepeats(videos: Video[]): Video[] {
+  const found = new Map<string, Video>();
+  for (const video of videos) found.set(video.id, { ...found.get(video.id), ...video });
+  return [...found.values()];
+}
 
 interface EachChannel {
   read: (channel: ChannelRef) => Promise<Feed>;
@@ -156,7 +161,13 @@ export async function loadFeeds(
   const fresh: Record<string, Video[]> = {};
   const failed: ChannelRef[] = [];
   const pages = new Set<string>();
-  const keep = (id: string, videos: Video[]) => {
+  const keep = (id: string, read: Video[]) => {
+    // YouTube's feeds don't say how long a video is.
+    const lengths = new Map(remembered[id]?.map((video) => [video.id, video.length]));
+    const videos = read.map((video) => {
+      const length = video.length ?? lengths.get(video.id);
+      return length ? { ...video, length } : video;
+    });
     found.set(id, videos);
     fresh[id] = newestFirst(videos).slice(0, MOST_REMEMBERED);
     waiting.delete(id);

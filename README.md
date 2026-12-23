@@ -9,6 +9,7 @@ A Chrome extension that sorts YouTube channels into your own groups and lets you
 - **Your subscriptions** appear in Ungrouped by themselves, ready to sort. When you subscribe to a channel on YouTube it follows within seconds. Subscriptions made elsewhere, such as on your phone, are there when you next open YouTube or come back to its tab.
 - **See what's new**: a small blue dot marks a group when channels you subscribe to in it have posted since you last opened it.
 - **Your order, your icons**: drag groups up or down in the sidebar, or use Move up and Move down in a group's menu. Search over 100 icons to pick one for each.
+- **Preview a video**: hold the mouse over it and it plays right there, as on YouTube. Older videos show a short moving picture instead. A red bar shows how far you got in a video you started.
 - **Search a group**: type part of a channel's name or a video's title to narrow the page. In Ungrouped, ticks stay while you search for more channels.
 - **Hide watched** leaves out the videos you've already seen, in every group. Turn it off to see everything.
 - **Spot inactive channels**: in the Channels list, a small moon marks the ones with nothing new in six months. Point at it to see when they last posted.
@@ -46,6 +47,7 @@ The code runs in two places. `page.ts` runs inside YouTube's page, where it can 
 
 ## Known limits
 
+- Only the videos on YouTube's own Subscriptions page, about the newest 110, can play under the mouse. Most Shorts stay still, because that page only has about a dozen.
 - A group shows each channel's 15 or so most recent videos, because that's all YouTube's feeds include.
 - YouTube's subscriptions page may stop at 200 channels. When it lists exactly 200, YouSubs adds them but doesn't look for ones you've unsubscribed from.
 - If you sort YouTube's All subscriptions page A-Z, it only sends 100 channels at first. Choose Most relevant there to bring in the rest.

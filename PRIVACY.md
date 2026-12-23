@@ -6,9 +6,9 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 
 - Your groups, and the names and IDs of the channels in YouSubs. For channels you subscribe to it also keeps a short code for the YouTube account they came from, made from the account's ID by one-way scrambling (SHA-256, cut to 8 characters). That stops YouSubs mixing up two accounts. This is kept in Chrome's sync storage. If Chrome sync is on, Google copies it between your own devices.
 - The web addresses of those channels' pictures, when YouSubs last checked your subscriptions and whether that worked, any channels it still has to ask you about, whether the Groups list in the sidebar is open, whether Shorts are shown, and, if you've opened a list of channels, when each channel last uploaded (deleted when the channel leaves YouSubs). These are kept only on this computer.
-- The latest videos of the channels in groups you've opened (up to 30 each: ID, title, date, view count and whether it's a Short), to show when YouTube's feeds fail. Deleted when the channel leaves YouSubs. These are kept only on this computer.
+- The latest videos of the channels in groups you've opened (up to 30 each: ID, title, date, length, view count and whether it's a Short), to show when YouTube's feeds fail and to show lengths at once. Deleted when the channel leaves YouSubs. These are kept only on this computer.
 - For the dots that mark new videos: the video and channel IDs from your YouTube Subscriptions page as last read, and the IDs of the newest videos when you last opened each group. These are kept only on this computer.
-- Unless you turn off Hide watched: the IDs of up to 2,000 videos you've watched, when YouSubs last read your history and whether that worked, under the short code for your YouTube account. No titles, and not when or how much you watched. This is kept only on this computer, and turning the switch off deletes it.
+- Unless you turn off Hide watched: the IDs of up to 2,000 videos you've watched, the IDs of up to 500 you've started with how much of each you watched, when YouSubs last read your history and whether that worked, under the short code for your YouTube account. No titles, and not when you watched. This is kept only on this computer, and turning the switch off deletes it.
 
 **What it reads**
 
@@ -16,11 +16,15 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 - Which YouTube account is signed in, whenever you open a YouTube page.
 - Your YouTube subscriptions page and the subscriptions in YouTube's sidebar. YouSubs reads these by itself when you open YouTube or come back to it (at most once a minute), every ten minutes or so while you browse it, and just after you subscribe or unsubscribe there. To notice that, it looks at the addresses of the requests the YouTube page makes, not their contents.
 - The latest videos on your YouTube Subscriptions page, to mark groups with new videos. YouSubs reads it when you open YouTube, come back to it or browse it, at most every ten minutes, and only if you're signed in and have a group.
-- Your YouTube history page, if you're signed in, so that groups leave out videos you've watched. YouSubs reads it when you open a group's videos or come back to them, at most once a minute. Hide watched is on to begin with. Turn it off on a group's page and YouSubs stops reading your history.
-- YouTube's public video feeds for the channels in a group or in Ungrouped, when you open its Videos or Channels tab. When a feed fails, YouSubs reads that channel's public playlists of videos and Shorts instead, without your YouTube sign-in.
+- Your YouTube history page, if you're signed in, so that groups leave out videos you've watched and show a red bar on ones you've started. YouSubs reads it when you open a group's videos or come back to them, at most once a minute. Hide watched is on to begin with. Turn it off on a group's page and YouSubs stops reading your history.
+- The lengths and red bars on the Subscriptions page YouTube loads underneath a group, while the group is open. Red bars from it are not kept.
+- YouTube's public video feeds for the channels in a group or in Ungrouped, when you open its Videos or Channels tab. When a feed fails, YouSubs reads that channel's public playlists of videos and Shorts instead, without your YouTube sign-in. It also reads them once for the lengths of videos it doesn't know yet.
+- A channel's public page of videos, without your YouTube sign-in, when you hold the mouse over one of its older videos, for the moving picture.
 - A shared group's link, when you open one. YouSubs saves nothing from it unless you press Add group. The group is then kept with your others.
 
 If you choose Copy link, YouSubs puts a link on your clipboard that contains the group's name, icon and channels. It doesn't say which channels you subscribe to, or anything about your account. Anyone who has the link can read what's in it. That part of the link isn't sent when the page is requested, but YouTube's own page can see the address while it's open.
+
+When you hold the mouse over a recent video, YouSubs has YouTube's own preview player play it, with the command YouTube made for that. YouTube then learns about it as it does on its own pages. If you turned off Inline playback in YouTube's settings, nothing plays.
 
 YouSubs changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel.
 

@@ -1,4 +1,4 @@
-import type { PageChannel } from "./youtube-data";
+import type { ListedCard, PageChannel } from "./youtube-data";
 
 export type Destination =
   | { kind: "group"; view: string }
@@ -12,6 +12,9 @@ interface Questions {
   go: { ask: Destination; answer: boolean };
   selectSubscriptions: { ask: boolean; answer: null };
   unsubscribe: { ask: string; answer: boolean };
+  listed: { ask: null; answer: ListedCard[] };
+  play: { ask: { id: string; isShort: boolean }; answer: "playing" | "unknown" | "off" };
+  stop: { ask: null; answer: null };
 }
 
 export type Answers = { [Q in keyof Questions]: (ask: Questions[Q]["ask"]) => Questions[Q]["answer"] };
