@@ -471,6 +471,7 @@ const scenarios = {
       await row.hover();
       await on.sidebar.getByRole("button", { name: "Options for Tech" }).click();
       await on.sidebar.getByRole("button", { name: "Change icon" }).click();
+      await on.sidebar.getByLabel("Search icons").fill(name);
       const choice = on.sidebar.getByRole("button", { name, exact: true });
       await choice.waitFor();
       await shot(`choosing-${name}`);
