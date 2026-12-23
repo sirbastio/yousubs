@@ -96,6 +96,20 @@ async function feedOf({ id }) {
   }));
 }
 
+async function pretendSubscribedTo(page, channels, delay = 0) {
+  await page.route("**/youtubei/v1/browse?**", async (route) => {
+    if (!gunzipSync(route.request().postDataBuffer()).includes('"FEchannels"')) return route.continue();
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    const responseContext = { mainAppWebResponseContext: { loggedOut: false } };
+    const items = channels.map(({ id, name }) => ({ channelRenderer: { channelId: id, title: { simpleText: name } } }));
+    const shelf = { shelfRenderer: { content: { expandedShelfContentsRenderer: { items } } } };
+    const content = { sectionListRenderer: { contents: [{ itemSectionRenderer: { contents: [shelf] } }] } };
+    const tabs = [{ tabRenderer: { selected: true, content } }];
+    return route.fulfill({ json: { responseContext, contents: { twoColumnBrowseResultsRenderer: { tabs } } } });
+  });
+  await page.evaluate(() => window.ytcfg.set("LOGGED_IN", true));
+}
+
 const scenarios = {
   async "1 one button for the right channel, across navigation"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
@@ -253,16 +267,7 @@ const scenarios = {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, 1, "g1"], [VERITASIUM, 1, "g1"], [KURZGESAGT, 0, "g1"]], [["g1", "Science"]]));
-    await page.route("**/youtubei/v1/browse?**", (route) => {
-      if (!gunzipSync(route.request().postDataBuffer()).includes('"FEchannels"')) return route.continue();
-      const responseContext = { mainAppWebResponseContext: { loggedOut: false } };
-      const items = [{ channelRenderer: { channelId: MKBHD.id, title: { simpleText: MKBHD.name } } }];
-      const shelf = { shelfRenderer: { content: { expandedShelfContentsRenderer: { items } } } };
-      const content = { sectionListRenderer: { contents: [{ itemSectionRenderer: { contents: [shelf] } }] } };
-      const tabs = [{ tabRenderer: { selected: true, content } }];
-      return route.fulfill({ json: { responseContext, contents: { twoColumnBrowseResultsRenderer: { tabs } } } });
-    });
-    await page.evaluate(() => window.ytcfg.set("LOGGED_IN", true));
+    await pretendSubscribedTo(page, [MKBHD]);
     await on.sidebar.getByText("Import subscriptions").click();
     const dialog = page.locator("#yousubs-overlay dialog");
     await dialog.getByText("You've unsubscribed").waitFor();
@@ -272,6 +277,80 @@ const scenarios = {
     await on.openGroup("Science");
     await on.view.getByRole("tab", { name: "Channels" }).click();
     assert.deepEqual(await on.names("channels"), [KURZGESAGT.name, MKBHD.name, VERITASIUM.name]);
+  },
+
+  async "import can be left with Escape and started again"({ page, on }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, 1], [VERITASIUM, 1]]));
+    await pretendSubscribedTo(page, [MKBHD]);
+    const dialog = page.locator("#yousubs-overlay dialog");
+    for (let round = 0; round < 2; round++) {
+      await on.sidebar.getByText("Import subscriptions").click();
+      await dialog.getByText("You've unsubscribed").waitFor();
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await on.view.getByRole("heading", { level: 1, name: "Ungrouped" }).waitFor();
+    }
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+  },
+
+  async "leaving during an import stops it"({ page, on }) {
+    await on.visit(`${MKBHD.handle}/videos`);
+    await pretendSubscribedTo(page, [], 0);
+    await on.sidebar.getByText("Import subscriptions").click();
+    await page.locator("#yousubs-overlay dialog").getByText("Reading your subscriptions").waitFor();
+    await page.goBack();
+    await page.locator("#yousubs-overlay dialog").waitFor({ state: "detached" });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(2500);
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+  },
+
+  async "a video by several creators offers each real channel"({ page, on, shot }) {
+    await on.visit("watch?v=TTRCk8UROwU");
+    await on.button.click();
+    await on.picker.getByText("Which channel?").waitFor();
+    assert.deepEqual(await on.picker.locator(".creator-name").allInnerTexts(), ["Latto", "Doja Cat"]);
+    await shot("which-channel");
+    await on.picker.getByRole("button", { name: "Doja Cat" }).click();
+    await on.picker.getByLabel("Group name").fill("Music");
+    await page.keyboard.press("Enter");
+    await on.button.getByText("1 of 2 grouped").waitFor();
+    await on.visit("channel/UCzpl23pGTHVYqvKsgY0A-_w");
+    await on.button.getByText("Music").waitFor();
+  },
+
+  async "pressing Enter twice makes one group, by keyboard alone"({ page, on }) {
+    await on.visit(MKBHD.handle);
+    await on.button.focus();
+    await page.keyboard.press("Enter");
+    await on.picker.getByLabel("Group name").waitFor();
+    await page.keyboard.type("Tech");
+    await page.evaluate(() => {
+      const form = document.querySelector("#yousubs-button").shadowRoot.querySelector("form");
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+    await on.picker.getByRole("checkbox", { name: "Tech" }).waitFor();
+    assert.equal(await on.sidebar.locator("a", { hasText: "Tech" }).count(), 1);
+    await page.keyboard.press("Enter");
+    await on.picker.getByLabel("Group name").waitFor();
+    await page.keyboard.press("Escape");
+    await on.picker.waitFor({ state: "hidden" });
+  },
+
+  async "a renamed group renames the tab"({ page, on }) {
+    await on.visit(MKBHD.handle);
+    await on.addToNewGroup("Tech");
+    await on.openGroup("Tech");
+    await page.waitForFunction(() => document.title === "Tech - YouSubs");
+    await on.sidebar.getByRole("button", { name: "Options for Tech" }).click();
+    await on.sidebar.getByRole("button", { name: "Rename" }).click();
+    await on.sidebar.getByLabel("Group name").fill("Gadgets");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
   },
 
   async "signed out, import asks for sign-in"({ page, on, shot }) {
@@ -320,7 +399,7 @@ const waiting = Object.entries(scenarios).filter(
 );
 const results = [];
 await Promise.all(
-  Array.from({ length: 3 }, async () => {
+  Array.from({ length: 4 }, async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) results.push(await check(...next));
   }),
 );
