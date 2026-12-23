@@ -20,6 +20,34 @@ Two computers changing the same item at once keep only the later change. If that
 
 They are outline icons in the weight YouTube's sidebar uses, so a group looks like one of YouTube's own rows. Only the icon's key is saved, next to the group's name. A key this version doesn't know shows as a folder and stays saved, in case it came from a newer version. Ungrouped always has the folder.
 
+## Groups stay in the order the user puts them
+
+The whole row is the handle, so there is no extra icon. A drag is saved once, when the group is dropped. It is saved as "before these groups" rather than as a position, so a group added, deleted or moved on another computer in the meantime isn't lost or misplaced. Touch scrolls the sidebar instead of dragging, so the group's menu has Move up and Move down, which also serve keyboards and screen readers.
+
+## A dot marks groups with new videos
+
+One read of YouTube's Subscriptions page lists the latest videos from every subscription, so YouSubs doesn't have to ask each channel. It reads the page at most every ten minutes, only when signed in and only if there is a group. After a failed read it waits an hour and says nothing.
+
+The page gives dates as translated text, so YouSubs goes by order instead. Opening a group saves the IDs of the newest videos, and anything listed above them later is new. Several IDs are kept in case one of those videos is deleted. A new group starts with nothing new.
+
+The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they never light the dot.
+
+## Searching never loses a tick
+
+The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Add to group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
+
+## Watched videos are hidden only when the user asks
+
+The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Turning on Hide watched is how they agree to that, so it is off at first and each YouTube account has its own switch. Turning it off deletes what was kept.
+
+The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
+
+## A channel is quiet only when its feed proves it
+
+The Quiet tab lists channels whose last upload, Shorts included, is more than six months old, and channels whose feed is empty. People unsubscribe because of this list, so a feed that fails, is cut off or can't be read never counts. Neither does a missing one (404), because that can be a deleted channel or a fault at YouTube. Those channels are named with a Try again button instead.
+
+Ungrouped can hold hundreds of channels, so feeds are read only when the tab is open, and each channel's last upload time is remembered on this computer for a day. While the pointer or keyboard focus is in the list, rows keep their places and new ones join at the end, so nobody presses Unsubscribe on the wrong one.
+
 ## Videos come from YouTube's public feeds, not its API
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.
