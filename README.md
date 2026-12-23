@@ -12,6 +12,7 @@ A Chrome extension that sorts YouTube channels into your own groups and lets you
 - **Search a group**: type part of a channel's name or a video's title to narrow the page. In Ungrouped, ticks stay while you search for more channels.
 - **Hide watched** leaves out the videos you've already seen, in every group. It's off until you turn it on.
 - **Find channels that have gone quiet**: the Quiet tab lists the ones with nothing new in six months, longest silent first, ready to take out or unsubscribe from.
+- **Share a group**: choose Copy link in its menu. Anyone with YouSubs can open the link, see the channels and add the group as their own.
 - **Sort several at once**: tick channels in Ungrouped and add them all to a group together.
 - **Unsubscribe** from a channel right there in Ungrouped, after a quick check that you meant it.
 - **Unsubscribed on YouTube?** An ungrouped channel goes too. If you'd put it in a group, a small note under Groups asks whether to keep it.

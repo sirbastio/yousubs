@@ -17,6 +17,9 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 - The latest videos on your YouTube Subscriptions page, to mark groups with new videos. YouSubs reads it when you open YouTube, come back to it or browse it, at most every ten minutes, and only if you're signed in and have a group.
 - Your YouTube history page, only while Hide watched is on for your account. YouSubs reads it when you turn the switch on, and when you open a group's videos or come back to them, at most once a minute.
 - YouTube's public video feeds for the channels in a group or in Ungrouped, when you open its Videos or Quiet tab.
+- A shared group's link, when you open one. YouSubs saves nothing from it unless you press Add group. The group is then kept with your others.
+
+If you choose Copy link, YouSubs puts a link on your clipboard that contains the group's name, icon and channels. It doesn't say which channels you subscribe to, or anything about your account. Anyone who has the link can read what's in it. That part of the link isn't sent when the page is requested, but YouTube's own page can see the address while it's open.
 
 YouSubs changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel.
 

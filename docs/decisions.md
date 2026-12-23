@@ -48,6 +48,14 @@ The Quiet tab lists channels whose last upload, Shorts included, is more than si
 
 Ungrouped can hold hundreds of channels, so feeds are read only when the tab is open, and each channel's last upload time is remembered on this computer for a day. While the pointer or keyboard focus is in the list, rows keep their places and new ones join at the end, so nobody presses Unsubscribe on the wrong one.
 
+## A shared link carries the whole group
+
+There is no server to keep shared groups on, so the link holds the group's name, icon and channels, compressed, after the `#`. Browsers don't send that part when they request a page. Someone without YouSubs just sees YouTube's Subscriptions page. The link is a copy: later changes to the group don't reach people who have it.
+
+Anyone can make a link, so YouSubs treats it as untrusted. It limits the size before and after unpacking, checks every ID and name, and refuses the whole link if something is wrong. A link can't rename a channel the user already has. Nothing is saved until they press Add group, and adding never subscribes to anything.
+
+The `1.` at the start is the format's version. Change it if the format changes, so that older copies of YouSubs refuse the link and don't misread it.
+
 ## Videos come from YouTube's public feeds, not its API
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.
