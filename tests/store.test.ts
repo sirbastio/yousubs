@@ -13,8 +13,8 @@ function fakeSync(totalBytes = 102_400) {
       if (failure) throw new Error(failure);
       const next = { ...items, ...structuredClone(changes) };
       const sizes = Object.entries(next).map(([key, value]) => size(key, value));
-      if (sizes.some((bytes) => bytes > 8192)) throw new Error("QUOTA_BYTES_PER_ITEM quota exceeded");
-      if (sizes.reduce((a, b) => a + b, 0) > totalBytes) throw new Error("QUOTA_BYTES quota exceeded");
+      if (sizes.some((bytes) => bytes > 8192)) throw new Error("Resource::kQuotaBytesPerItem quota exceeded");
+      if (sizes.reduce((a, b) => a + b, 0) > totalBytes) throw new Error("Resource::kQuotaBytes quota exceeded");
       items = next;
     },
   };

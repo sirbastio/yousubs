@@ -55,10 +55,10 @@ function encode(library: Library): Record<string, unknown> {
 
 function explain(error: unknown): Error {
   const message = error instanceof Error ? error.message : String(error);
-  if (/MAX_WRITE_OPERATIONS/.test(message)) {
+  if (/max_?write_?operations/i.test(message)) {
     return new Error("Too many changes at once. Wait a minute, then try again.", { cause: error });
   }
-  if (/QUOTA_BYTES|MAX_ITEMS/.test(message)) {
+  if (/quota/i.test(message)) {
     return new Error("YouSubs storage is full, so that change wasn't saved. Remove some channels first.", {
       cause: error,
     });
