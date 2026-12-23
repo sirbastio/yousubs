@@ -1,0 +1,65 @@
+import type { ComponentChildren } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+
+const GAP = 8;
+
+interface Props {
+  label: string;
+  class: string;
+  button: ComponentChildren;
+  children: (close: () => void) => ComponentChildren;
+}
+
+export function Popover({ label, class: className, button, children }: Props) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  const place = () => {
+    const from = anchor.current!.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = panel.current!;
+    const below = from.bottom + GAP;
+    const top = below + height > innerHeight ? Math.max(GAP, from.top - GAP - height) : below;
+    panel.current!.style.top = `${top}px`;
+    panel.current!.style.left = `${Math.max(GAP, Math.min(from.left, innerWidth - width - GAP))}px`;
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    place();
+    const resized = new ResizeObserver(place);
+    resized.observe(panel.current!);
+    const close = () => panel.current?.hidePopover();
+    document.addEventListener("scroll", close);
+    return () => {
+      resized.disconnect();
+      document.removeEventListener("scroll", close);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        class={className}
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => panel.current!.togglePopover({ source: anchor.current! })}
+      >
+        {button}
+      </button>
+      <div
+        ref={panel}
+        popover="auto"
+        class="popover"
+        role="dialog"
+        aria-label={label}
+        onToggle={(event) => setOpen(event.newState === "open")}
+      >
+        {open && children(() => panel.current?.hidePopover())}
+      </div>
+    </>
+  );
+}

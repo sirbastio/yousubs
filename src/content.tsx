@@ -1,0 +1,97 @@
+import { type ComponentChild, render } from "preact";
+import { openPlace } from "./addresses";
+import { askYouTube } from "./bridge";
+import { UNGROUPED } from "./library";
+import { currentLibrary, start } from "./state";
+import { AddToGroupButton } from "./ui/group-picker";
+import { GroupView } from "./ui/group-view";
+import { ImportDialog } from "./ui/import-dialog";
+import { Message } from "./ui/message";
+import { Sidebar } from "./ui/sidebar";
+import styles from "./ui/styles.css";
+
+const BUTTON_PLACES = [
+  'ytd-page-manager > ytd-browse[page-subtype="channels"]:not([hidden]) yt-flexible-actions-view-model',
+  "ytd-page-manager > ytd-watch-flexy:not([hidden]) ytd-watch-metadata #owner",
+];
+const SETTLE_TIME = 100;
+
+function createHost(id: string) {
+  const element = document.createElement("div");
+  element.id = id;
+  const root = element.attachShadow({ mode: "open" });
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(styles);
+  root.adoptedStyleSheets = [sheet];
+  for (const type of ["keydown", "keypress", "keyup"]) {
+    element.addEventListener(type, (event) => event.stopPropagation());
+  }
+  return { element, show: (content: ComponentChild) => render(content, root) };
+}
+
+const button = createHost("yousubs-button");
+const sidebar = createHost("yousubs-sidebar");
+const view = createHost("yousubs-view");
+const overlay = createHost("yousubs-overlay");
+
+function placeButton(): void {
+  const place = document.querySelector(BUTTON_PLACES.join());
+  const channel = place && askYouTube("channel", null);
+  if (!place || !channel) return button.element.remove();
+  if (button.element.parentElement !== place) place.append(button.element);
+  button.show(<AddToGroupButton key={channel.id} channel={channel} />);
+}
+
+function placeSidebar(openView: string | null): void {
+  const firstSection = document.querySelector("ytd-guide-renderer #sections > :first-child");
+  if (firstSection && firstSection.nextSibling !== sidebar.element) firstSection.after(sidebar.element);
+  sidebar.show(<Sidebar openView={openView} />);
+}
+
+function placeView(openView: string | null): void {
+  const pages = document.querySelector("ytd-page-manager");
+  const opened = openView !== null && pages !== null;
+  document.documentElement.toggleAttribute("yousubs-view", opened);
+  if (!opened) {
+    view.show(null);
+    return view.element.remove();
+  }
+  if (view.element.parentElement !== pages) pages.append(view.element);
+  view.show(<GroupView key={openView} view={openView} />);
+  const name = openView === UNGROUPED ? "Ungrouped" : currentLibrary().groups.find(({ id }) => id === openView)?.name;
+  const title = `${name ?? "Group"} - YouSubs`;
+  if (document.title !== title) document.title = title;
+}
+
+function refresh(): void {
+  const place = openPlace(location.href);
+  const openView = place?.kind === "group" ? place.view : null;
+  placeButton();
+  placeSidebar(openView);
+  placeView(openView);
+  overlay.show(
+    <>
+      <Message />
+      {place?.kind === "import" && <ImportDialog />}
+    </>,
+  );
+}
+
+let waiting = 0;
+function refreshSoon(): void {
+  waiting ||= window.setTimeout(() => {
+    waiting = 0;
+    refresh();
+  }, SETTLE_TIME);
+}
+
+async function run(): Promise<void> {
+  await start();
+  document.body.append(overlay.element);
+  new MutationObserver(refreshSoon).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("yt-navigate-finish", refreshSoon);
+  window.addEventListener("popstate", refreshSoon);
+  refresh();
+}
+
+void run();
