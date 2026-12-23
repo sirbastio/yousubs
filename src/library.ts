@@ -57,6 +57,21 @@ export const setGroupIcon = (library: Library, groupId: string, icon?: string): 
   }),
 });
 
+export function moveGroup(library: Library, groupId: string, following: string[]): Library {
+  const moved = library.groups.find(({ id }) => id === groupId);
+  if (!moved) return library;
+  const groups = library.groups.filter((group) => group !== moved);
+  const next = following.map((id) => groups.findIndex((group) => group.id === id)).find((index) => index !== -1);
+  groups.splice(next ?? groups.length, 0, moved);
+  return { ...library, groups };
+}
+
+export function shiftGroup(library: Library, groupId: string, by: 1 | -1): Library {
+  const from = library.groups.findIndex(({ id }) => id === groupId);
+  const others = library.groups.filter(({ id }) => id !== groupId).map(({ id }) => id);
+  return moveGroup(library, groupId, others.slice(Math.max(0, from + by)));
+}
+
 const dropUnused = (library: Library): Library => ({
   ...library,
   channels: Object.fromEntries(

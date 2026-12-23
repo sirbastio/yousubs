@@ -7,11 +7,13 @@ import { GroupNameForm } from "./group-name-form";
 import { ChevronIcon, GroupsIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
 import { Link } from "./link";
 import { Popover } from "./popover";
+import { useReorder } from "./reorder";
 import { Unsubscribed } from "./unsubscribed";
 
 export function Sidebar({ openView }: { openView: string | null }) {
   const { library, account, refreshes, groupsOpen } = useYouSubs();
   const gone = account ? stillUnsubscribed(library, account, refreshes[account]?.gone ?? []) : [];
+  const { dragging, look, press } = useReorder();
   const [naming, setNaming] = useState(false);
   const newGroup = useRef<HTMLButtonElement>(null);
   const finishNaming = () => {
@@ -38,15 +40,21 @@ export function Sidebar({ openView }: { openView: string | null }) {
         <GroupsIcon /> <span class="side-name">Groups</span> <ChevronIcon />
       </button>
       <div class={groupsOpen ? "side-fold open" : "side-fold"}>
-        <ul class="side-items">
-          {library.groups.map((group) => (
-            <li key={group.id} class="side-row">
+        <ul class={dragging ? "side-items arranging" : "side-items"}>
+          {library.groups.map((group, index) => (
+            <li
+              key={group.id}
+              class={look(group.id, index)}
+              onPointerDown={(event) => press(group.id, event.currentTarget, event)}
+              onDragStart={(event) => event.preventDefault()}
+            >
               {row(group.id, group.name, group.icon)}
               <Popover label={`Options for ${group.name}`} class="side-more" button={<MoreIcon />}>
                 {(close) => (
                   <GroupMenu
                     group={group}
                     open={openView === group.id}
+                    canMove={{ up: index > 0, down: index < library.groups.length - 1 }}
                     close={close}
                     onDeleted={() => newGroup.current?.focus()}
                   />
