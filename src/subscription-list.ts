@@ -9,7 +9,7 @@ export interface SubscriptionPage {
 }
 
 export interface SubscriptionList {
-  status: "read" | "empty" | "signed-out";
+  status: "read" | "empty" | "signed-out" | "left";
   channels: PageChannel[];
   complete: boolean;
 }
@@ -19,18 +19,20 @@ interface Reader {
   loadMore(): void;
   pause(): Promise<void>;
   onProgress(count: number): void;
+  signal: AbortSignal;
 }
 
 const YOUTUBE_PAGE_LIMIT = 200;
 const SETTLED_LOOKS = 3;
 const PATIENT_LOOKS = 20;
 
-export async function readSubscriptions({ look, loadMore, pause, onProgress }: Reader): Promise<SubscriptionList> {
+export async function readSubscriptions({ look, loadMore, pause, onProgress, signal }: Reader): Promise<SubscriptionList> {
   let page = look();
   let unchangedLooks = 0;
   while (page.signedIn && unchangedLooks < (page.more || page.channels.length === 0 ? PATIENT_LOOKS : SETTLED_LOOKS)) {
     loadMore();
     await pause();
+    if (signal.aborted) return { status: "left", channels: [], complete: false };
     const next = look();
     unchangedLooks = next.channels.length === page.channels.length ? unchangedLooks + 1 : 0;
     page = next;

@@ -2,7 +2,7 @@ import { type ComponentChild, render } from "preact";
 import { openPlace } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
-import { currentLibrary, start } from "./state";
+import { currentLibrary, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
 import { ImportDialog } from "./ui/import-dialog";
@@ -36,10 +36,10 @@ const overlay = createHost("yousubs-overlay");
 
 function placeButton(): void {
   const place = document.querySelector(BUTTON_PLACES.join());
-  const channel = place && askYouTube("channel", null);
-  if (!place || !channel) return button.element.remove();
+  const channels = (place && askYouTube("channels", null)) ?? [];
+  if (!place || channels.length === 0) return button.element.remove();
   if (button.element.parentElement !== place) place.append(button.element);
-  button.show(<AddToGroupButton key={channel.id} channel={channel} />);
+  button.show(<AddToGroupButton key={channels.map(({ id }) => id).join()} channels={channels} />);
 }
 
 function placeSidebar(openView: string | null): void {
@@ -89,6 +89,7 @@ async function run(): Promise<void> {
   await start();
   document.body.append(overlay.element);
   new MutationObserver(refreshSoon).observe(document.documentElement, { childList: true, subtree: true });
+  onChange(refreshSoon);
   document.addEventListener("yt-navigate-finish", refreshSoon);
   window.addEventListener("popstate", refreshSoon);
   refresh();

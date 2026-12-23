@@ -13,14 +13,18 @@ const page = (count: number, more = false, sidebar: string[] = []): Subscription
 
 function showing(...pages: SubscriptionPage[]) {
   let shown = 0;
+  const leaving = new AbortController();
   const progress: number[] = [];
   return {
     progress,
+    leave: () => leaving.abort(),
+    looks: () => shown,
     result: readSubscriptions({
       look: () => pages[Math.min(shown, pages.length - 1)]!,
       loadMore: () => void shown++,
       pause: async () => {},
       onProgress: (count) => progress.push(count),
+      signal: leaving.signal,
     }),
   };
 }
@@ -31,6 +35,19 @@ describe("reading the subscriptions page", () => {
     expect(await result).toMatchObject({ status: "read", complete: true });
     expect((await result).channels).toHaveLength(250);
     expect(progress.at(-1)).toBe(250);
+  });
+
+  test("waits for a slow first page and slow next pages", async () => {
+    const slow = (looks: number, ...shown: SubscriptionPage[]) => shown.flatMap((p) => Array(looks).fill(p));
+    const { result } = showing(...slow(15, page(0), page(100, true), page(180, true)), page(250));
+    expect((await result).channels).toHaveLength(250);
+  });
+
+  test("stops looking as soon as the user leaves", async () => {
+    const { result, leave, looks } = showing(page(100, true));
+    leave();
+    expect(await result).toMatchObject({ status: "left", channels: [], complete: false });
+    expect(looks()).toBeLessThanOrEqual(1);
   });
 
   test("a list that stops loading while more is promised is incomplete", async () => {
@@ -59,6 +76,8 @@ describe("reading the subscriptions page", () => {
 
   test("signed out", async () => {
     const signedOut = { ...page(0), signedIn: false };
-    expect(await showing(signedOut).result).toMatchObject({ status: "signed-out", complete: false });
+    const { result, looks } = showing(signedOut);
+    expect(await result).toMatchObject({ status: "signed-out", complete: false });
+    expect(looks()).toBe(0);
   });
 });

@@ -1,7 +1,9 @@
 import { useState } from "preact/hooks";
-import { createGroup, setMembership } from "../library";
+import { type Library, createGroup, groupsOf, setMembership } from "../library";
 import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state";
 import type { PageChannel } from "../youtube-data";
+import { ChannelAvatar } from "./channel-avatar";
+import { focusFirst } from "./focus";
 import { GroupNameForm } from "./group-name-form";
 import { CheckIcon, FolderIcon, PlusIcon } from "./icons";
 import { Popover } from "./popover";
@@ -9,7 +11,7 @@ import { Popover } from "./popover";
 function GroupPicker({ channel }: { channel: PageChannel }) {
   const { library } = useYouSubs();
   const [naming, setNaming] = useState(library.groups.length === 0);
-  const memberOf = library.channels[channel.id]?.groupIds ?? [];
+  const memberOf = groupsOf(library, channel.id).map((group) => group.id);
 
   const createAndAdd = async (name: string) => {
     const id = newGroupId();
@@ -48,7 +50,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
       {naming ? (
         <GroupNameForm action="Create" onSave={createAndAdd} onDone={() => setNaming(false)} />
       ) : (
-        <button type="button" class="picker-new" onClick={() => setNaming(true)}>
+        <button ref={focusFirst} type="button" class="picker-new" onClick={() => setNaming(true)}>
           <PlusIcon /> New group
         </button>
       )}
@@ -56,23 +58,54 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   );
 }
 
-export function AddToGroupButton({ channel, small }: { channel: PageChannel; small?: boolean }) {
+function CreatorPicker({ channels }: { channels: PageChannel[] }) {
   const { library } = useYouSubs();
-  const memberOf = library.channels[channel.id]?.groupIds ?? [];
-  const only = memberOf.length === 1 && library.groups.find((group) => group.id === memberOf[0]);
-  const text = only ? only.name : memberOf.length > 1 ? `${memberOf.length} groups` : "Add to group";
+  const [chosen, setChosen] = useState<PageChannel | null>(null);
+  if (chosen) return <GroupPicker channel={chosen} />;
+  return (
+    <div class="picker">
+      <p class="picker-title">Which channel?</p>
+      {channels.map((channel, index) => (
+        <button
+          key={channel.id}
+          ref={index === 0 ? focusFirst : undefined}
+          type="button"
+          class="picker-new"
+          onClick={() => setChosen(channel)}
+        >
+          <ChannelAvatar channel={channel} />
+          <span class="creator-name">{channel.name}</span>
+          {groupsOf(library, channel.id).length > 0 && <CheckIcon />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function groupedText(library: Library, channels: PageChannel[]): string | null {
+  const grouped = channels.filter((channel) => groupsOf(library, channel.id).length > 0);
+  if (grouped.length === 0) return null;
+  if (channels.length > 1) return `${grouped.length} of ${channels.length} grouped`;
+  const groups = groupsOf(library, grouped[0]!.id);
+  return groups.length === 1 ? groups[0]!.name : `${groups.length} groups`;
+}
+
+export function AddToGroupButton({ channels, small }: { channels: PageChannel[]; small?: boolean }) {
+  const { library } = useYouSubs();
+  const grouped = groupedText(library, channels);
+  const names = channels.map((channel) => channel.name).join(", ");
   return (
     <Popover
-      label={memberOf.length > 0 ? `${text}. Change groups for ${channel.name}` : `Add ${channel.name} to a group`}
+      label={grouped ? `${grouped}. Change groups for ${names}` : `Add ${names} to a group`}
       class={small ? "pill small" : "pill"}
       button={
         <>
-          {memberOf.length > 0 ? <CheckIcon /> : <FolderIcon />}
-          <span class="pill-text">{text}</span>
+          {grouped ? <CheckIcon /> : <FolderIcon />}
+          <span class="pill-text">{grouped ?? "Add to group"}</span>
         </>
       }
     >
-      {() => <GroupPicker channel={channel} />}
+      {() => (channels.length > 1 ? <CreatorPicker channels={channels} /> : <GroupPicker channel={channels[0]!} />)}
     </Popover>
   );
 }

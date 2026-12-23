@@ -25,7 +25,7 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
           </Link>
           <AddToGroupButton
             small
-            channel={{ id: channel.id, name: channel.name, avatar: avatars[channel.id] ?? null }}
+            channels={[{ id: channel.id, name: channel.name, avatar: avatars[channel.id] ?? null }]}
           />
           <button
             type="button"

@@ -8,7 +8,7 @@ import {
   removeChannels,
   unsubscribedSince,
 } from "../library";
-import { changeLibrary, currentLibrary, rememberAvatars } from "../state";
+import { currentLibrary, rememberAvatars, saveLibrary } from "../state";
 import { type SubscriptionList, type SubscriptionPage, readSubscriptions } from "../subscription-list";
 import { openDestination, takeImportChoice } from "./link";
 
@@ -23,23 +23,25 @@ type Step =
 
 const stoppedBecause: Record<Exclude<SubscriptionList["status"], "read">, string> = {
   "signed-out": "Sign in to YouTube first, then import again.",
+  left: "Import cancelled.",
   empty: "YouTube didn't show any subscriptions. If you have some, reload the page and import again.",
 };
 
-async function runImport(onProgress: (count: number) => void): Promise<Step> {
+async function runImport(onProgress: (count: number) => void, signal: AbortSignal): Promise<Step> {
   const list = await readSubscriptions({
     look: () => askYouTube("subscriptions", null) ?? nothingYet,
     loadMore: () => window.scrollTo(0, document.documentElement.scrollHeight),
     pause: () => new Promise((resolve) => setTimeout(resolve, LOOK_EVERY)),
     onProgress,
+    signal,
   });
   if (list.status !== "read") return { kind: "stopped", reason: stoppedBecause[list.status] };
   let added = 0;
-  const saved = await changeLibrary((library) => {
+  const { problem } = await saveLibrary((library) => {
     added = list.channels.filter((channel) => !library.channels[channel.id]).length;
     return importSubscriptions(library, list.channels);
   });
-  if (!saved) return { kind: "stopped", reason: "Your subscriptions weren't saved." };
+  if (problem) return { kind: "stopped", reason: problem };
   await rememberAvatars(list.channels);
   const gone = list.complete ? unsubscribedSince(currentLibrary(), list.channels) : [];
   return { kind: "done", found: list.channels.length, added, complete: list.complete, gone };
@@ -47,9 +49,12 @@ async function runImport(onProgress: (count: number) => void): Promise<Step> {
 
 function Unsubscribed({ gone, onDone }: { gone: Channel[]; onDone: () => void }) {
   const [chosen, setChosen] = useState<string[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
   const finish = async (removeIds: string[]) => {
     const keptIds = gone.map((channel) => channel.id).filter((id) => !removeIds.includes(id));
-    if (await changeLibrary((library) => keepUnsubscribed(removeChannels(library, removeIds), keptIds))) onDone();
+    const saved = await saveLibrary((library) => keepUnsubscribed(removeChannels(library, removeIds), keptIds));
+    if (saved.problem) setProblem(saved.problem);
+    else onDone();
   };
   return (
     <>
@@ -72,6 +77,7 @@ function Unsubscribed({ gone, onDone }: { gone: Channel[]; onDone: () => void })
           </li>
         ))}
       </ul>
+      {problem && <p role="alert">{problem}</p>}
       <div class="form-actions">
         <button type="button" class="text-button" onClick={() => finish([])}>
           Keep all
@@ -87,20 +93,25 @@ function Unsubscribed({ gone, onDone }: { gone: Channel[]; onDone: () => void })
 export function ImportDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<Step>({ kind: "ready" });
+  const leaving = useRef(new AbortController());
   const openUngrouped = () => openDestination({ kind: "group", view: UNGROUPED });
 
   const begin = () => {
     setStep({ kind: "reading", count: 0 });
-    void runImport((count) => setStep({ kind: "reading", count })).then(setStep);
+    const { signal } = leaving.current;
+    void runImport((count) => setStep({ kind: "reading", count }), signal).then((next) => {
+      if (!signal.aborted) setStep(next);
+    });
   };
 
   useEffect(() => {
     dialog.current!.showModal();
     if (takeImportChoice()) begin();
+    return () => leaving.current.abort();
   }, []);
 
   return (
-    <dialog ref={dialog} aria-labelledby="import-title" onCancel={(event) => event.preventDefault()}>
+    <dialog ref={dialog} aria-labelledby="import-title" onClose={openUngrouped}>
       <h2 id="import-title">Import subscriptions</h2>
       {step.kind === "ready" && (
         <>
@@ -115,7 +126,16 @@ export function ImportDialog() {
           </div>
         </>
       )}
-      {step.kind === "reading" && <p role="status">Reading your subscriptions… {step.count || ""}</p>}
+      {step.kind === "reading" && (
+        <>
+          <p role="status">Reading your subscriptions… {step.count || ""}</p>
+          <div class="form-actions">
+            <button type="button" class="text-button" onClick={openUngrouped}>
+              Cancel
+            </button>
+          </div>
+        </>
+      )}
       {step.kind === "stopped" && <p role="alert">{step.reason}</p>}
       {step.kind === "done" && (
         <p role="status">

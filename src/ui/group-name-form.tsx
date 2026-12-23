@@ -1,6 +1,7 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { groupNameProblem } from "../library";
 import { useYouSubs } from "../state";
+import { focusFirst } from "./focus";
 
 interface Props {
   action: string;
@@ -15,22 +16,24 @@ export function GroupNameForm({ action, initial = "", renamingId, onSave, onDone
   const [name, setName] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const saving = useRef(false);
+
   const save = async (event: Event) => {
     event.preventDefault();
+    if (saving.current) return;
     const found = groupNameProblem(library, name, renamingId);
     setProblem(found);
-    if (!found && (await onSave(name))) onDone();
+    if (found) return;
+    saving.current = true;
+    const saved = await onSave(name);
+    saving.current = false;
+    if (saved) onDone();
   };
 
   return (
     <form class="name-form" onSubmit={save}>
       <input
-        ref={(input) => {
-          if (input && !input.dataset.focused) {
-            input.dataset.focused = "yes";
-            input.focus();
-          }
-        }}
+        ref={focusFirst}
         aria-label="Group name"
         aria-invalid={problem !== null}
         placeholder="Group name"

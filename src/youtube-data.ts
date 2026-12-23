@@ -17,9 +17,9 @@ function at(value: unknown, ...path: (string | number)[]): unknown {
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
-function pageChannel(id: unknown, name: unknown, picture?: unknown): PageChannel | null {
+function pageChannel(id: unknown, name: unknown, picture: unknown): PageChannel | null {
   if (typeof id !== "string" || !CHANNEL_ID.test(id) || typeof name !== "string" || !name) return null;
-  const url = at(picture, "thumbnails", 0, "url");
+  const url = at(picture, "thumbnails", 0, "url") ?? at(picture, "sources", 0, "url");
   return { id, name, avatar: typeof url === "string" ? url.replace(/^\/\//, "https://") : null };
 }
 
@@ -28,18 +28,32 @@ export function channelFromBrowse(data: unknown): PageChannel | null {
   return pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
 }
 
-export function channelFromWatch(data: unknown, player: unknown): PageChannel | null {
+function collaborators(owner: unknown): unknown[] {
+  const dialog = at(owner, "navigationEndpoint", "showDialogCommand", "panelLoadingStrategy", "inlineContent");
+  return list(at(dialog, "dialogViewModel", "customContent", "listViewModel", "listItems"));
+}
+
+export function channelsFromWatch(data: unknown): PageChannel[] {
   const sections = list(at(data, "contents", "twoColumnWatchNextResults", "results", "results", "contents"));
   const owner = sections
     .map((section) => at(section, "videoSecondaryInfoRenderer", "owner", "videoOwnerRenderer"))
     .find((found) => found !== undefined);
-  return (
-    pageChannel(
-      at(owner, "navigationEndpoint", "browseEndpoint", "browseId"),
-      at(owner, "title", "runs", 0, "text"),
-      at(owner, "thumbnail"),
-    ) ?? pageChannel(at(player, "videoDetails", "channelId"), at(player, "videoDetails", "author"))
+  const only = pageChannel(
+    at(owner, "navigationEndpoint", "browseEndpoint", "browseId"),
+    at(owner, "title", "runs", 0, "text"),
+    at(owner, "thumbnail"),
   );
+  if (only) return [only];
+  return collaborators(owner)
+    .map((item) => at(item, "listItemViewModel"))
+    .map((item) =>
+      pageChannel(
+        at(item, "title", "commandRuns", 0, "onTap", "innertubeCommand", "browseEndpoint", "browseId"),
+        at(item, "title", "content"),
+        at(item, "leadingAccessory", "avatarViewModel", "image"),
+      ),
+    )
+    .filter((channel) => channel !== null);
 }
 
 export const subscriptionFromRow = (row: unknown): PageChannel | null =>

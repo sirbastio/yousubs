@@ -8,7 +8,7 @@ export type Destination =
   | { kind: "video"; id: string };
 
 interface Questions {
-  channel: { ask: null; answer: PageChannel | null };
+  channels: { ask: null; answer: PageChannel[] };
   subscriptions: { ask: null; answer: SubscriptionPage };
   go: { ask: Destination; answer: boolean };
 }

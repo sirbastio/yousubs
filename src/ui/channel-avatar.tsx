@@ -1,9 +1,9 @@
 import type { ChannelRef } from "../library";
 import { useYouSubs } from "../state";
 
-export function ChannelAvatar({ channel }: { channel: ChannelRef }) {
+export function ChannelAvatar({ channel }: { channel: ChannelRef & { avatar?: string | null } }) {
   const { avatars } = useYouSubs();
-  const url = avatars[channel.id];
+  const url = avatars[channel.id] ?? channel.avatar;
   return url ? (
     <img class="avatar" src={url} alt="" loading="lazy" />
   ) : (

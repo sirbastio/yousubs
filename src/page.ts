@@ -1,8 +1,8 @@
 import { addressOf } from "./addresses";
 import { type Destination, answerQuestions } from "./bridge";
-import { channelFromBrowse, channelFromWatch, sidebarSubscriptions, subscriptionFromRow } from "./youtube-data";
+import { channelFromBrowse, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "./youtube-data";
 
-type YouTubeElement = HTMLElement & { data?: unknown; playerData?: unknown };
+type YouTubeElement = HTMLElement & { data?: unknown };
 
 const find = (selector: string) => document.querySelector<YouTubeElement>(selector);
 
@@ -29,12 +29,12 @@ const pageTypes: Record<Destination["kind"], string> = {
 };
 
 answerQuestions({
-  channel: () => {
+  channels: () => {
     if (location.pathname === "/watch") {
-      const watch = find("ytd-page-manager > ytd-watch-flexy:not([hidden])");
-      return watch && channelFromWatch(watch.data, watch.playerData);
+      return channelsFromWatch(find("ytd-page-manager > ytd-watch-flexy:not([hidden])")?.data);
     }
-    return channelFromBrowse(openBrowsePage()?.data);
+    const channel = channelFromBrowse(openBrowsePage()?.data);
+    return channel ? [channel] : [];
   },
   subscriptions: () => {
     const page = location.pathname === "/feed/channels" ? openBrowsePage() : null;

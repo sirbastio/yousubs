@@ -26,6 +26,10 @@ function setState(change: Partial<State>): void {
   for (const listener of listeners) listener();
 }
 
+export function onChange(listener: () => void): void {
+  listeners.add(listener);
+}
+
 export function useYouSubs(): State {
   const [, refresh] = useState({});
   useEffect(() => {
@@ -43,42 +47,46 @@ export function showMessage(message: string | null): void {
   if (message) messageTimer = window.setTimeout(() => setState({ message: null }), MESSAGE_TIME);
 }
 
+const loadAvatars = async (): Promise<Record<string, string>> =>
+  ((await chrome.storage.local.get(AVATARS_KEY))[AVATARS_KEY] as Record<string, string> | undefined) ?? {};
+
 export async function start(): Promise<void> {
   const refresh = async () => setState({ library: await store.load() });
-  chrome.storage.onChanged.addListener((_changes, area) => {
-    if (area === "sync") void refresh();
+  chrome.storage.onChanged.addListener(async (_changes, area) => {
+    if (area === "sync") await refresh();
+    if (area === "local") setState({ avatars: await loadAvatars() });
   });
-  const saved = await chrome.storage.local.get(AVATARS_KEY);
-  setState({ avatars: (saved[AVATARS_KEY] as Record<string, string> | undefined) ?? {} });
+  setState({ avatars: await loadAvatars() });
   await refresh();
 }
 
-export async function changeLibrary(change: (library: Library) => Library): Promise<boolean> {
+export async function saveLibrary(change: (library: Library) => Library): Promise<{ problem: string | null }> {
   try {
     setState({ library: await store.update(change) });
-    await forgetRemovedAvatars();
-    return true;
   } catch (error) {
-    showMessage((error as Error).message);
-    return false;
+    return { problem: (error as Error).message };
   }
+  if (Object.keys(state.avatars).some((id) => !state.library.channels[id])) await changeAvatars({});
+  return { problem: null };
 }
+
+export async function changeLibrary(change: (library: Library) => Library): Promise<boolean> {
+  const { problem } = await saveLibrary(change);
+  if (problem) showMessage(problem);
+  return !problem;
+}
+
+const changeAvatars = (found: Record<string, string>): Promise<void> =>
+  navigator.locks.request("yousubs-avatars", async () => {
+    const all = Object.entries({ ...(await loadAvatars()), ...found });
+    const avatars = Object.fromEntries(all.filter(([id]) => state.library.channels[id]));
+    setState({ avatars });
+    await chrome.storage.local.set({ [AVATARS_KEY]: avatars });
+  });
 
 export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
-  const found = channels.filter((channel) => channel.avatar && state.avatars[channel.id] !== channel.avatar);
-  if (found.length === 0) return;
-  const avatars = { ...state.avatars, ...Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])) };
-  setState({ avatars });
-  await chrome.storage.local.set({ [AVATARS_KEY]: avatars });
-}
-
-async function forgetRemovedAvatars(): Promise<void> {
-  const saved = Object.entries(state.avatars);
-  const kept = saved.filter(([id]) => state.library.channels[id]);
-  if (kept.length === saved.length) return;
-  const avatars = Object.fromEntries(kept);
-  setState({ avatars });
-  await chrome.storage.local.set({ [AVATARS_KEY]: avatars });
+  const found = channels.filter(({ id, avatar }) => avatar && state.avatars[id] !== avatar);
+  if (found.length > 0) await changeAvatars(Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])));
 }
 
 export const currentLibrary = (): Library => state.library;

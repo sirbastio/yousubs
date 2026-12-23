@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelFromBrowse, channelFromWatch, sidebarSubscriptions, subscriptionFromRow } from "../src/youtube-data";
+import { channelFromBrowse, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "../src/youtube-data";
 
 const id = "UCBJycsmduvYEL83R_U4JriQ";
 const picture = { thumbnails: [{ url: "https://yt3.ggpht.com/small" }, { url: "https://yt3.ggpht.com/large" }] };
@@ -27,12 +27,41 @@ describe("finding the channel in YouTube's page data", () => {
 
   test("under a video", () => {
     const data = watch({ ...owner, navigationEndpoint: { browseEndpoint: { browseId: id } } });
-    expect(channelFromWatch(data, undefined)).toEqual(expected);
+    expect(channelsFromWatch(data)).toEqual([expected]);
   });
 
-  test("under a video whose owner has no direct link, from the player's details", () => {
-    const details = { videoDetails: { channelId: id, author: "Marques Brownlee" } };
-    expect(channelFromWatch(watch({}), details)).toEqual({ id, name: "Marques Brownlee", avatar: null });
+  const collaborator = (browseId: string, name: string, url: string) => ({
+    listItemViewModel: {
+      title: { content: name, commandRuns: [{ onTap: { innertubeCommand: { browseEndpoint: { browseId } } } }] },
+      leadingAccessory: { avatarViewModel: { image: { sources: [{ url }] } } },
+    },
+  });
+  const sharedBy = (...listItems: object[]) =>
+    watch({
+      navigationEndpoint: {
+        showDialogCommand: {
+          panelLoadingStrategy: {
+            inlineContent: { dialogViewModel: { customContent: { listViewModel: { listItems } } } },
+          },
+        },
+      },
+    });
+
+  test("under a video several creators share, every one of them", () => {
+    const second = "UCHnyfMqiRRG1u-2MsSQLbXA";
+    const data = sharedBy(
+      collaborator(id, "Marques Brownlee", "https://yt3.ggpht.com/small"),
+      collaborator(second, "Veritasium", "https://yt3.ggpht.com/v"),
+    );
+    expect(channelsFromWatch(data)).toEqual([
+      expected,
+      { id: second, name: "Veritasium", avatar: "https://yt3.ggpht.com/v" },
+    ]);
+  });
+
+  test("under a video whose owner can't be read, none rather than a guess", () => {
+    expect(channelsFromWatch(watch({}))).toEqual([]);
+    expect(channelsFromWatch(undefined)).toEqual([]);
   });
 
   test("a row on the subscriptions page", () => {
