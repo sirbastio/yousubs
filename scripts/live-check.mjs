@@ -299,6 +299,52 @@ const scenarios = {
     assert.deepEqual(await on.names("channels"), [MKBHD.name]);
   },
 
+  async "several ticked channels join a group together, from anywhere in a long list"({ page, on, shot }) {
+    const others = Array.from({ length: 40 }, (_, i) => ({ id: `UC${String(i).padStart(22, "0")}`, name: `Zed ${i}` }));
+    await on.visit(MKBHD.handle);
+    await pretendSubscribedTo(page, [MKBHD, VERITASIUM, KURZGESAGT, ...others]);
+    await on.openGroup("Ungrouped");
+    await on.view.getByText("43 channels").waitFor();
+    const add = on.view.getByRole("button", { name: "Add selected channels to a group" });
+    const pick = (channel) => on.view.getByRole("checkbox", { name: `Select ${channel.name}`, exact: true });
+    assert.equal(await add.count(), 0);
+    await pick(MKBHD).check();
+    await pick(VERITASIUM).check();
+    await on.view.getByText("2 selected").waitFor();
+    await shot("two");
+    await add.click();
+    await on.view.getByLabel("Group name").fill("Science");
+    await page.keyboard.press("Enter");
+    await on.view.getByText("41 channels").waitFor();
+    await on.view.getByText("Select all").waitFor();
+    assert.equal(await add.count(), 0);
+    await pick(KURZGESAGT).check();
+    await pick(others[39]).scrollIntoViewIfNeeded();
+    await pick(others[39]).check();
+    await page.waitForTimeout(500);
+    const { y } = await add.boundingBox();
+    assert.ok(y >= 56 && y < 120, `the bar is ${y}px from the top`);
+    await add.click();
+    const science = on.view.getByRole("button", { name: "Science", exact: true });
+    await science.waitFor();
+    await shot("scrolled");
+    await science.click();
+    await on.view.getByText("39 channels").waitFor();
+    const all = on.view.locator(".select-bar input");
+    await all.click();
+    await on.view.getByText("39 selected").waitFor();
+    await pick(others[0]).uncheck();
+    await on.view.getByText("38 selected").waitFor();
+    assert.equal(await all.evaluate((box) => box.indeterminate), true);
+    await all.click();
+    await on.view.getByText("Select all").waitFor();
+    assert.equal(await on.view.locator(".channel input:checked").count(), 0);
+    await on.openGroup("Science");
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    assert.deepEqual(await on.names("channels"), [KURZGESAGT, MKBHD, VERITASIUM, others[39]].map(({ name }) => name));
+    assert.equal(await on.view.getByRole("checkbox", { name: /^Select/ }).count(), 0);
+  },
+
   async "9 a refresh asks only about the unsubscribed channel, and keep keeps it"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
@@ -307,6 +353,7 @@ const scenarios = {
     await subscribeOnYouTube(page);
     const note = on.sidebar.getByRole("button", { name: "1 unsubscribed" });
     await note.click();
+    await on.sidebar.locator(".gone span").first().waitFor();
     assert.deepEqual(await on.sidebar.locator(".gone span").allInnerTexts(), [VERITASIUM.name]);
     await shot("asks");
     await on.sidebar.getByRole("button", { name: "Keep all" }).click();
@@ -411,6 +458,39 @@ const scenarios = {
     await on.sidebar.getByLabel("Group name").fill("Gadgets");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
+  },
+
+  async "a group's icon shows in the sidebar and the picker, and survives a reload"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    await on.addToNewGroup("Tech");
+    const icon = (place) => place.locator("svg").first().innerHTML();
+    const row = on.sidebar.locator("a", { hasText: "Tech" });
+    const folder = await icon(on.sidebar.locator("a", { hasText: "Ungrouped" }));
+    assert.equal(await icon(row), folder);
+    const choose = async (name) => {
+      await row.hover();
+      await on.sidebar.getByRole("button", { name: "Options for Tech" }).click();
+      await on.sidebar.getByRole("button", { name: "Change icon" }).click();
+      const choice = on.sidebar.getByRole("button", { name, exact: true });
+      await choice.waitFor();
+      await shot(`choosing-${name}`);
+      const drawn = await icon(choice);
+      await choice.click();
+      await choice.waitFor({ state: "detached" });
+      return drawn;
+    };
+    const music = await choose("Music");
+    assert.notEqual(music, folder);
+    assert.equal(await icon(row), music);
+    await page.reload();
+    await row.waitFor();
+    assert.equal(await icon(row), music);
+    await on.button.click();
+    assert.equal(await icon(on.picker.locator(".picker-group")), music);
+    await shot("picker");
+    await page.keyboard.press("Escape");
+    await choose("Folder");
+    assert.equal(await icon(row), folder);
   },
 
   async "only the open group looks selected in the sidebar"({ page, on, shot }) {

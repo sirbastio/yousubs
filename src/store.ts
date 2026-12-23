@@ -21,7 +21,7 @@ function bucketOf(channelId: string): string {
   return `c${hash % BUCKET_COUNT}`;
 }
 
-const isStringPair = (value: unknown): value is [string, string] =>
+const isSavedGroup = (value: unknown): value is [string, string, unknown?] =>
   Array.isArray(value) && typeof value[0] === "string" && typeof value[1] === "string";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -29,7 +29,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 function decode(items: Record<string, unknown>): Library {
   const savedGroups = Array.isArray(items[GROUPS_KEY]) ? items[GROUPS_KEY] : [];
-  const groups: Group[] = savedGroups.filter(isStringPair).map(([id, name]) => ({ id, name }));
+  const groups: Group[] = savedGroups
+    .filter(isSavedGroup)
+    .map(([id, name, icon]) => (typeof icon === "string" && icon ? { id, name, icon } : { id, name }));
   const channels: Record<string, Channel> = {};
   for (const key of bucketKeys) {
     const bucket = items[key];
@@ -49,7 +51,7 @@ function encode(library: Library): Record<string, unknown> {
   for (const { id, name, subscribedBy, groupIds } of Object.values(library.channels)) {
     buckets[bucketOf(id)]![id] = [name, subscribedBy.join(","), ...groupIds];
   }
-  return { [GROUPS_KEY]: library.groups.map((group) => [group.id, group.name]), ...buckets };
+  return { [GROUPS_KEY]: library.groups.map(({ id, name, icon }) => (icon ? [id, name, icon] : [id, name])), ...buckets };
 }
 
 function explain(error: unknown): Error {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   type Library,
+  addToGroup,
   channelsIn,
   createGroup,
   deleteGroup,
@@ -11,6 +12,7 @@ import {
   endSubscriptions,
   removeChannels,
   renameGroup,
+  setGroupIcon,
   setMembership,
   stillUnsubscribed,
   unsubscribedSince,
@@ -77,11 +79,31 @@ describe("groups", () => {
     expect(library.channels["3"]).toBeUndefined();
   });
 
+  test("several channels join a group together and keep the groups they had", () => {
+    let library = importSubscriptions(withGroups(), mine, [mkbhd, veritasium], true);
+    library = setMembership(library, mkbhd, "fav", true);
+    library = addToGroup(library, [mkbhd, veritasium], "tech");
+    expect(names(library, "tech")).toEqual(["Marques Brownlee", "Veritasium"]);
+    expect(names(library, "fav")).toEqual(["Marques Brownlee"]);
+    expect(names(library, "ungrouped")).toEqual([]);
+    expect(library.channels[veritasium.id]?.subscribedBy).toEqual([mine]);
+  });
+
   test("renaming keeps the channels", () => {
     let library = setMembership(withGroups(), mkbhd, "tech", true);
     library = renameGroup(library, "tech", "  Gadgets ");
     expect(library.groups.map((g) => g.name)).toEqual(["Gadgets", "Favourites"]);
     expect(names(library, "tech")).toEqual(["Marques Brownlee"]);
+  });
+
+  test("a group's icon can be changed, survives a rename, and can go back to the folder", () => {
+    let library = setGroupIcon(withGroups(), "tech", "computer");
+    library = renameGroup(library, "tech", "Gadgets");
+    expect(library.groups).toEqual([
+      { id: "tech", name: "Gadgets", icon: "computer" },
+      { id: "fav", name: "Favourites" },
+    ]);
+    expect(setGroupIcon(library, "tech").groups[0]).toStrictEqual({ id: "tech", name: "Gadgets" });
   });
 
   test("a group name must be present, short, unique and not Ungrouped", () => {

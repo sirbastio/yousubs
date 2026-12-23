@@ -1,9 +1,10 @@
 import { useState } from "preact/hooks";
-import { type Library, createGroup, groupsOf, setMembership } from "../library";
+import { type ChannelRef, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
 import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state";
 import type { PageChannel } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { focusFirst } from "./focus";
+import { GroupIcon } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
 import { CheckIcon, FolderIcon, PlusIcon } from "./icons";
 import { Popover } from "./popover";
@@ -41,6 +42,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
                     else box.checked = !member;
                   }}
                 />
+                <GroupIcon icon={group.icon} />
                 <span>{group.name}</span>
               </label>
             </li>
@@ -55,6 +57,64 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
         </button>
       )}
     </div>
+  );
+}
+
+function SharedGroupPicker({ channels, onAdded }: { channels: ChannelRef[]; onAdded: () => void }) {
+  const { library } = useYouSubs();
+  const [naming, setNaming] = useState(library.groups.length === 0);
+  const add = async (change: (library: Library) => Library) => {
+    const saved = await changeLibrary(change);
+    if (saved) onAdded();
+    return saved;
+  };
+  const createAndAdd = (name: string) => {
+    const id = newGroupId();
+    return add((library) => addToGroup(createGroup(library, { id, name }), channels, id));
+  };
+  return (
+    <div class="picker">
+      <p class="picker-title">Add {channels.length === 1 ? channels[0]!.name : `${channels.length} channels`} to</p>
+      <ul class="picker-groups">
+        {library.groups.map((group, index) => (
+          <li key={group.id}>
+            <button
+              ref={index === 0 ? focusFirst : undefined}
+              type="button"
+              class="picker-new"
+              onClick={() => add((library) => addToGroup(library, channels, group.id))}
+            >
+              <GroupIcon icon={group.icon} />
+              <span class="creator-name">{group.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {naming ? (
+        <GroupNameForm action="Create" onSave={createAndAdd} onDone={() => setNaming(false)} />
+      ) : (
+        <button type="button" class="picker-new" onClick={() => setNaming(true)}>
+          <PlusIcon /> New group
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[]; onAdded: () => void }) {
+  return (
+    <Popover
+      label="Add selected channels to a group"
+      class="pill small filled push-right"
+      button={
+        <>
+          <FolderIcon />
+          <span class="pill-text">Add to group</span>
+        </>
+      }
+    >
+      {() => <SharedGroupPicker channels={channels} onAdded={onAdded} />}
+    </Popover>
   );
 }
 

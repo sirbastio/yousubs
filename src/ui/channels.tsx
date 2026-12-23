@@ -1,12 +1,16 @@
+import { useRef, useState } from "preact/hooks";
 import { type Channel, UNGROUPED, setMembership } from "../library";
 import { changeLibrary, useYouSubs } from "../state";
 import { ChannelAvatar } from "./channel-avatar";
-import { AddToGroupButton } from "./group-picker";
+import { AddSelectedButton, AddToGroupButton } from "./group-picker";
 import { Link } from "./link";
 import { UnsubscribeButton } from "./unsubscribe-button";
 
 export function Channels({ channels, view }: { channels: Channel[]; view: string }) {
   const { account, avatars } = useYouSubs();
+  const [chosen, setChosen] = useState<string[]>([]);
+  const list = useRef<HTMLUListElement>(null);
+  const selected = channels.filter(({ id }) => chosen.includes(id));
   if (channels.length === 0) {
     return (
       <p class="empty">
@@ -16,10 +20,24 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
       </p>
     );
   }
-  return (
-    <ul class="channels">
+  const rows = (
+    <ul ref={list} class="channels" tabIndex={-1} aria-label="Channels">
       {channels.map((channel) => (
         <li key={channel.id} class="channel">
+          {view === UNGROUPED && (
+            <label class="select">
+              <input
+                type="checkbox"
+                aria-label={`Select ${channel.name}`}
+                checked={chosen.includes(channel.id)}
+                onChange={(event) =>
+                  setChosen(
+                    event.currentTarget.checked ? [...chosen, channel.id] : chosen.filter((id) => id !== channel.id),
+                  )
+                }
+              />
+            </label>
+          )}
           <Link to={{ kind: "channel", id: channel.id }} class="channel-link">
             <ChannelAvatar channel={channel} />
             <span>{channel.name}</span>
@@ -44,5 +62,35 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
         </li>
       ))}
     </ul>
+  );
+  if (view !== UNGROUPED) return rows;
+  return (
+    <>
+      <div class="select-bar">
+        <label class="select">
+          <input
+            type="checkbox"
+            checked={selected.length === channels.length}
+            indeterminate={selected.length > 0 && selected.length < channels.length}
+            onChange={(event) => {
+              const all = selected.length === 0;
+              event.currentTarget.checked = all;
+              setChosen(all ? channels.map(({ id }) => id) : []);
+            }}
+          />
+          <span aria-live="polite">{selected.length > 0 ? `${selected.length} selected` : "Select all"}</span>
+        </label>
+        {selected.length > 0 && (
+          <AddSelectedButton
+            channels={selected}
+            onAdded={() => {
+              setChosen([]);
+              list.current?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+      </div>
+      {rows}
+    </>
   );
 }

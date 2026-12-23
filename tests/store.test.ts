@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelsIn, createGroup, emptyLibrary, importSubscriptions, setMembership } from "../src/library";
+import { channelsIn, createGroup, emptyLibrary, importSubscriptions, setGroupIcon, setMembership } from "../src/library";
 import { type SyncArea, createStore } from "../src/store";
 
 const size = (key: string, value: unknown) => new TextEncoder().encode(key + JSON.stringify(value)).length;
@@ -46,6 +46,18 @@ describe("saving", () => {
       ["Channel number 1", ["a1b2c3d4"]],
       ["Channel number 2", ["a1b2c3d4"]],
     ]);
+  });
+
+  test("a group's icon is saved, and groups saved before icons still load", async () => {
+    const { area, put } = fakeSync();
+    put({ groups: [["old", "Old"], ["tech", "Tech"]] });
+    const store = createStore(area);
+    await store.update((library) => setGroupIcon(library, "tech", "from-a-newer-version"));
+    expect((await store.load()).groups).toStrictEqual([
+      { id: "old", name: "Old" },
+      { id: "tech", name: "Tech", icon: "from-a-newer-version" },
+    ]);
+    expect((await area.get()).groups).toEqual([["old", "Old"], ["tech", "Tech", "from-a-newer-version"]]);
   });
 
   test("a thousand channels fit in Chrome's limits", async () => {

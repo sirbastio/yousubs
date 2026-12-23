@@ -11,6 +11,7 @@ export interface Channel extends ChannelRef {
 export interface Group {
   id: string;
   name: string;
+  icon?: string;
 }
 
 export interface Library {
@@ -47,6 +48,15 @@ export const renameGroup = (library: Library, groupId: string, name: string): Li
   groups: library.groups.map((group) => (group.id === groupId ? { ...group, name: name.trim() } : group)),
 });
 
+export const setGroupIcon = (library: Library, groupId: string, icon?: string): Library => ({
+  ...library,
+  groups: library.groups.map((group) => {
+    if (group.id !== groupId) return group;
+    const { id, name } = group;
+    return icon ? { id, name, icon } : { id, name };
+  }),
+});
+
 const dropUnused = (library: Library): Library => ({
   ...library,
   channels: Object.fromEntries(
@@ -71,6 +81,9 @@ export function setMembership(library: Library, ref: ChannelRef, groupId: string
   const updated = { ...channel, name: ref.name, groupIds: member ? [...others, groupId] : others };
   return dropUnused({ ...library, channels: { ...library.channels, [ref.id]: updated } });
 }
+
+export const addToGroup = (library: Library, refs: ChannelRef[], groupId: string): Library =>
+  refs.reduce((changed, ref) => setMembership(changed, ref, groupId, true), library);
 
 export function removeChannels(library: Library, channelIds: string[]): Library {
   const removed = new Set(channelIds);

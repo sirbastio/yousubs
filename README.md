@@ -7,6 +7,7 @@ A Chrome extension that sorts YouTube channels into your own groups and lets you
 - **Add to group** sits next to Subscribe on every channel page, video and Short. On a video by several creators it asks which one. A channel can be in several groups, subscribed or not.
 - **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first, with Shorts behind a switch.
 - **Your subscriptions** appear in Ungrouped by themselves, ready to sort. When you subscribe to a channel on YouTube it follows within seconds. Subscriptions made elsewhere, such as on your phone, are there when you next open YouTube or come back to its tab.
+- **Sort several at once**: tick channels in Ungrouped and add them all to a group together.
 - **Unsubscribe** from a channel right there in Ungrouped, after a quick check that you meant it.
 - **Unsubscribed on YouTube?** An ungrouped channel goes too. If you'd put it in a group, a small note under Groups asks whether to keep it.
 - **No account, server or API key.** Groups sync through your own Chrome profile. See [PRIVACY.md](PRIVACY.md).
@@ -47,4 +48,4 @@ The code runs in two places. `page.ts` runs inside YouTube's page, where it can 
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The group icons are from Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](static/licenses/material-symbols.txt).

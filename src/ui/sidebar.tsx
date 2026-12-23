@@ -1,9 +1,10 @@
 import { useRef, useState } from "preact/hooks";
 import { UNGROUPED, channelsIn, createGroup, stillUnsubscribed } from "../library";
 import { changeLibrary, newGroupId, setGroupsOpen, useYouSubs } from "../state";
+import { GroupIcon } from "./group-icon";
 import { GroupMenu } from "./group-menu";
 import { GroupNameForm } from "./group-name-form";
-import { ChevronIcon, FolderIcon, GroupsIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
+import { ChevronIcon, GroupsIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
 import { Link } from "./link";
 import { Popover } from "./popover";
 import { Unsubscribed } from "./unsubscribed";
@@ -17,9 +18,9 @@ export function Sidebar({ openView }: { openView: string | null }) {
     setNaming(false);
     requestAnimationFrame(() => newGroup.current?.focus());
   };
-  const row = (view: string, name: string) => (
+  const row = (view: string, name: string, icon?: string) => (
     <Link to={{ kind: "group", view }} class="side-link" current={openView === view}>
-      <FolderIcon />
+      <GroupIcon icon={icon} />
       <span class="side-name" title={name}>
         {name}
       </span>
@@ -40,7 +41,7 @@ export function Sidebar({ openView }: { openView: string | null }) {
         <ul class="side-items">
           {library.groups.map((group) => (
             <li key={group.id} class="side-row">
-              {row(group.id, group.name)}
+              {row(group.id, group.name, group.icon)}
               <Popover label={`Options for ${group.name}`} class="side-more" button={<MoreIcon />}>
                 {(close) => (
                   <GroupMenu
