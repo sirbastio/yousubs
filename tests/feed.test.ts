@@ -85,6 +85,22 @@ describe("a group's latest videos", () => {
     expect(failed).toEqual([gone]);
   });
 
+  test("arrive channel by channel, counting the channels still to come", async () => {
+    const steps: [number, number][] = [];
+    await loadFeeds([a, { id: "UCgone", name: "Gone" }, b], read, ({ videos, waiting }) => steps.push([videos.length, waiting]));
+    expect(steps.map(([, waiting]) => waiting)).toEqual([2, 1, 0]);
+    expect(steps[0]![0]).toBeLessThan(4);
+    expect(steps[2]![0]).toBe(4);
+  });
+
+  test("stop being asked for once the list is left", async () => {
+    const leaving = new AbortController();
+    const channels = Array.from({ length: 30 }, (_, i) => ({ id: `UC${i}`, name: `${i}` }));
+    let asked = 0;
+    await loadFeeds(channels, async () => (asked++, []), () => leaving.abort(), leaving.signal);
+    expect(asked).toBeLessThanOrEqual(6);
+  });
+
   test("load a few channels at a time", async () => {
     let active = 0;
     let most = 0;

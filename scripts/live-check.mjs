@@ -70,6 +70,10 @@ function driver(page) {
       await sidebar.locator("a", { hasText: name }).click();
       await view.getByRole("heading", { level: 1, name }).waitFor();
     },
+    allLoaded: async () => {
+      await view.locator(".video").first().waitFor();
+      await view.getByRole("progressbar").waitFor({ state: "detached" });
+    },
     names: (tab) => view.locator(tab === "channels" ? ".channel-link span:last-child" : ".video h3").allInnerTexts(),
   };
 }
@@ -206,6 +210,7 @@ const scenarios = {
         .sort((a, b) => b.published - a.published)
         .map((video) => video.title.trim());
     const shown = async () => {
+      await on.allLoaded();
       const more = on.view.getByRole("button", { name: "Show more" });
       while (await more.isVisible()) await more.click();
       return (await on.names("videos")).map((title) => title.trim());

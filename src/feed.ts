@@ -12,6 +12,7 @@ export interface Video {
 export interface FeedResult {
   videos: Video[];
   failed: ChannelRef[];
+  waiting: number;
 }
 
 const PARALLEL_REQUESTS = 6;
@@ -57,21 +58,30 @@ export function createFeedReader(fetchFeed: FetchFeed, now = Date.now): ReadVide
   };
 }
 
-export async function loadFeeds(channels: ChannelRef[], readVideos: ReadVideos): Promise<FeedResult> {
-  const waiting = [...channels];
+export async function loadFeeds(
+  channels: ChannelRef[],
+  readVideos: ReadVideos,
+  onProgress: (soFar: FeedResult) => void = () => {},
+  signal?: AbortSignal,
+): Promise<FeedResult> {
+  const queue = [...channels];
+  let waiting = channels.length;
   const videos: Video[] = [];
   const failed: ChannelRef[] = [];
+  const soFar = (): FeedResult => ({ videos: [...videos], failed: [...failed], waiting });
   const work = async () => {
-    for (let channel = waiting.shift(); channel; channel = waiting.shift()) {
+    for (let channel = queue.shift(); channel && !signal?.aborted; channel = queue.shift()) {
       try {
         videos.push(...(await readVideos(channel)));
       } catch {
         failed.push(channel);
       }
+      waiting--;
+      onProgress(soFar());
     }
   };
   await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
-  return { videos, failed };
+  return soFar();
 }
 
 export const latestVideos = (videos: Video[], includeShorts: boolean): Video[] =>
