@@ -1,5 +1,5 @@
 import { type ComponentChild, render } from "preact";
-import { viewAt } from "./addresses";
+import { sharedAt, viewAt } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
 import { refreshOnOpening, refreshOnSubscribing, refreshWhileBrowsing } from "./refresh";
@@ -7,6 +7,7 @@ import { currentLibrary, markSeen, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
 import { Message } from "./ui/message";
+import { SharedGroupView } from "./ui/shared-group-view";
 import { Sidebar } from "./ui/sidebar";
 import styles from "./ui/styles.css";
 
@@ -63,27 +64,34 @@ function placeSidebar(openView: string | null): void {
   sidebar.show(<Sidebar openView={openView} />);
 }
 
-function placeView(openView: string | null): void {
+function titleOf(openView: string | null): string {
+  if (openView === null) return "Shared group";
+  if (openView === UNGROUPED) return "Ungrouped";
+  return currentLibrary().groups.find(({ id }) => id === openView)?.name ?? "Group";
+}
+
+function placeView(openView: string | null, shared: string | null): void {
   const pages = document.querySelector("ytd-page-manager");
-  const opened = openView !== null && pages !== null;
+  const opened = (openView ?? shared) !== null && pages !== null;
   document.documentElement.toggleAttribute("yousubs-view", opened);
   if (!opened) {
     view.show(null);
     return view.element.remove();
   }
   if (view.element.parentElement !== pages) pages.append(view.element);
-  view.show(<GroupView key={openView} view={openView} />);
-  const name = openView === UNGROUPED ? "Ungrouped" : currentLibrary().groups.find(({ id }) => id === openView)?.name;
-  const title = `${name ?? "Group"} - YouSubs`;
+  if (openView !== null) view.show(<GroupView key={openView} view={openView} />);
+  else if (shared !== null) view.show(<SharedGroupView key={shared} code={shared} />);
+  const title = `${titleOf(openView)} - YouSubs`;
   if (document.title !== title) document.title = title;
 }
 
 function refresh(): void {
   const openView = viewAt(location.href);
+  const shared = sharedAt(location.href);
   placeButton();
   placeSidebar(openView);
-  placeView(openView);
-  askYouTube("selectSubscriptions", openView === null);
+  placeView(openView, shared);
+  askYouTube("selectSubscriptions", openView === null && shared === null);
   overlay.show(<Message />);
   if (openView) void markSeen(openView);
 }

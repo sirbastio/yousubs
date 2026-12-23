@@ -14,10 +14,23 @@ export function addressOf(destination: Destination): string {
   }
 }
 
+const SUBSCRIPTIONS = "/feed/subscriptions";
+const SHARED = "#yousubs=";
+
 export function viewAt(address: string): string | null {
   const url = new URL(address);
-  return url.pathname === "/feed/subscriptions" ? url.searchParams.get("yousubs") || null : null;
+  return url.pathname === SUBSCRIPTIONS ? url.searchParams.get("yousubs") || null : null;
 }
 
+export const shareLink = (code: string): string => `https://www.youtube.com${SUBSCRIPTIONS}${SHARED}${code}`;
+
+export function sharedAt(address: string): string | null {
+  const { pathname, hash } = new URL(address);
+  const shared = pathname === SUBSCRIPTIONS && hash.startsWith(SHARED) && !viewAt(address);
+  return shared ? hash.slice(SHARED.length) : null;
+}
+
+const isOurs = (address: string): boolean => viewAt(address) !== null || sharedAt(address) !== null;
+
 export const droppedAddress = (opened: string, now: string): string | null =>
-  viewAt(opened) && !viewAt(now) && new URL(opened).pathname === new URL(now).pathname ? opened : null;
+  isOurs(opened) && !isOurs(now) && new URL(opened).pathname === new URL(now).pathname ? opened : null;

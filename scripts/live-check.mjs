@@ -665,6 +665,45 @@ const scenarios = {
     await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
   },
 
+  async "a shared link shows its group, adds it on request, and says when it's broken"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, "", "g1"]], [["g1", "Science", "science"]]));
+    await run(`navigator.clipboard.writeText = async (text) => void (document.documentElement.dataset.copied = text)`);
+    await on.openGroup("Science");
+    await on.view.getByRole("button", { name: "Edit Science" }).click();
+    await on.view.getByRole("button", { name: "Copy link" }).click();
+    await on.view.getByRole("button", { name: "Link copied" }).waitFor();
+    await shot("copied");
+    const link = await page.evaluate(() => document.documentElement.dataset.copied);
+    assert.match(link, /^https:\/\/www\.youtube\.com\/feed\/subscriptions#yousubs=1\.[\w-]+$/);
+    await run("chrome.storage.sync.clear()");
+
+    const add = on.view.getByRole("button", { name: "Add group" });
+    const groups = on.sidebar.locator("a", { hasText: "Science" });
+    await on.visit(MKBHD.handle);
+    await page.goto(link);
+    await add.waitFor();
+    await page.waitForTimeout(PAUSE);
+    assert.equal(new URL(page.url()).hash, new URL(link).hash);
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+    assert.equal(await groups.count(), 0);
+    await shot("opened");
+    await on.view.locator(".channel-link", { hasText: MKBHD.name }).click();
+    await on.view.waitFor({ state: "detached" });
+    await page.goBack();
+    await add.click();
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+    await groups.waitFor();
+    await page.goBack();
+    await add.waitFor();
+
+    await page.goto(`${link.slice(0, -8)}`);
+    await on.view.getByText("This link doesn't work.").waitFor();
+    await shot("broken");
+  },
+
   async "a group's icon shows in the sidebar and the picker, and survives a reload"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     await on.addToNewGroup("Tech");
