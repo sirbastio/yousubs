@@ -44,7 +44,7 @@ The page lists about the last 100 videos, so YouSubs keeps the IDs of watched on
 
 ## A channel is inactive only when its feed proves it
 
-A moon in the Channels list marks channels whose last upload, Shorts included, is more than six months old, and channels whose feed is empty. People unsubscribe because of it, so a feed that fails, is missing (404), is cut off or can't be read never counts. Such a channel has no mark, and no error shows, because nobody asked for anything.
+A moon in the Channels list marks channels whose last upload, Shorts included, is more than six months old, and channels whose feed is empty. People unsubscribe because of it, so a feed that fails, is missing (404), is cut off or can't be read never counts. The channel's page doesn't count either, because it leaves out Shorts. Such a channel has no mark, and no error shows, because nobody asked for anything.
 
 Ungrouped can hold hundreds of channels, so feeds are read only when the list is open. The last upload time is remembered on this computer. An active channel is asked about again only once that upload is six months old, and an inactive one after a day.
 
@@ -60,7 +60,11 @@ The `1.` at the start is the format's version. Change it if the format changes, 
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.
 
-The feeds are also unreliable. In December 2026 some channels' feeds answered most requests with an error for a while, and the next request often worked. So YouSubs asks up to 12 times over about 40 seconds, and up to 300 times more per page in all. It also remembers each channel's last 30 videos on this computer and shows them until the feed answers. Only a channel with nothing to show is named as not loaded.
+The feeds are also unreliable. In December 2026 they answered most requests with an error for days, for many channels, while the next request sometimes worked. So a channel has three ways to show its videos, and is named as not loaded only when all of them fail:
+
+- YouSubs asks for the feed up to 12 times over about 40 seconds, and at most 300 times more in all for a long list.
+- After the first failure it reads the channel's own Videos page, for up to 60 channels at a time. That page is over 1 MB, has no Shorts and says only roughly when a video came out, so the feed's answer replaces it. It is requested without cookies and in English, because its dates can only be read in one language. Titles YouTube translates may therefore show in English until the feed answers.
+- It remembers each channel's last 30 videos on this computer.
 
 Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs also reads the feed of its regular videos, so hiding Shorts doesn't leave gaps. That feed's address (`UULF` in place of the channel ID's `UC`) isn't documented by YouTube.
 

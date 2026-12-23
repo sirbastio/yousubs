@@ -72,8 +72,8 @@ function driver(page) {
       await view.getByRole("heading", { level: 1, name }).waitFor();
     },
     allLoaded: async () => {
-      await view.locator(".video").first().waitFor();
-      await view.getByRole("progressbar").waitFor({ state: "detached" });
+      await view.locator(".video").first().waitFor({ timeout: 60_000 });
+      await view.getByRole("progressbar").waitFor({ state: "detached", timeout: 60_000 });
     },
     names: (tab) => view.locator(tab === "channels" ? ".channel-name" : ".video h3").allInnerTexts(),
   };
@@ -96,20 +96,36 @@ const saved = (channels, groups = []) => {
   return `chrome.storage.sync.set(${JSON.stringify(items)})`;
 };
 
-async function readList(list) {
-  const response = await fetch(`https://www.youtube.com/feeds/videos.xml?${list}`);
-  const feed = new JSDOM(await response.text(), { contentType: "text/xml" }).window.document;
+function uploadsIn(xml) {
+  const feed = new JSDOM(xml, { contentType: "text/xml" }).window.document;
   return [...feed.getElementsByTagName("entry")].map((entry) => ({
     id: entry.getElementsByTagName("yt:videoId")[0].textContent,
     title: entry.getElementsByTagName("title")[0].textContent,
     published: Date.parse(entry.getElementsByTagName("published")[0].textContent),
+    channel: entry.getElementsByTagName("yt:channelId")[0].textContent,
     short: entry.getElementsByTagName("link")[0].getAttribute("href").includes("/shorts/"),
   }));
 }
 
-async function feedOf({ id }) {
-  const lists = await Promise.all([readList(`channel_id=${id}`), readList(`playlist_id=UULF${id.slice(2)}`)]);
-  return [...new Map(lists.flat().map((video) => [video.id, video])).values()];
+// YouTube's feeds fail at times, for minutes on end.
+async function latestOf({ id }) {
+  for (let tries = 0; tries < 30; tries++) {
+    const response = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`);
+    if (response.ok) return uploadsIn(await response.text());
+    await setTimeout(1000);
+  }
+  throw new Error("YouTube's feed kept failing");
+}
+
+function watchFeeds(page) {
+  const replies = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/feeds/videos.xml") && response.ok()) replies.push(response.text());
+  });
+  return async () => {
+    const uploads = (await Promise.all(replies)).flatMap(uploadsIn);
+    return [...new Map(uploads.map((video) => [video.id, video])).values()];
+  };
 }
 
 function pageHolding(data, account) {
@@ -256,9 +272,13 @@ const scenarios = {
     const run = await extensionWorld(page);
     const three = [MKBHD, VERITASIUM, KURZGESAGT];
     await run(saved(three.map((channel) => [channel, "", "g1"]), [["g1", "Science"]]));
+    const received = watchFeeds(page);
     await on.openGroup("Science");
-    await on.view.locator(".video").first().waitFor();
-    const uploads = (await Promise.all(three.map(feedOf))).flat();
+    await on.allLoaded();
+    await page.waitForTimeout(40_000);
+    const uploads = await received();
+    for (const { name } of three) await on.view.locator(".video", { hasText: name }).first().waitFor();
+    assert.ok(uploads.length > 0, "at least one channel's feed should have come");
     const expected = (short) =>
       uploads
         .filter((video) => video.short === short)
@@ -273,8 +293,11 @@ const scenarios = {
       }
       return (await on.names("videos")).map((title) => title.trim());
     };
-    const same = (actual, wanted) =>
-      assert.deepEqual(actual.map((t) => t.replace(/\s+/g, " ")), wanted.map((t) => t.replace(/\s+/g, " ")));
+    // While a feed fails, older videos from the channel's page show as well.
+    const same = (actual, wanted) => {
+      const titles = wanted.map((t) => t.replace(/\s+/g, " "));
+      assert.deepEqual(actual.map((t) => t.replace(/\s+/g, " ")).filter((t) => titles.includes(t)), titles);
+    };
     assert.ok(expected(true).length > 0, "these channels should have a Short to test with");
     const shorts = on.view.locator(".shorts");
     await shorts.waitFor();
@@ -301,7 +324,7 @@ const scenarios = {
   },
 
   async "hiding watched videos is on until turned off, and then reads and keeps nothing"({ page, on, shot }) {
-    const [finished, started] = (await feedOf(MKBHD)).filter((video) => !video.short);
+    const [finished, started] = (await latestOf(MKBHD)).filter((video) => !video.short);
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, FIRST, "g1"]], [["g1", "Tech"]]));
@@ -341,6 +364,7 @@ const scenarios = {
 
   async "5 one failing channel is named and the rest still show"({ page, on, shot }) {
     await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) => route.fulfill({ status: 404 }));
+    await page.route(`**/channel/${VERITASIUM.id}/videos`, (route) => route.fulfill({ status: 404 }));
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, "", "g1"], [VERITASIUM, "", "g1"]], [["g1", "Mixed"]]));
@@ -372,26 +396,26 @@ const scenarios = {
     await shot("marked");
   },
 
-  async "a feed that keeps failing is asked for again, and last time's videos show when it never answers"({ page, on, shot }) {
-    let failures = 3;
-    await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) =>
-      failures-- > 0 ? route.fulfill({ status: 503 }) : route.continue(),
-    );
+  async "when feeds fail, the channels' own pages stand in, and last time's videos when those fail too"({ page, on, shot }) {
+    await page.route("**/feeds/videos.xml?*", (route) => route.fulfill({ status: 503 }));
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
-    await run(saved([[VERITASIUM, "", "g1"]], [["g1", "Science"]]));
-    await on.openGroup("Science");
-    await on.view.locator(".video").first().waitFor({ timeout: 45_000 });
-    await on.view.getByRole("progressbar").waitFor({ state: "detached", timeout: 45_000 });
+    await run(saved([[MKBHD, "", "g1"], [VERITASIUM, "", "g1"]], [["g1", "Mixed"]]));
+    await on.openGroup("Mixed");
+    const card = (channel) => on.view.locator(".video", { hasText: channel.name }).first();
+    await card(MKBHD).waitFor();
+    await card(VERITASIUM).waitFor();
+    assert.match(await card(MKBHD).innerText(), /\d(\.\d)?[KMB]?\s+\d+( min|h|d|w|mo) ago/);
+    assert.equal(await on.view.getByRole("progressbar").count(), 0);
+    await shot("from-pages");
+    const before = (await on.names("videos")).slice(0, 10);
+    await page.waitForTimeout(45_000);
     assert.equal(await on.view.locator(".notice").count(), 0);
-    const before = await on.names("videos");
-    await page.waitForTimeout(500);
-    failures = Infinity;
+    await page.route("**/channel/*/videos", (route) => route.fulfill({ status: 503 }));
     await page.reload();
-    await on.view.locator(".video").first().waitFor({ timeout: 5000 });
-    assert.deepEqual(await on.names("videos"), before);
+    await card(MKBHD).waitFor({ timeout: 10_000 });
+    assert.deepEqual((await on.names("videos")).slice(0, 10), before);
     assert.equal(await on.view.locator(".notice").count(), 0);
-    await shot("remembered");
   },
 
   async "6 a full store says so and keeps the groups"({ page, on, shot }) {
@@ -615,7 +639,7 @@ const scenarios = {
   },
 
   async "the button follows from one Short to the next"({ page, on, shot }) {
-    const [first] = (await feedOf(MKBHD)).filter((video) => video.short);
+    const [first] = (await latestOf(MKBHD)).filter((video) => video.short);
     await on.visit(`shorts/${first.id}`);
     await on.button.waitFor();
     assert.match(await on.button.getAttribute("aria-label"), new RegExp(MKBHD.name));
@@ -646,7 +670,7 @@ const scenarios = {
       };
       new MutationObserver(renameLayout).observe(document, { childList: true, subtree: true });
     });
-    const [first] = (await feedOf(MKBHD)).filter((video) => video.short);
+    const [first] = (await latestOf(MKBHD)).filter((video) => video.short);
     await on.visit(`shorts/${first.id}`);
     // YouTube sometimes serves other layouts by itself. The button has to show in those too.
     const layouts = ["ytd-shorts-carousel", "ytd-shorts:not(:has(ytd-reel-video-renderer))"];

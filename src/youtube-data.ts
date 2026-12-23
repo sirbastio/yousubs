@@ -1,3 +1,4 @@
+import type { Video } from "./feed";
 import type { ListedVideo } from "./latest";
 import type { ChannelRef } from "./library";
 
@@ -119,6 +120,46 @@ export function videosFromPage(data: unknown): ListedVideo[] {
       (video): video is ListedVideo =>
         typeof video.id === "string" && typeof video.channel === "string" && CHANNEL_ID.test(video.channel),
     );
+}
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const LENGTHS: Record<string, number> = {
+  second: 1000,
+  minute: MINUTE,
+  hour: 60 * MINUTE,
+  day: DAY,
+  week: 7 * DAY,
+  month: 30 * DAY,
+  year: 365 * DAY,
+};
+const AGE = /(\d+) (second|minute|hour|day|week|month|year)s? ago/;
+const VIEWS = /^([\d.,]+) ?(thousand|million|billion)? views?$/;
+const SIZES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
+
+// A channel's Videos page in English. It says how long ago each video came out, not when.
+export function uploadsFromPage(data: unknown, channel: ChannelRef, now: number): Video[] {
+  return videoCards(data).flatMap((card) => {
+    const about = at(card, "metadata", "lockupMetadataViewModel");
+    const facts = list(at(about, "metadata", "contentMetadataViewModel", "metadataRows"))
+      .flatMap((row) => list(at(row, "metadataParts")))
+      .map((part) => String(at(part, "accessibilityLabel") ?? ""));
+    const age = facts.map((fact) => AGE.exec(fact)).find((found) => found);
+    const views = facts.map((fact) => VIEWS.exec(fact)).find((found) => found);
+    const id = at(card, "contentId");
+    const title = at(about, "title", "content");
+    if (!age || typeof id !== "string" || typeof title !== "string") return [];
+    return [
+      {
+        id,
+        title,
+        published: now - Number(age[1]) * LENGTHS[age[2]!]!,
+        views: views ? Math.round(Number(views[1]!.replaceAll(",", "")) * (SIZES[views[2] ?? ""] ?? 1)) : 0,
+        isShort: false,
+        channel,
+      },
+    ];
+  });
 }
 
 const WATCHED_FROM = 90;

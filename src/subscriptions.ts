@@ -12,7 +12,7 @@ const YOUTUBE_PAGE_LIMIT = 200;
 const PAGE_DATA = /var ytInitialData = (\{.*?\});<\/script>/s;
 const ACCOUNT = /"DATASYNC_ID":"([^"]+)"/;
 
-function pageData(html: string): unknown {
+export function pageData(html: string): unknown {
   try {
     return JSON.parse(PAGE_DATA.exec(html)?.[1] ?? "null");
   } catch {

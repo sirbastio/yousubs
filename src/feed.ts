@@ -23,6 +23,7 @@ const LONGEST_PAUSE = 4;
 const MOST_TRIES = 12;
 const MOST_RETRIES = 300;
 const MOST_REMEMBERED = 30;
+const MOST_PAGES = 60;
 
 export function parseFeed(xml: string, channel: ChannelRef): Video[] {
   const page = new DOMParser().parseFromString(xml, "text/xml");
@@ -50,29 +51,46 @@ export interface Feed {
 }
 type ReadFeed = (channel: ChannelRef, latestOnly?: boolean) => Promise<Feed>;
 
-class MissingFeed extends Error {}
-
-export function createFeedReader(fetchFeed: FetchFeed, now = Date.now): ReadFeed {
+function keepFresh(now: () => number) {
   const recent = new Map<string, { at: number; videos: Promise<Video[]> }>();
-  const readList = (list: string, read: (xml: string | null) => Video[]): Promise<Video[]> => {
-    const known = recent.get(list);
+  return (key: string, read: () => Promise<Video[]>): Promise<Video[]> => {
+    const known = recent.get(key);
     if (known && now() - known.at < FRESH_FOR) return known.videos;
-    const videos = fetchFeed(list).then(read);
-    recent.set(list, { at: now(), videos });
-    videos.catch(() => recent.delete(list));
+    const videos = read();
+    recent.set(key, { at: now(), videos });
+    videos.catch(() => recent.delete(key));
     return videos;
   };
+}
+
+export function createFeedReader(fetchFeed: FetchFeed, now = Date.now): ReadFeed {
+  const fresh = keepFresh(now);
+  const readList = (list: string, read: (xml: string | null) => Video[]) => fresh(list, () => fetchFeed(list).then(read));
   return async (channel, latestOnly = false) => {
     const latest = await readList(`channel_id=${channel.id}`, (xml) => {
-      if (xml === null) throw new MissingFeed(`No video feed for ${channel.name}`);
+      if (xml === null) throw new Error(`No video feed for ${channel.name}`);
       return parseFeed(xml, channel);
     });
     if (latestOnly || !latest.some((video) => video.isShort)) return { videos: latest, complete: true };
-    const withoutShorts = await readList(`playlist_id=${channel.id.replace(/^UC/, "UULF")}`, (xml) =>
-      xml === null ? [] : parseFeed(xml, channel),
-    ).catch(() => null);
+    const onlyShorts = latest.every((video) => video.isShort);
+    const withoutShorts = await readList(`playlist_id=${channel.id.replace(/^UC/, "UULF")}`, (xml) => {
+      if (xml === null && !onlyShorts) throw new Error(`No feed without Shorts for ${channel.name}`);
+      return xml === null ? [] : parseFeed(xml, channel);
+    }).catch(() => null);
     return { videos: withoutRepeats([...latest, ...(withoutShorts ?? [])]), complete: withoutShorts !== null };
   };
+}
+
+type ReadPage = (channel: ChannelRef) => Promise<Video[]>;
+
+export function createPageReader(fetchPage: ReadPage, now = Date.now): ReadPage {
+  const fresh = keepFresh(now);
+  return (channel) =>
+    fresh(channel.id, async () => {
+      const videos = await fetchPage(channel);
+      if (videos.length === 0) throw new Error(`No videos on the page of ${channel.name}`);
+      return videos;
+    });
 }
 
 const withoutRepeats = (videos: Video[]): Video[] => [...new Map(videos.map((video) => [video.id, video])).values()];
@@ -80,14 +98,14 @@ const withoutRepeats = (videos: Video[]): Video[] => [...new Map(videos.map((vid
 interface EachChannel {
   read: (channel: ChannelRef) => Promise<Feed>;
   onRead: (channel: ChannelRef, feed: Feed) => void;
-  onProblem?: (channel: ChannelRef, givenUp: boolean) => void;
+  onProblem?: (channel: ChannelRef, givenUp: boolean) => unknown;
   signal?: AbortSignal | undefined;
   pause?: (time: number) => Promise<void>;
 }
 
 const sleep = (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time));
 
-// YouTube's feeds can fail most of the time for hours, one request after another, so each channel gets many tries.
+// YouTube's feeds can fail most of the time for days, one request after another, so each channel gets many tries.
 export async function readEach(
   channels: ChannelRef[],
   { read, onRead, onProblem = () => {}, signal, pause = sleep }: EachChannel,
@@ -103,10 +121,9 @@ export async function readEach(
           const feed = await read(channel);
           onRead(channel, feed);
           if (!feed.complete) failed.add(channel);
-        } catch (error) {
-          const missing = error instanceof MissingFeed;
-          if (!missing) failed.add(channel);
-          onProblem(channel, missing);
+        } catch {
+          failed.add(channel);
+          await onProblem(channel, false);
         }
       }
     };
@@ -122,6 +139,7 @@ export async function readEach(
 }
 
 interface Loading {
+  readPage?: ReadPage;
   remembered?: Record<string, Video[]>;
   onProgress?: (soFar: FeedResult) => void;
   signal?: AbortSignal;
@@ -131,12 +149,18 @@ interface Loading {
 export async function loadFeeds(
   channels: ChannelRef[],
   read: ReadFeed,
-  { remembered = {}, onProgress = () => {}, signal, pause = sleep }: Loading = {},
+  { readPage, remembered = {}, onProgress = () => {}, signal, pause = sleep }: Loading = {},
 ): Promise<FeedResult> {
   const waiting = new Set(channels.map(({ id }) => id));
   const found = new Map<string, Video[]>();
   const fresh: Record<string, Video[]> = {};
   const failed: ChannelRef[] = [];
+  const pages = new Set<string>();
+  const keep = (id: string, videos: Video[]) => {
+    found.set(id, videos);
+    fresh[id] = newestFirst(videos).slice(0, MOST_REMEMBERED);
+    waiting.delete(id);
+  };
   const soFar = (): FeedResult => ({
     videos: [...found.values()].flat(),
     fresh: { ...fresh },
@@ -146,20 +170,21 @@ export async function loadFeeds(
   await readEach(channels, {
     read,
     onRead: ({ id }, { videos, complete }) => {
-      const all = complete ? videos : withoutRepeats([...videos, ...(remembered[id] ?? [])]);
-      found.set(id, all);
-      fresh[id] = newestFirst(all).slice(0, MOST_REMEMBERED);
-      if (complete) waiting.delete(id);
+      const known = found.get(id) ?? remembered[id] ?? [];
+      keep(id, complete ? videos : withoutRepeats([...known, ...videos]));
       onProgress(soFar());
     },
-    onProblem: (channel, givenUp) => {
-      const known = found.get(channel.id) ?? remembered[channel.id];
-      if (known) found.set(channel.id, known);
-      if (givenUp) {
-        waiting.delete(channel.id);
-        if (!known) failed.push(channel);
-      }
+    onProblem: async (channel, givenUp) => {
+      const { id } = channel;
+      if (!found.has(id) && remembered[id]) found.set(id, remembered[id]);
+      if (givenUp && waiting.delete(id) && !found.has(id)) failed.push(channel);
       onProgress(soFar());
+      if (!readPage || pages.has(id) || pages.size === MOST_PAGES || givenUp) return;
+      pages.add(id);
+      const videos = await readPage(channel).catch(() => null);
+      // The page only says roughly when a video came out, so what is known already wins.
+      if (videos) keep(id, withoutRepeats([...videos, ...(found.get(id) ?? [])]));
+      if (videos) onProgress(soFar());
     },
     signal,
     pause,

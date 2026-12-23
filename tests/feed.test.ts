@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { createFeedReader, latestShorts, latestVideos, loadFeeds, parseFeed } from "../src/feed";
+import { createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds, parseFeed } from "../src/feed";
 
 const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
   <entry>
@@ -65,8 +65,10 @@ describe("a group's latest videos", () => {
   const pages: Record<string, string> = {
     "channel_id=UCa": feed(entry("a-new", "2026-12-22T10:00:00+00:00"), entry("a-old", "2026-12-01T10:00:00+00:00")),
     "channel_id=UCb": feed(entry("b-short", "2026-12-21T10:00:00+00:00", "shorts"), entry("b-mid", "2026-12-10T10:00:00+00:00")),
+    "playlist_id=UULFb": feed(entry("b-mid", "2026-12-10T10:00:00+00:00")),
   };
   const read = createFeedReader(async (list) => pages[list] ?? null);
+  const pause = async () => {};
 
   const nothing = { videos: [], complete: true };
 
@@ -89,7 +91,7 @@ describe("a group's latest videos", () => {
 
   test("still show when one channel fails, and name that channel", async () => {
     const gone = { id: "UCgone", name: "Gone" };
-    const { videos, failed } = await loadFeeds([a, gone, b], read);
+    const { videos, failed } = await loadFeeds([a, gone, b], read, { pause });
     expect(videos).toHaveLength(4);
     expect(failed).toEqual([gone]);
   });
@@ -97,11 +99,12 @@ describe("a group's latest videos", () => {
   test("arrive channel by channel, counting the channels still to come", async () => {
     const steps: [number, number][] = [];
     await loadFeeds([a, { id: "UCgone", name: "Gone" }, b], read, {
+      pause,
       onProgress: ({ videos, waiting }) => steps.push([videos.length, waiting]),
     });
-    expect(steps.map(([, waiting]) => waiting)).toEqual([2, 1, 0]);
+    expect([...new Set(steps.map(([, waiting]) => waiting))]).toEqual([2, 1, 0]);
     expect(steps[0]![0]).toBeLessThan(4);
-    expect(steps[2]![0]).toBe(4);
+    expect(steps.at(-1)![0]).toBe(4);
   });
 
   test("stop being asked for once the list is left", async () => {
@@ -177,16 +180,40 @@ describe("when YouTube's feeds keep failing", () => {
       if (list.startsWith("playlist_id")) throw new Error("503");
       return short;
     });
-    const { videos, failed } = await loadFeeds([a], read, { remembered: { UCa: old }, pause });
-    expect(videos.map((v) => v.id)).toEqual(["s1", "old"]);
+    const steps: number[] = [];
+    const { videos, failed } = await loadFeeds([a], read, {
+      remembered: { UCa: old },
+      onProgress: ({ waiting }) => steps.push(waiting),
+      pause,
+    });
+    expect(latestVideos(videos).concat(latestShorts(videos)).map((v) => v.id)).toEqual(["old", "s1"]);
+    expect(steps[0]).toBe(0);
     expect(failed).toEqual([]);
   });
 
-  test("a channel YouTube says has no feed isn't asked for again", async () => {
-    let asked = 0;
-    const { failed } = await loadFeeds([a], createFeedReader(async () => (asked++, null)), { pause });
-    expect(failed).toEqual([a]);
-    expect(asked).toBe(1);
+  test("the channel's page stands in, once, and the feed's exact dates win when it answers", async () => {
+    const onPage = (id: string, published: number) => ({ ...old[0]!, id, published });
+    let pages = 0;
+    const readPage = async () => (pages++, [onPage("v1", 5), onPage("v0", 4)]);
+    const steps: [string[], number][] = [];
+    const { videos, failed } = await loadFeeds([a], failing(3), {
+      readPage,
+      onProgress: (soFar) => steps.push([soFar.videos.map((v) => v.id), soFar.waiting]),
+      pause,
+    });
+    expect(steps[1]).toEqual([["v1", "v0"], 0]);
+    expect(pages).toBe(1);
+    expect(videos.map((v) => v.published)).toEqual([Date.parse("2026-12-20T10:00:00Z")]);
+    expect(failed).toEqual([]);
+    const without = await loadFeeds([a], failing(Infinity), { readPage, remembered: { UCa: [onPage("v0", 9)] }, pause });
+    expect(without.videos.map((v) => [v.id, v.published])).toEqual([["v1", 5], ["v0", 9]]);
+    expect(without.failed).toEqual([]);
+    expect(Object.keys(without.fresh)).toEqual(["UCa"]);
+  });
+
+  test("a page without videos doesn't count as an answer", async () => {
+    const readPage = createPageReader(async () => []);
+    expect((await loadFeeds([a], failing(Infinity), { readPage, pause })).failed).toEqual([a]);
   });
 
   test("nothing more is asked once the list is left", async () => {

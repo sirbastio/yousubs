@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionsFromPage } from "../src/youtube-data";
+import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionsFromPage, uploadsFromPage } from "../src/youtube-data";
 
 const id = "UCBJycsmduvYEL83R_U4JriQ";
 const picture = { thumbnails: [{ url: "https://yt3.ggpht.com/small" }, { url: "https://yt3.ggpht.com/large" }] };
@@ -147,4 +147,47 @@ test("the sidebar's subscriptions exclude YouTube's own topic channels", () => {
     ],
   };
   expect(sidebarSubscriptions(guide)).toEqual([id, other]);
+});
+
+describe("a channel's uploads on its Videos page", () => {
+  const now = Date.parse("2026-12-23T12:00:00Z");
+  const DAY = 24 * 60 * 60_000;
+  const card = (contentId: string, ...facts: (string | undefined)[]) => ({
+    lockupViewModel: {
+      contentId,
+      contentType: "LOCKUP_CONTENT_TYPE_VIDEO",
+      metadata: {
+        lockupMetadataViewModel: {
+          title: { content: `Video ${contentId}` },
+          metadata: {
+            contentMetadataViewModel: { metadataRows: [{ metadataParts: facts.map((accessibilityLabel) => ({ accessibilityLabel })) }] },
+          },
+        },
+      },
+    },
+  });
+  const uploads = (...cards: unknown[]) => uploadsFromPage({ contents: cards }, { id, name: "Marques Brownlee" }, now);
+
+  test("have a title, views and roughly when they came out", () => {
+    expect(uploads(card("v1", undefined, "5.6 million views", "4 days ago"))).toEqual([
+      {
+        id: "v1",
+        title: "Video v1",
+        published: now - 4 * DAY,
+        views: 5_600_000,
+        isShort: false,
+        channel: { id, name: "Marques Brownlee" },
+      },
+    ]);
+    const facts = [["373 views", "47 minutes ago"], ["16,764 views", "Streamed 1 month ago"], ["No views", "1 second ago"]];
+    expect(uploads(...facts.map((each, i) => card(`${i}`, ...each))).map(({ views, published }) => [views, now - published])).toEqual([
+      [373, 47 * 60_000],
+      [16_764, 30 * DAY],
+      [0, 1000],
+    ]);
+  });
+
+  test("leave out videos that aren't out yet, and pages in another language", () => {
+    expect(uploads(card("v1", "3 waiting", "Scheduled for 1/2/27"), card("v2", "5,6 Millionen Aufrufe", "vor 4 Tagen"))).toEqual([]);
+  });
 });

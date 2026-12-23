@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { type FeedResult, type Video, createFeedReader, latestShorts, latestVideos, loadFeeds } from "../feed";
+import { type FeedResult, type Video, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
 import { searchFor } from "../search";
 import { rememberFeeds, rememberedFeeds } from "../state";
+import { pageData } from "../subscriptions";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
+import { uploadsFromPage } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { useColumns } from "./columns";
 import { ViewsIcon } from "./icons";
@@ -25,6 +27,13 @@ async function fetchFeed(list: string): Promise<string | null> {
 }
 
 export const readFeed = createFeedReader(fetchFeed);
+
+// Signed out, YouTube answers in the language asked for, and dates can only be read in one.
+const readPage = createPageReader(async (channel) => {
+  const page = `/channel/${channel.id}/videos`;
+  const response = await fetch(page, { credentials: "omit", headers: { "Accept-Language": "en" } });
+  return response.ok ? uploadsFromPage(pageData(await response.text()), channel, Date.now()) : [];
+});
 
 function MoreWhenNear({ onNear }: { onNear: () => void }) {
   const end = useRef<HTMLDivElement>(null);
@@ -90,7 +99,7 @@ export function Videos({ channels, showShorts, watched, search, onLoaded }: Prop
     };
     const load = async () => {
       const remembered = await rememberedFeeds(channels);
-      const loaded = await loadFeeds(channels, readFeed, { remembered, onProgress: keep, signal: leaving.signal });
+      const loaded = await loadFeeds(channels, readFeed, { readPage, remembered, onProgress: keep, signal: leaving.signal });
       clearInterval(showing);
       if (!leaving.signal.aborted) {
         setResult(loaded);
