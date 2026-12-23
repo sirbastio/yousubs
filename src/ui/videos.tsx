@@ -6,9 +6,9 @@ import { nothingToShow, relativeTime, viewCount } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { ViewsIcon } from "./icons";
 import { Link } from "./link";
+import { NotLoaded, SHOW_EVERY, StillLoading } from "./loading";
 
 const PAGE_SIZE = 60;
-const SHOW_EVERY = 500;
 const MISSING_PICTURE_WIDTH = 120;
 const LOAD_AHEAD = "1000px";
 
@@ -19,7 +19,7 @@ async function fetchFeed(list: string): Promise<string | null> {
   return response.text();
 }
 
-const readVideos = createFeedReader(fetchFeed);
+export const readVideos = createFeedReader(fetchFeed);
 
 function Thumbnail({ id }: { id: string }) {
   const [large, setLarge] = useState(true);
@@ -123,28 +123,12 @@ export function Videos({ channels, showShorts, watched, search, onLoaded }: Prop
       </p>
     );
   }
-  const loaded = channels.length - result.waiting;
   const finished = result.waiting === 0;
   return (
     <>
-      {!finished && (
-        <p
-          class="still-loading quiet"
-          role="progressbar"
-          aria-label="Loading videos"
-          aria-valuenow={loaded}
-          aria-valuemax={channels.length}
-        >
-          Loaded {loaded} of {channels.length} channels…
-        </p>
-      )}
+      {!finished && <StillLoading loaded={channels.length - result.waiting} total={channels.length} />}
       {finished && result.failed.length > 0 && (
-        <p class="notice" role="status">
-          Couldn't load videos from {result.failed.map((channel) => channel.name).join(", ")}.
-          <button type="button" class="text-button strong" onClick={() => setAttempt(attempt + 1)}>
-            Try again
-          </button>
-        </p>
+        <NotLoaded channels={result.failed} onRetry={() => setAttempt(attempt + 1)} />
       )}
       {videos.length === 0 && result.failed.length < channels.length && (
         <p class="empty" role="status">

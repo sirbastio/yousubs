@@ -11,9 +11,10 @@ interface Props {
   channels: Channel[];
   view: string;
   search: string;
+  notes?: Record<string, string>;
 }
 
-export function Channels({ channels, view, search }: Props) {
+export function Channels({ channels, view, search, notes = {} }: Props) {
   const { account, avatars } = useYouSubs();
   const [chosen, setChosen] = useState<string[]>([]);
   const list = useRef<HTMLUListElement>(null);
@@ -56,7 +57,10 @@ export function Channels({ channels, view, search }: Props) {
           )}
           <Link to={{ kind: "channel", id: channel.id }} class="channel-link">
             <ChannelAvatar channel={channel} />
-            <span>{channel.name}</span>
+            <span>
+              {channel.name}
+              {notes[channel.id] && <small class="quiet">{notes[channel.id]}</small>}
+            </span>
           </Link>
           <AddToGroupButton
             look="small"

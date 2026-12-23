@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { type Latest, withSeen } from "./latest";
 import { type Library, emptyLibrary } from "./library";
+import type { LastUpload } from "./quiet";
 import { createStore } from "./store";
 import { type Watched, neverRead } from "./watched";
 import type { PageChannel } from "./youtube-data";
@@ -8,6 +9,7 @@ import type { PageChannel } from "./youtube-data";
 interface State {
   library: Library;
   avatars: Record<string, string>;
+  lastUploads: Record<string, LastUpload>;
   message: string | null;
   account: string | null;
   refreshes: Record<string, Refresh>;
@@ -25,6 +27,7 @@ export interface Refresh {
 }
 
 const AVATARS_KEY = "avatars";
+const LAST_UPLOADS_KEY = "lastUploads";
 const REFRESHES_KEY = "refreshes";
 const LATEST_KEY = "latest";
 const GROUPS_OPEN_KEY = "groupsOpen";
@@ -39,6 +42,7 @@ const store = createStore({
 let state: State = {
   library: emptyLibrary,
   avatars: {},
+  lastUploads: {},
   message: null,
   account: null,
   refreshes: {},
@@ -80,6 +84,7 @@ async function loadLocal<T>(key: string): Promise<Record<string, T>> {
 }
 
 const loadAvatars = () => loadLocal<string>(AVATARS_KEY);
+const loadLastUploads = () => loadLocal<LastUpload>(LAST_UPLOADS_KEY);
 export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
 export const loadLatest = () => loadLocal<Latest>(LATEST_KEY);
 export const loadWatched = () => loadLocal<Watched>(WATCHED_KEY);
@@ -130,6 +135,7 @@ export async function start(): Promise<void> {
   const refreshLocal = async () =>
     setState({
       avatars: await loadAvatars(),
+      lastUploads: await loadLastUploads(),
       refreshes: await loadRefreshes(),
       latest: await loadLatest(),
       groupsOpen: await loadGroupsOpen(),
@@ -152,6 +158,7 @@ export async function saveLibrary(change: (library: Library) => Library): Promis
     return { problem: (error as Error).message };
   }
   if (Object.keys(state.avatars).some((id) => !isShown(id))) await changeAvatars({});
+  if (Object.keys(state.lastUploads).some((id) => !isShown(id))) await rememberLastUploads({});
   return { problem: null };
 }
 
@@ -173,6 +180,14 @@ export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
   const found = channels.filter(({ id, avatar }) => avatar && isShown(id) && state.avatars[id] !== avatar);
   if (found.length > 0) await changeAvatars(Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])));
 }
+
+export const rememberLastUploads = (found: Record<string, LastUpload>): Promise<void> =>
+  navigator.locks.request("yousubs-last-uploads", async () => {
+    const all = Object.entries({ ...(await loadLastUploads()), ...found });
+    const lastUploads = Object.fromEntries(all.filter(([id]) => isShown(id)));
+    setState({ lastUploads });
+    await chrome.storage.local.set({ [LAST_UPLOADS_KEY]: lastUploads });
+  });
 
 export const currentLibrary = (): Library => state.library;
 export const newGroupId = (): string => crypto.randomUUID().slice(0, 8);

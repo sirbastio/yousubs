@@ -5,10 +5,11 @@ import { markSeen, setHideWatched, useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { GroupMenu } from "./group-menu";
 import { Popover } from "./popover";
+import { Quiet } from "./quiet";
 import { SearchBox } from "./search-box";
 import { Videos } from "./videos";
 
-type Tab = "videos" | "channels";
+type Tab = "videos" | "channels" | "quiet";
 
 function Switch({ text, on, onChange }: { text: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -67,8 +68,15 @@ export function GroupView({ view }: { view: string }) {
           <div class="chips" role="tablist" aria-label={`${name} contents`}>
             {tabButton("videos", "Videos")}
             {tabButton("channels", "Channels")}
+            {tabButton("quiet", "Quiet")}
           </div>
-          {channels.length > 0 && <SearchBox label={`Search ${tab}`} search={search} onSearch={setSearch} />}
+          {channels.length > 0 && (
+            <SearchBox
+              label={tab === "videos" ? "Search videos" : "Search channels"}
+              search={search}
+              onSearch={setSearch}
+            />
+          )}
           {tab === "videos" && (
             <div class="switches push-right">
               {account && (
@@ -79,7 +87,7 @@ export function GroupView({ view }: { view: string }) {
           )}
         </div>
         <div role="tabpanel">
-          {tab === "videos" ? (
+          {tab === "videos" && (
             <Videos
               channels={channels}
               showShorts={showShorts}
@@ -87,9 +95,9 @@ export function GroupView({ view }: { view: string }) {
               search={search}
               onLoaded={(videos) => void markSeen(view, videos)}
             />
-          ) : (
-            <Channels channels={channels} view={view} search={search} />
           )}
+          {tab === "channels" && <Channels channels={channels} view={view} search={search} />}
+          {tab === "quiet" && <Quiet channels={channels} view={view} search={search} />}
         </div>
       </div>
     </section>
