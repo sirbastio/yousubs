@@ -10,12 +10,13 @@ import {
 } from "../library";
 import { changeLibrary, currentLibrary, rememberAvatars } from "../state";
 import { type SubscriptionList, type SubscriptionPage, readSubscriptions } from "../subscription-list";
-import { openDestination } from "./link";
+import { openDestination, takeImportChoice } from "./link";
 
 const LOOK_EVERY = 500;
-const nothingYet: SubscriptionPage = { signedIn: true, channels: [], more: true, sidebar: [] };
+const nothingYet: SubscriptionPage = { signedIn: true, rows: 0, channels: [], more: true, sidebar: [] };
 
 type Step =
+  | { kind: "ready" }
   | { kind: "reading"; count: number }
   | { kind: "stopped"; reason: string }
   | { kind: "done"; found: number; added: number; complete: boolean; gone: Channel[] };
@@ -85,22 +86,40 @@ function Unsubscribed({ gone, onDone }: { gone: Channel[]; onDone: () => void })
 
 export function ImportDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState<Step>({ kind: "reading", count: 0 });
+  const [step, setStep] = useState<Step>({ kind: "ready" });
   const openUngrouped = () => openDestination({ kind: "group", view: UNGROUPED });
+
+  const begin = () => {
+    setStep({ kind: "reading", count: 0 });
+    void runImport((count) => setStep({ kind: "reading", count })).then(setStep);
+  };
 
   useEffect(() => {
     dialog.current!.showModal();
-    void runImport((count) => setStep({ kind: "reading", count })).then(setStep);
+    if (takeImportChoice()) begin();
   }, []);
 
   return (
     <dialog ref={dialog} aria-labelledby="import-title" onCancel={(event) => event.preventDefault()}>
       <h2 id="import-title">Import subscriptions</h2>
+      {step.kind === "ready" && (
+        <>
+          <p>Add the channels you subscribe to on YouTube to Ungrouped?</p>
+          <div class="form-actions">
+            <button type="button" class="text-button" onClick={openUngrouped}>
+              Cancel
+            </button>
+            <button type="button" class="text-button strong" onClick={begin}>
+              Import
+            </button>
+          </div>
+        </>
+      )}
       {step.kind === "reading" && <p role="status">Reading your subscriptions… {step.count || ""}</p>}
       {step.kind === "stopped" && <p role="alert">{step.reason}</p>}
       {step.kind === "done" && (
         <p role="status">
-          Found {step.found} subscriptions. {step.added} new in Ungrouped.
+          Found {step.found === 1 ? "1 subscription" : `${step.found} subscriptions`}. {step.added} new in Ungrouped.
         </p>
       )}
       {step.kind === "done" && !step.complete && (
@@ -109,7 +128,7 @@ export function ImportDialog() {
       {step.kind === "done" && step.gone.length > 0 ? (
         <Unsubscribed gone={step.gone} onDone={openUngrouped} />
       ) : (
-        step.kind !== "reading" && (
+        (step.kind === "done" || step.kind === "stopped") && (
           <div class="form-actions">
             <button type="button" class="text-button strong" onClick={openUngrouped}>
               Open Ungrouped

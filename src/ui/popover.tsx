@@ -25,6 +25,10 @@ export function Popover({ label, class: className, button, children }: Props) {
   };
 
   useEffect(() => {
+    anchor.current!.popoverTargetElement = panel.current;
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     place();
     const resized = new ResizeObserver(place);
@@ -46,7 +50,6 @@ export function Popover({ label, class: className, button, children }: Props) {
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => panel.current!.togglePopover({ source: anchor.current! })}
       >
         {button}
       </button>

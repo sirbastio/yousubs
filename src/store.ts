@@ -10,8 +10,7 @@ export interface Store {
   update(change: (library: Library) => Library): Promise<Library>;
 }
 
-type Exclusive = <T>(task: () => Promise<T>) => Promise<T>;
-
+const LOCK = "yousubs-library";
 const GROUPS_KEY = "groups";
 const BUCKET_COUNT = 64;
 const bucketKeys = Array.from({ length: BUCKET_COUNT }, (_, index) => `c${index}`);
@@ -59,7 +58,7 @@ function explain(error: unknown): Error {
     return new Error("Too many changes at once. Wait a minute, then try again.", { cause: error });
   }
   if (/quota/i.test(message)) {
-    return new Error("YouSubs storage is full, so that change wasn't saved. Remove some channels first.", {
+    return new Error("YouSubs storage is full, so that change wasn't saved. Delete some groups or remove some channels first.", {
       cause: error,
     });
   }
@@ -69,21 +68,12 @@ function explain(error: unknown): Error {
   return new Error("Couldn't save that change. Try again.", { cause: error });
 }
 
-export function oneAtATime(): Exclusive {
-  let last: Promise<unknown> = Promise.resolve();
-  return (task) => {
-    const run = last.then(task, task);
-    last = run.catch(() => undefined);
-    return run;
-  };
-}
-
-export function createStore(area: SyncArea, exclusive: Exclusive = oneAtATime()): Store {
+export function createStore(area: SyncArea): Store {
   const load = async () => decode(await area.get());
   return {
     load,
     update: (change) =>
-      exclusive(async () => {
+      navigator.locks.request(LOCK, async () => {
         try {
           const saved = await area.get();
           const next = change(decode(saved));
