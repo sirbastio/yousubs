@@ -36,6 +36,12 @@ describe("which groups have new videos", () => {
     expect(lit(withList(first, groups, [video("new", "stranger"), ...older], 2))).toEqual([]);
   });
 
+  test("a seen video that stays on top doesn't hide a newer one below it", () => {
+    const pinned = withSeen(withList(undefined, groups, [video("live"), ...older], 1), "g1", []);
+    expect(lit(pinned)).toEqual([]);
+    expect(lit(withList(pinned, groups, [video("live"), video("new"), ...older], 2))).toEqual(["g1"]);
+  });
+
   test("a deleted video doesn't make older ones new", () => {
     expect(lit(withList(first, groups, older.slice(3), 2))).toEqual([]);
   });

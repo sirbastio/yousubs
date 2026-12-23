@@ -93,10 +93,14 @@ export function subscriptionsFromPage(data: unknown): { rows: number; more: bool
   };
 }
 
-const lockups = (value: unknown): unknown[] =>
-  typeof value === "object" && value !== null
-    ? Object.entries(value).flatMap(([key, inner]) => (key === "lockupViewModel" ? [inner] : lockups(inner)))
-    : [];
+// Shelves such as Most relevant sit above the newest-first list and repeat some of its videos.
+function lockups(value: unknown): unknown[] {
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([key, inner]) => {
+    if (key === "richShelfRenderer") return [];
+    return key === "lockupViewModel" ? [inner] : lockups(inner);
+  });
+}
 
 const videoCards = (data: unknown): unknown[] =>
   lockups(data).filter((lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO");

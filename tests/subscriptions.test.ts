@@ -83,6 +83,13 @@ describe("reading the latest videos", () => {
     });
   });
 
+  test("leaves out the Most relevant shelf above the list", () => {
+    const contents = [lockup("old", byAvatar(2)), lockup("a", byAvatar(1))];
+    const shelf = { richSectionRenderer: { content: { richShelfRenderer: { contents } } } };
+    const items = [shelf, lockup("new", byAvatar(1)), lockup("a", byAvatar(1))];
+    expect(readLatestVideos(page(items))?.videos.map((video) => video.id)).toEqual(["new", "a"]);
+  });
+
   test("a page without videos or the account can't be read", () => {
     expect(readLatestVideos(page([]))).toBeNull();
     expect(readLatestVideos("<html>We're sorry</html>")).toBeNull();

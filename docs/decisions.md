@@ -28,7 +28,7 @@ The whole row is the handle, so there is no extra icon. A drag is saved once, wh
 
 One read of YouTube's Subscriptions page lists the latest videos from every subscription, so YouSubs doesn't have to ask each channel. It reads the page at most every ten minutes, only when signed in and only if there is a group. After a failed read it waits an hour and says nothing.
 
-The page gives dates as translated text, so YouSubs goes by order instead. Opening a group saves the IDs of the newest videos, and anything listed above them later is new. Several IDs are kept in case one of those videos is deleted. A new group starts with nothing new.
+The page gives dates as translated text, so YouSubs goes by order instead. Opening a group saves the IDs of the newest videos, and anything listed above them later is new. Several IDs are kept in case one of those videos is deleted, or stays on top because it is live. The Most relevant shelf above the list is skipped, because it isn't in order. A new group starts with nothing new.
 
 The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they never light the dot.
 

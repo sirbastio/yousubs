@@ -40,7 +40,9 @@ export function withSeen(latest: Latest, groupId: string, shown: { id: string }[
 export function hasNewVideos(latest: Latest | undefined, library: Library, groupId: string): boolean {
   const seen = latest?.seen[groupId];
   if (!seen) return false;
-  const lastSeen = latest.videos.findIndex(({ id }) => seen.includes(id));
-  const since = lastSeen === -1 ? latest.videos : latest.videos.slice(0, lastSeen);
-  return since.some(({ channel }) => library.channels[channel]?.groupIds.includes(groupId));
+  const isSeen = (video: ListedVideo | undefined) => !video || seen.includes(video.id);
+  // A live or upcoming video can stay on top of newer ones, so one seen video alone doesn't end the new ones.
+  const seenFrom = latest.videos.findIndex((video, at) => isSeen(video) && isSeen(latest.videos[at + 1]));
+  const since = seenFrom === -1 ? latest.videos : latest.videos.slice(0, seenFrom);
+  return since.some((video) => !isSeen(video) && library.channels[video.channel]?.groupIds.includes(groupId));
 }
