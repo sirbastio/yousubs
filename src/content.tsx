@@ -3,7 +3,7 @@ import { viewAt } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
 import { refreshOnOpening, refreshOnSubscribing, refreshWhileBrowsing } from "./refresh";
-import { currentLibrary, onChange, start } from "./state";
+import { currentLibrary, markSeen, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
 import { Message } from "./ui/message";
@@ -85,6 +85,7 @@ function refresh(): void {
   placeView(openView);
   askYouTube("selectSubscriptions", openView === null);
   overlay.show(<Message />);
+  if (openView) void markSeen(openView);
 }
 
 let waiting = 0;
@@ -105,6 +106,7 @@ async function run(): Promise<void> {
     void refreshWhileBrowsing();
   });
   window.addEventListener("popstate", refreshSoon);
+  document.addEventListener("visibilitychange", refreshSoon);
   refresh();
   refreshOnSubscribing();
   refreshOnOpening();

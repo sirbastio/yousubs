@@ -112,6 +112,24 @@ async function feedOf({ id }) {
   return [...new Map(lists.flat().map((video) => [video.id, video])).values()];
 }
 
+function pageHolding(data, account) {
+  const config = JSON.stringify({ DATASYNC_ID: account });
+  const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${JSON.stringify(data)};</script>`;
+  return { contentType: "text/html", body };
+}
+
+async function pretendLatestVideos(page, videos, account = FIRST_ACCOUNT) {
+  const contents = videos.map(([contentId, { id }]) => {
+    const commandContext = { onTap: { innertubeCommand: { browseEndpoint: { browseId: id } } } };
+    const image = { decoratedAvatarViewModel: { rendererContext: { commandContext } } };
+    const metadata = { lockupMetadataViewModel: { image } };
+    return { lockupViewModel: { contentId, contentType: "LOCKUP_CONTENT_TYPE_VIDEO", metadata } };
+  });
+  await page.route("**/feed/subscriptions", (route) =>
+    route.request().resourceType() === "fetch" ? route.fulfill(pageHolding({ contents }, account)) : route.continue(),
+  );
+}
+
 async function pretendSubscribedTo(page, channels, account = FIRST_ACCOUNT) {
   await page.route("**/feed/channels", (route) => {
     if (route.request().resourceType() !== "fetch") return route.continue();
@@ -119,10 +137,7 @@ async function pretendSubscribedTo(page, channels, account = FIRST_ACCOUNT) {
     const shelf = { shelfRenderer: { content: { expandedShelfContentsRenderer: { items } } } };
     const contents = [{ itemSectionRenderer: { contents: [shelf] } }];
     const tabs = [{ tabRenderer: { content: { sectionListRenderer: { contents } } } }];
-    const data = JSON.stringify({ contents: { twoColumnBrowseResultsRenderer: { tabs } } });
-    const config = JSON.stringify({ DATASYNC_ID: account });
-    const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${data};</script>`;
-    return route.fulfill({ contentType: "text/html", body });
+    return route.fulfill(pageHolding({ contents: { twoColumnBrowseResultsRenderer: { tabs } } }, account));
   });
   await page.evaluate((account) => {
     window.ytcfg.set("LOGGED_IN", true);
@@ -297,6 +312,38 @@ const scenarios = {
     await on.view.getByRole("button", { name: "Unsubscribe", exact: true }).click();
     await on.view.getByText("1 channel", { exact: true }).waitFor();
     assert.deepEqual(await on.names("channels"), [MKBHD.name]);
+  },
+
+  async "a dot marks the group with new videos until it is opened"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, FIRST, "g2"]], [["g1", "Tech"], ["g2", "Science"]]));
+    await on.sidebar.locator("a", { hasText: "Science" }).waitFor();
+    await pretendSubscribedTo(page, [MKBHD, VERITASIUM]);
+    const earlier = [["earlier-1", MKBHD], ["earlier-2", VERITASIUM]];
+    const readAgain = async (videos) => {
+      await pretendLatestVideos(page, videos);
+      await run(`chrome.storage.local.get("latest").then(({ latest = {} }) => {
+        for (const account of Object.values(latest)) account.read = 0;
+        return chrome.storage.local.set({ latest });
+      })`);
+      const read = page.waitForResponse((response) => response.url().endsWith("/feed/subscriptions"));
+      await subscribeOnYouTube(page);
+      await read;
+      await page.waitForTimeout(500);
+    };
+    const dots = on.sidebar.getByRole("img", { name: "New videos" });
+    await readAgain(earlier);
+    assert.equal(await dots.count(), 0);
+    await readAgain([["new", MKBHD], ...earlier]);
+    await on.sidebar.getByRole("link", { name: "Tech New videos" }).waitFor();
+    assert.equal(await dots.count(), 1);
+    await shot("dot");
+    await on.openGroup("Tech");
+    await dots.waitFor({ state: "detached" });
+    await on.openGroup("Science");
+    await page.waitForTimeout(500);
+    assert.equal(await dots.count(), 0);
   },
 
   async "several ticked channels join a group together, from anywhere in a long list"({ page, on, shot }) {

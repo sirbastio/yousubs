@@ -72,7 +72,13 @@ function VideoCard({ video }: { video: Video }) {
   );
 }
 
-export function Videos({ channels, showShorts }: { channels: Channel[]; showShorts: boolean }) {
+interface VideosProps {
+  channels: Channel[];
+  showShorts: boolean;
+  onLoaded: (videos: Video[]) => void;
+}
+
+export function Videos({ channels, showShorts, onLoaded }: VideosProps) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -88,7 +94,9 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
     };
     void loadFeeds(channels, readVideos, keep, leaving.signal).then((loaded) => {
       clearInterval(showing);
-      if (!leaving.signal.aborted) setResult(loaded);
+      if (leaving.signal.aborted) return;
+      setResult(loaded);
+      onLoaded(latestVideos(loaded.videos, false));
     });
     return () => {
       leaving.abort();

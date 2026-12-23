@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { type Latest, withSeen } from "./latest";
 import { type Library, emptyLibrary } from "./library";
 import { createStore } from "./store";
 import type { PageChannel } from "./youtube-data";
@@ -9,6 +10,7 @@ interface State {
   message: string | null;
   account: string | null;
   refreshes: Record<string, Refresh>;
+  latest: Record<string, Latest>;
   groupsOpen: boolean;
 }
 
@@ -22,6 +24,7 @@ export interface Refresh {
 
 const AVATARS_KEY = "avatars";
 const REFRESHES_KEY = "refreshes";
+const LATEST_KEY = "latest";
 const GROUPS_OPEN_KEY = "groupsOpen";
 const MESSAGE_TIME = 8000;
 
@@ -36,6 +39,7 @@ let state: State = {
   message: null,
   account: null,
   refreshes: {},
+  latest: {},
   groupsOpen: true,
 };
 const listeners = new Set<() => void>();
@@ -73,6 +77,7 @@ async function loadLocal<T>(key: string): Promise<Record<string, T>> {
 
 const loadAvatars = () => loadLocal<string>(AVATARS_KEY);
 export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
+export const loadLatest = () => loadLocal<Latest>(LATEST_KEY);
 
 async function loadGroupsOpen(): Promise<boolean> {
   return (await chrome.storage.local.get(GROUPS_OPEN_KEY))[GROUPS_OPEN_KEY] !== false;
@@ -89,10 +94,31 @@ export async function saveRefresh(account: string, refresh: Refresh): Promise<vo
   setState({ refreshes });
 }
 
+export const changeLatest = (account: string, change: (before: Latest | undefined) => Latest): Promise<void> =>
+  navigator.locks.request("yousubs-latest", async () => {
+    const saved = await loadLatest();
+    const latest = { ...saved, [account]: change(saved[account]) };
+    await chrome.storage.local.set({ [LATEST_KEY]: latest });
+    setState({ latest });
+  });
+
+export async function markSeen(groupId: string, shown: { id: string }[] = []): Promise<void> {
+  const { account, library, latest } = state;
+  const known = account && latest[account];
+  if (!known || document.visibilityState !== "visible" || !library.groups.some(({ id }) => id === groupId)) return;
+  if (withSeen(known, groupId, shown) === known) return;
+  await changeLatest(account, (before) => withSeen(before ?? known, groupId, shown)).catch(() => {});
+}
+
 export async function start(): Promise<void> {
   const refresh = async () => setState({ library: await store.load() });
   const refreshLocal = async () =>
-    setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes(), groupsOpen: await loadGroupsOpen() });
+    setState({
+      avatars: await loadAvatars(),
+      refreshes: await loadRefreshes(),
+      latest: await loadLatest(),
+      groupsOpen: await loadGroupsOpen(),
+    });
   chrome.storage.onChanged.addListener(async (_changes, area) => {
     if (area === "sync") await refresh();
     if (area === "local") await refreshLocal();

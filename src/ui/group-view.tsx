@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { UNGROUPED, channelsIn } from "../library";
-import { useYouSubs } from "../state";
+import { markSeen, useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { GroupMenu } from "./group-menu";
 import { Popover } from "./popover";
@@ -65,7 +65,7 @@ export function GroupView({ view }: { view: string }) {
         </div>
         <div role="tabpanel">
           {tab === "videos" ? (
-            <Videos channels={channels} showShorts={showShorts} />
+            <Videos channels={channels} showShorts={showShorts} onLoaded={(videos) => void markSeen(view, videos)} />
           ) : (
             <Channels channels={channels} view={view} />
           )}

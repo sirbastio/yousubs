@@ -60,6 +60,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .side-link[aria-current="page"] { background: var(--yousubs-chip); font-weight: 500; }
 .side-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-count { margin-left: -16px; color: var(--yousubs-quiet); font-size: 12px; }
+.side-new { width: 4px; height: 4px; margin-right: 6px; border-radius: 50%; background: var(--yousubs-accent); }
 .side-header { padding-right: 8px; }
 .side-header svg:last-child { rotate: 180deg; transition: rotate 0.2s; }
 .side-header[aria-expanded="true"] svg:last-child { rotate: none; }
