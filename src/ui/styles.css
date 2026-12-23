@@ -98,7 +98,8 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .search button { position: absolute; top: 2px; right: 3px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
 .search button:hover { background: var(--yousubs-chip); }
 .search button svg { width: 18px; height: 18px; }
-.switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.switches { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 24px; }
+.switch { display: flex; align-items: center; gap: 12px; white-space: nowrap; cursor: pointer; }
 .switch input { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--yousubs-switch); cursor: pointer; }
 .switch input::before { content: ""; display: block; width: 16px; height: 16px; margin: 2px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
 .switch input:checked { background: var(--yousubs-accent); }

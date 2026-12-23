@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type FeedResult, type Video, createFeedReader, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
 import { searchFor } from "../search";
-import { relativeTime, viewCount } from "../wording";
+import { nothingToShow, relativeTime, viewCount } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { ViewsIcon } from "./icons";
 import { Link } from "./link";
@@ -73,20 +73,15 @@ function VideoCard({ video }: { video: Video }) {
   );
 }
 
-function emptyMessage(anyVideos: boolean, onlyShorts: boolean, search: string): string {
-  if (!anyVideos) return "No videos yet.";
-  if (!onlyShorts) return `No videos match “${search}”.`;
-  return `Only Shorts ${search ? `match “${search}”` : "lately"}. Turn on Show Shorts to see them.`;
-}
-
 interface Props {
   channels: Channel[];
   showShorts: boolean;
+  watched: Set<string>;
   search: string;
   onLoaded: (videos: Video[]) => void;
 }
 
-export function Videos({ channels, showShorts, search, onLoaded }: Props) {
+export function Videos({ channels, showShorts, watched, search, onLoaded }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [paging, setPaging] = useState({ search, shown: PAGE_SIZE });
@@ -119,7 +114,8 @@ export function Videos({ channels, showShorts, search, onLoaded }: Props) {
   }, [result, search]);
 
   if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
-  const videos = latestVideos(found, showShorts);
+  const unwatched = found.filter((video) => !watched.has(video.id));
+  const videos = latestVideos(unwatched, showShorts);
   if (!result || (result.waiting > 0 && videos.length === 0)) {
     return (
       <p class="empty" role="status">
@@ -152,7 +148,7 @@ export function Videos({ channels, showShorts, search, onLoaded }: Props) {
       )}
       {videos.length === 0 && result.failed.length < channels.length && (
         <p class="empty" role="status">
-          {emptyMessage(result.videos.length > 0, found.length > 0, search.trim())}
+          {nothingToShow(found, unwatched, search.trim())}
         </p>
       )}
       <ul class="videos">

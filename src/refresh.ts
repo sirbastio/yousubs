@@ -83,13 +83,21 @@ const quietly = (work: Promise<void>): Promise<void> => work.catch(() => {});
 
 export const refreshWhileBrowsing = (): Promise<void> => quietly(refresh(WHILE_BROWSING));
 
-export function refreshOnOpening(): void {
+export function onOpening(run: () => void): () => void {
   const opened = () => {
-    if (document.visibilityState === "visible") void quietly(refresh(WHEN_OPENING));
+    if (document.visibilityState === "visible") run();
   };
   document.addEventListener("visibilitychange", opened);
   window.addEventListener("focus", opened);
   opened();
+  return () => {
+    document.removeEventListener("visibilitychange", opened);
+    window.removeEventListener("focus", opened);
+  };
+}
+
+export function refreshOnOpening(): void {
+  onOpening(() => void quietly(refresh(WHEN_OPENING)));
 }
 
 export function refreshOnSubscribing(): void {

@@ -98,10 +98,12 @@ const lockups = (value: unknown): unknown[] =>
     ? Object.entries(value).flatMap(([key, inner]) => (key === "lockupViewModel" ? [inner] : lockups(inner)))
     : [];
 
+const videoCards = (data: unknown): unknown[] =>
+  lockups(data).filter((lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO");
+
 export function videosFromPage(data: unknown): ListedVideo[] {
   const link = ["innertubeCommand", "browseEndpoint", "browseId"];
-  return lockups(data)
-    .filter((lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO")
+  return videoCards(data)
     .map((lockup) => {
       const about = at(lockup, "metadata", "lockupMetadataViewModel");
       const avatar = at(about, "image", "decoratedAvatarViewModel", "rendererContext", "commandContext", "onTap");
@@ -114,6 +116,21 @@ export function videosFromPage(data: unknown): ListedVideo[] {
         typeof video.id === "string" && typeof video.channel === "string" && CHANNEL_ID.test(video.channel),
     );
 }
+
+const WATCHED_FROM = 90;
+
+function percentWatched(card: unknown): number {
+  const bar = list(at(card, "contentImage", "thumbnailViewModel", "overlays"))
+    .map((overlay) => at(overlay, "thumbnailBottomOverlayViewModel", "progressBar"))
+    .find((found) => found !== undefined);
+  return Number(at(bar, "thumbnailOverlayProgressBarViewModel", "startPercent") ?? 0);
+}
+
+export const watchedFromPage = (data: unknown): string[] =>
+  videoCards(data)
+    .filter((card) => percentWatched(card) >= WATCHED_FROM)
+    .map((card) => at(card, "contentId"))
+    .filter((id): id is string => typeof id === "string" && id !== "");
 
 const linkedPage = (entry: unknown): unknown =>
   at(entry, "guideEntryRenderer", "navigationEndpoint", "browseEndpoint", "browseId");

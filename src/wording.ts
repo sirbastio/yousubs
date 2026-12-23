@@ -1,3 +1,5 @@
+import type { Video } from "./feed";
+
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -16,6 +18,15 @@ export function relativeTime(published: number, now: number): string {
   const age = now - published;
   const unit = units.find(([, length]) => age >= length);
   return unit ? `${Math.floor(age / unit[1])}${unit[0]} ago` : "just now";
+}
+
+export function nothingToShow(videos: Video[], unwatched: Video[], search = ""): string {
+  if (videos.length === 0) return search ? `No videos match “${search}”.` : "No videos yet.";
+  const everything = `You've watched everything${search ? ` that matches “${search}”` : ""}`;
+  if (unwatched.length === 0) return search ? `${everything}.` : `${everything} here.`;
+  return videos.every((video) => video.isShort)
+    ? `Only Shorts ${search ? `match “${search}”` : "lately"}. Turn on Show Shorts to see them.`
+    : `${everything} but the Shorts. Turn on Show Shorts to see them.`;
 }
 
 export const viewCount = (views: number): string => compact.format(views);

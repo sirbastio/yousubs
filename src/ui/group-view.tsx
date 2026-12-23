@@ -1,6 +1,7 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
+import { readHistoryWhileOpen } from "../history";
 import { UNGROUPED, channelsIn } from "../library";
-import { markSeen, useYouSubs } from "../state";
+import { markSeen, setHideWatched, useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { GroupMenu } from "./group-menu";
 import { Popover } from "./popover";
@@ -9,12 +10,26 @@ import { Videos } from "./videos";
 
 type Tab = "videos" | "channels";
 
+function Switch({ text, on, onChange }: { text: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label class="switch">
+      <span>{text}</span>
+      <input type="checkbox" role="switch" checked={on} onChange={(event) => onChange(event.currentTarget.checked)} />
+    </label>
+  );
+}
+
 export function GroupView({ view }: { view: string }) {
-  const { library, account, refreshes } = useYouSubs();
+  const { library, account, refreshes, watched } = useYouSubs();
   const refresh = account ? refreshes[account] : undefined;
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
   const [showShorts, setShowShorts] = useState(false);
   const [search, setSearch] = useState("");
+  const watchedHere = account ? watched[account] : undefined;
+  const hideWatched = watchedHere !== undefined;
+  useEffect(() => {
+    if (account && hideWatched && tab === "videos") return readHistoryWhileOpen(account);
+  }, [account, hideWatched, tab]);
   const group = library.groups.find(({ id }) => id === view);
   const name = view === UNGROUPED ? "Ungrouped" : group?.name;
   if (!name) return <p class="empty">This group doesn't exist any more.</p>;
@@ -55,15 +70,12 @@ export function GroupView({ view }: { view: string }) {
           </div>
           {channels.length > 0 && <SearchBox label={`Search ${tab}`} search={search} onSearch={setSearch} />}
           {tab === "videos" && (
-            <label class="switch push-right">
-              <span>Show Shorts</span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={showShorts}
-                onChange={(event) => setShowShorts(event.currentTarget.checked)}
-              />
-            </label>
+            <div class="switches push-right">
+              {account && (
+                <Switch text="Hide watched" on={hideWatched} onChange={(hide) => void setHideWatched(account, hide)} />
+              )}
+              <Switch text="Show Shorts" on={showShorts} onChange={setShowShorts} />
+            </div>
           )}
         </div>
         <div role="tabpanel">
@@ -71,6 +83,7 @@ export function GroupView({ view }: { view: string }) {
             <Videos
               channels={channels}
               showShorts={showShorts}
+              watched={new Set(watchedHere?.ids)}
               search={search}
               onLoaded={(videos) => void markSeen(view, videos)}
             />
