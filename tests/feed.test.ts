@@ -52,6 +52,13 @@ describe("reading a channel's feed", () => {
   test("something that isn't a feed is an error, not an empty list", () => {
     expect(() => parseFeed("<html><body>Error", a)).toThrow();
   });
+
+  test("a feed that was cut off, or whose videos can't be read, is an error too", () => {
+    const whole = feed(entry("v1", "2026-12-20T10:00:00+00:00"));
+    expect(() => parseFeed(whole.slice(0, whole.indexOf("<entry>")), a)).toThrow();
+    expect(() => parseFeed(feed(entry("v1", "someday"), entry("v2", "")), a)).toThrow();
+    expect(parseFeed(feed(), a)).toEqual([]);
+  });
 });
 
 describe("a group's latest videos", () => {
@@ -130,6 +137,16 @@ describe("asking YouTube again", () => {
     now = 6 * 60_000;
     await read(a);
     expect(asked).toBe(2);
+  });
+
+  test("isn't needed for uploads another tab just read, and skips the second feed when only the latest matter", async () => {
+    const asked: string[] = [];
+    const short = feed(entry("s1", "2026-12-20T10:00:00+00:00", "shorts"));
+    const read = createFeedReader(async (list) => (asked.push(list), list.startsWith("channel_id") ? short : good));
+    expect((await read(a, true)).map((video) => video.id)).toEqual(["s1"]);
+    expect(asked).toEqual(["channel_id=UCa"]);
+    expect((await read(a)).map((video) => video.id)).toEqual(["s1", "v1"]);
+    expect(asked).toEqual(["channel_id=UCa", "playlist_id=UULFa"]);
   });
 
   test("happens at once after a reply that wasn't a feed", async () => {

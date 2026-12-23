@@ -6,7 +6,13 @@ import { AddSelectedButton, AddToGroupButton } from "./group-picker";
 import { Link } from "./link";
 import { UnsubscribeButton } from "./unsubscribe-button";
 
-export function Channels({ channels, view }: { channels: Channel[]; view: string }) {
+interface Props {
+  channels: Channel[];
+  view: string;
+  notes?: Record<string, string>;
+}
+
+export function Channels({ channels, view, notes = {} }: Props) {
   const { account, avatars } = useYouSubs();
   const [chosen, setChosen] = useState<string[]>([]);
   const list = useRef<HTMLUListElement>(null);
@@ -40,7 +46,10 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
           )}
           <Link to={{ kind: "channel", id: channel.id }} class="channel-link">
             <ChannelAvatar channel={channel} />
-            <span>{channel.name}</span>
+            <span>
+              {channel.name}
+              {notes[channel.id] && <small class="quiet">{notes[channel.id]}</small>}
+            </span>
           </Link>
           <AddToGroupButton
             look="small"

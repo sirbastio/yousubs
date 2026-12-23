@@ -122,6 +122,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .channel { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .channel-link { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; font-size: 16px; }
 .channel-link span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-link small { display: block; font-size: 12px; line-height: 18px; }
 
 .gone { max-height: 300px; margin: 8px -16px 0; overflow: auto; }
 

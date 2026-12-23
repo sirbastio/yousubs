@@ -248,6 +248,45 @@ const scenarios = {
     await shot("partial");
   },
 
+  async "quiet channels are listed with their last video, and a failed feed never counts as quiet"({ page, on, shot }) {
+    const asked = [];
+    const answer = (channel, reply) =>
+      page.route(`**/feeds/videos.xml?channel_id=${channel.id}`, (route) => {
+        asked.push(channel.name);
+        return route.fulfill(reply);
+      });
+    const published = new Date(Date.now() - 800 * 24 * 60 * 60_000).toISOString();
+    const entry = `<entry><yt:videoId>old</yt:videoId><title>Old</title><published>${published}</published></entry>`;
+    const names = 'xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"';
+    const old = { contentType: "text/xml", body: `<feed ${names}>${entry}</feed>` };
+    await answer(KURZGESAGT, old);
+    await answer(VERITASIUM, { status: 404 });
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    const three = [MKBHD, VERITASIUM, KURZGESAGT];
+    await run(saved(three.map((channel) => [channel, "", "g1"]), [["g1", "Mixed"]]));
+    await on.openGroup("Mixed");
+    await on.view.getByRole("tab", { name: "Quiet" }).click();
+    await on.view.locator(".channel-link").first().waitFor();
+    await on.view.getByText(`Couldn't load videos from ${VERITASIUM.name}`).waitFor();
+    assert.deepEqual(await on.names("channels"), [`${KURZGESAGT.name}\nLast video 2y ago`]);
+    await shot("one-failed");
+    await answer(VERITASIUM, old);
+    await on.view.getByRole("button", { name: "Try again" }).click();
+    await on.view.locator(".channel-link", { hasText: VERITASIUM.name }).waitFor();
+    assert.equal((await on.names("channels")).length, 2);
+    await page.waitForTimeout(500);
+    const before = asked.length;
+    await page.reload();
+    await on.view.getByRole("tab", { name: "Quiet" }).click();
+    await on.view.locator(".channel-link").nth(1).waitFor();
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    await on.view.getByRole("tab", { name: "Quiet" }).click();
+    assert.equal(await on.view.getByRole("progressbar").count(), 0);
+    await shot("remembered");
+    assert.ok(asked.length - before <= 2, "only the Videos tab should have read the feeds again");
+  },
+
   async "6 a full store says so and keeps the groups"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     await on.addToNewGroup("Tech");

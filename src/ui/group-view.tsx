@@ -4,9 +4,10 @@ import { useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { GroupMenu } from "./group-menu";
 import { Popover } from "./popover";
+import { Quiet } from "./quiet";
 import { Videos } from "./videos";
 
-type Tab = "videos" | "channels";
+type Tab = "videos" | "channels" | "quiet";
 
 export function GroupView({ view }: { view: string }) {
   const { library, account, refreshes } = useYouSubs();
@@ -50,6 +51,7 @@ export function GroupView({ view }: { view: string }) {
           <div class="chips" role="tablist" aria-label={`${name} contents`}>
             {tabButton("videos", "Videos")}
             {tabButton("channels", "Channels")}
+            {tabButton("quiet", "Quiet")}
           </div>
           {tab === "videos" && (
             <label class="switch push-right">
@@ -64,11 +66,9 @@ export function GroupView({ view }: { view: string }) {
           )}
         </div>
         <div role="tabpanel">
-          {tab === "videos" ? (
-            <Videos channels={channels} showShorts={showShorts} />
-          ) : (
-            <Channels channels={channels} view={view} />
-          )}
+          {tab === "videos" && <Videos channels={channels} showShorts={showShorts} />}
+          {tab === "channels" && <Channels channels={channels} view={view} />}
+          {tab === "quiet" && <Quiet channels={channels} view={view} />}
         </div>
       </div>
     </section>
