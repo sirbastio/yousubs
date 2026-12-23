@@ -82,6 +82,9 @@ export function setMembership(library: Library, ref: ChannelRef, groupId: string
   return dropUnused({ ...library, channels: { ...library.channels, [ref.id]: updated } });
 }
 
+export const addToGroup = (library: Library, refs: ChannelRef[], groupId: string): Library =>
+  refs.reduce((changed, ref) => setMembership(changed, ref, groupId, true), library);
+
 export function removeChannels(library: Library, channelIds: string[]): Library {
   const removed = new Set(channelIds);
   const kept = Object.entries(library.channels).filter(([id]) => !removed.has(id));

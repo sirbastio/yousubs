@@ -28,3 +28,4 @@ html[dark] {
 #yousubs-button { display: inline-block; flex: none; margin-left: 8px; }
 #yousubs-view { flex: 1; min-width: 0; }
 html[yousubs-view] ytd-page-manager > :not(#yousubs-view) { display: none !important; }
+html[dark] :is(#yousubs-button, #yousubs-sidebar, #yousubs-view) { color-scheme: dark; }
