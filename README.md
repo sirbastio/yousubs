@@ -1,0 +1,50 @@
+# YouSubs
+
+A Chrome extension that sorts YouTube channels into your own groups and lets you browse them without leaving YouTube.
+
+![A YouSubs group open inside YouTube](docs/store/2-group-videos.png)
+
+- **Add to group** sits next to Subscribe on every channel page, video and Short. On a video by several creators it asks which one. A channel can be in several groups, subscribed or not.
+- **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first, with Shorts behind a switch.
+- **Your subscriptions** appear in Ungrouped by themselves, ready to sort. When you subscribe to a channel on YouTube it follows within seconds. Subscriptions made elsewhere, such as on your phone, are there when you next open YouTube or come back to its tab.
+- **Unsubscribe** from a channel right there in Ungrouped, after a quick check that you meant it.
+- **Unsubscribed on YouTube?** An ungrouped channel goes too. If you'd put it in a group, a small note under Groups asks whether to keep it.
+- **No account, server or API key.** Groups sync through your own Chrome profile. See [PRIVACY.md](PRIVACY.md).
+
+YouSubs is an independent project, not affiliated with or endorsed by YouTube or Google.
+
+## Install from source
+
+You need Node 26 or later and Chrome 120 or later.
+
+1. Run `npm install`, then `npm run build`.
+2. Open `chrome://extensions` and turn on Developer mode.
+3. Choose **Load unpacked** and pick the `dist` folder.
+
+Chrome identifies a copy installed this way by its folder path. Groups only sync to another computer if `dist` is at exactly the same path there.
+
+## Work on it
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Type check, tests and build |
+| `npm run live` | Drives the built extension on live YouTube, signed out. Run `npx playwright-core install chromium` once first |
+| `npm run package` | Makes the zip for the Chrome Web Store in `release` |
+
+`npm run live -- 3 7` runs only the scenarios whose names start with 3 or 7. Screenshots go to the folder it prints, or to `EVIDENCE_DIR`. Set `CHROMIUM_PATH` to use a Chromium you already have.
+
+The code runs in two places. `page.ts` runs inside YouTube's page, where it can read YouTube's own data and move between pages. `content.tsx` runs in the extension's separate world, where it draws the interface and saves groups. They talk through `bridge.ts`.
+
+[Decisions](docs/decisions.md) · [Glossary](docs/glossary.md) · [Store listing](docs/store/listing.md)
+
+## Known limits
+
+- A group shows each channel's 15 or so most recent videos, because that's all YouTube's feeds include.
+- YouTube's subscriptions page may stop at 200 channels. When it lists exactly 200, YouSubs adds them but doesn't look for ones you've unsubscribed from.
+- If you sort YouTube's All subscriptions page A-Z, it only sends 100 channels at first. Choose Most relevant there to bring in the rest.
+- YouTube can change its pages at any time, which may hide the button or sidebar until YouSubs is updated.
+- Uninstalling may delete your groups.
+
+## Licence
+
+[MIT](LICENSE)

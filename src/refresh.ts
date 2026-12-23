@@ -1,0 +1,70 @@
+import { accountCode } from "./account";
+import { SUBSCRIPTION_CHANGES } from "./addresses";
+import { askYouTube } from "./bridge";
+import { importSubscriptions, unsubscribedSince } from "./library";
+import { currentLibrary, loadRefreshes, rememberAvatars, saveLibrary, saveRefresh, setState } from "./state";
+import { type SubscriptionList, readSubscriptions } from "./subscriptions";
+
+const LOCK = "yousubs-refresh";
+const MINUTE = 60_000;
+const WHEN_OPENING = MINUTE;
+const WHILE_BROWSING = 10 * MINUTE;
+const AFTER_FAILING = 60 * MINUTE;
+const TIME_TO_REGISTER = 3000;
+
+async function fetchSubscriptions(accountId: string, sidebar: string[]): Promise<SubscriptionList | null> {
+  try {
+    const response = await fetch("/feed/channels");
+    const list = response.ok ? readSubscriptions(await response.text(), sidebar) : null;
+    return list?.account === accountId ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refresh(every: number): Promise<void> {
+  const { account: accountId, sidebar } = askYouTube("visitor", null) ?? { account: null, sidebar: [] };
+  if (!accountId) return;
+  const account = await accountCode(accountId);
+  setState({ account });
+  await navigator.locks.request(LOCK, async () => {
+    const last = (await loadRefreshes())[account];
+    if (last && every > 0 && Date.now() < last.read + (last.failed ? AFTER_FAILING : every)) return;
+    const read = Date.now();
+    const before = { gone: last?.gone ?? [], partial: last?.partial ?? false, problem: null };
+    const list = await fetchSubscriptions(accountId, sidebar);
+    if (!list) return saveRefresh(account, { ...before, read, failed: true });
+    const { problem } = await saveLibrary((library) =>
+      importSubscriptions(library, account, list.channels, list.complete),
+    );
+    if (problem) return saveRefresh(account, { ...before, read, failed: true, problem });
+    await rememberAvatars(list.channels);
+    const listed = new Set(list.channels.map((channel) => channel.id));
+    const gone = list.complete
+      ? unsubscribedSince(currentLibrary(), account, list.channels).map((channel) => channel.id)
+      : before.gone.filter((id) => !listed.has(id));
+    await saveRefresh(account, { read, failed: false, gone, partial: list.more, problem: null });
+  });
+}
+
+const quietly = (work: Promise<void>): Promise<void> => work.catch(() => {});
+
+export const refreshWhileBrowsing = (): Promise<void> => quietly(refresh(WHILE_BROWSING));
+
+export function refreshOnOpening(): void {
+  const opened = () => {
+    if (document.visibilityState === "visible") void quietly(refresh(WHEN_OPENING));
+  };
+  document.addEventListener("visibilitychange", opened);
+  window.addEventListener("focus", opened);
+  opened();
+}
+
+export function refreshOnSubscribing(): void {
+  let waiting = 0;
+  new PerformanceObserver((requests) => {
+    if (!requests.getEntries().some(({ name }) => name.includes(SUBSCRIPTION_CHANGES))) return;
+    clearTimeout(waiting);
+    waiting = window.setTimeout(() => void quietly(refresh(0)), TIME_TO_REGISTER);
+  }).observe({ type: "resource" });
+}

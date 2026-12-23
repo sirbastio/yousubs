@@ -1,0 +1,91 @@
+import { UNSUBSCRIBE, addressOf, droppedAddress } from "./addresses";
+import { type Destination, answerQuestions } from "./bridge";
+import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions } from "./youtube-data";
+
+type YouTubeElement = HTMLElement & { data?: unknown };
+type SidebarRow = HTMLElement & { active?: boolean; polymerController?: { active?: boolean } };
+
+const find = (selector: string) => document.querySelector<YouTubeElement>(selector);
+
+const openBrowsePage = () => find("ytd-page-manager > ytd-browse:not([hidden])");
+
+function endpointFor(destination: Destination): object {
+  switch (destination.kind) {
+    case "group":
+      return { browseEndpoint: { browseId: "FEsubscriptions" } };
+    case "channel":
+      return { browseEndpoint: { browseId: destination.id } };
+    case "video":
+      return { watchEndpoint: { videoId: destination.id } };
+  }
+}
+
+const pageTypes: Record<Destination["kind"], string> = {
+  group: "WEB_PAGE_TYPE_BROWSE",
+  channel: "WEB_PAGE_TYPE_CHANNEL",
+  video: "WEB_PAGE_TYPE_WATCH",
+};
+
+const opened = location.href;
+document.addEventListener(
+  "yt-navigate-finish",
+  () => {
+    const address = droppedAddress(opened, location.href);
+    if (address) history.replaceState(history.state, "", address);
+  },
+  { once: true, capture: true },
+);
+
+const UNSUBSCRIBE_PARAMS = "CgIIARgAKAE%3D";
+
+answerQuestions({
+  channels: () => {
+    if (location.pathname === "/watch") {
+      return channelsFromWatch(find("ytd-page-manager > ytd-watch-flexy:not([hidden])")?.data);
+    }
+    if (location.pathname.startsWith("/shorts/")) {
+      return channelsFromShort(find("ytd-page-manager > ytd-shorts:not([hidden])")?.data);
+    }
+    const channel = channelFromBrowse(openBrowsePage()?.data);
+    return channel ? [channel] : [];
+  },
+  visitor: () => {
+    const { ytcfg } = window as { ytcfg?: { get(key: string): unknown } };
+    const account = ytcfg?.get("LOGGED_IN") === true && ytcfg.get("DATASYNC_ID");
+    return {
+      account: typeof account === "string" && account ? account : null,
+      sidebar: sidebarSubscriptions(find("ytd-guide-renderer")?.data),
+    };
+  },
+  go: (destination) => {
+    const app = find("ytd-app");
+    if (!app) return false;
+    const endpoint = {
+      commandMetadata: {
+        webCommandMetadata: { url: addressOf(destination), webPageType: pageTypes[destination.kind], rootVe: 3854 },
+      },
+      ...endpointFor(destination),
+    };
+    app.dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint } }));
+    return true;
+  },
+  selectSubscriptions: (selected) => {
+    if (location.pathname !== "/feed/subscriptions") return null;
+    const link = find('ytd-guide-renderer a[href="/feed/subscriptions"]');
+    const row = link?.closest<SidebarRow>("ytd-guide-entry-renderer");
+    const state = row?.polymerController ?? row;
+    if (state && state.active !== selected) state.active = selected;
+    return null;
+  },
+  unsubscribe: (channelId) => {
+    const app = find("ytd-app");
+    if (!app) return false;
+    const command = {
+      commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: `/${UNSUBSCRIBE}` } },
+      unsubscribeEndpoint: { channelIds: [channelId], params: UNSUBSCRIBE_PARAMS },
+    };
+    const detail = { actionName: "yt-service-request", args: [app, command], optionalAction: false, returnValue: [] };
+    app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
+    return true;
+  },
+});

@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { describe, expect, test } from "vitest";
+import { createFeedReader, latestVideos, loadFeeds, parseFeed } from "../src/feed";
+
+const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
+  <entry>
+    <yt:videoId>${id}</yt:videoId>
+    <title>${title}</title>
+    <link rel="alternate" href="https://www.youtube.com/${kind === "shorts" ? `shorts/${id}` : `watch?v=${id}`}"/>
+    <published>${published}</published>
+    <media:group><media:title>Other</media:title><media:community><media:statistics views="1234"/></media:community></media:group>
+  </entry>`;
+
+const feed = (...entries: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+  <title>Channel</title><published>2008-03-21T15:25:54+00:00</published>${entries.join("")}
+</feed>`;
+
+const a = { id: "UCa", name: "Channel A" };
+const b = { id: "UCb", name: "Channel B" };
+
+describe("reading a channel's feed", () => {
+  test("each upload has what the list shows", () => {
+    expect(parseFeed(feed(entry("v1", "2026-12-20T10:00:00+00:00", "watch", "Cats &amp; dogs")), a)).toEqual([
+      {
+        id: "v1",
+        title: "Cats & dogs",
+        published: Date.parse("2026-12-20T10:00:00Z"),
+        views: 1234,
+        isShort: false,
+        channel: a,
+      },
+    ]);
+  });
+
+  test("Shorts are recognised", () => {
+    expect(parseFeed(feed(entry("s1", "2026-12-20T10:00:00+00:00", "shorts")), a)[0]?.isShort).toBe(true);
+  });
+
+  test("an entry without a video or a date is left out", () => {
+    const noDate = entry("v2", "");
+    const noVideo = entry("", "2026-12-20T10:00:00+00:00");
+    const good = entry("v1", "2026-12-20T10:00:00+00:00");
+    expect(parseFeed(feed(noDate, noVideo, good), a).map((video) => video.id)).toEqual(["v1"]);
+  });
+
+  test("an entry without a link isn't taken for a Short", () => {
+    const noLink = entry("v1", "2026-12-20T10:00:00+00:00").replace(/<link.*?\/>/, "");
+    expect(parseFeed(feed(noLink), a)[0]?.isShort).toBe(false);
+  });
+
+  test("something that isn't a feed is an error, not an empty list", () => {
+    expect(() => parseFeed("<html><body>Error", a)).toThrow();
+  });
+});
+
+describe("a group's latest videos", () => {
+  const pages: Record<string, string> = {
+    "channel_id=UCa": feed(entry("a-new", "2026-12-22T10:00:00+00:00"), entry("a-old", "2026-12-01T10:00:00+00:00")),
+    "channel_id=UCb": feed(entry("b-short", "2026-12-21T10:00:00+00:00", "shorts"), entry("b-mid", "2026-12-10T10:00:00+00:00")),
+  };
+  const read = createFeedReader(async (list) => pages[list] ?? null);
+
+  test("come from every channel, newest first, without Shorts unless asked", async () => {
+    const { videos } = await loadFeeds([a, b], read);
+    expect(latestVideos(videos, false).map((v) => v.id)).toEqual(["a-new", "b-mid", "a-old"]);
+    expect(latestVideos(videos, true).map((v) => v.id)).toEqual(["a-new", "b-short", "b-mid", "a-old"]);
+  });
+
+  test("aren't crowded out by a channel's Shorts", async () => {
+    const lists: Record<string, string> = {
+      "channel_id=UCa": feed(entry("short", "2026-12-22T10:00:00+00:00", "shorts"), entry("v1", "2026-12-21T10:00:00+00:00")),
+      "playlist_id=UULFa": feed(entry("v1", "2026-12-21T10:00:00+00:00"), entry("v2", "2026-12-20T10:00:00+00:00")),
+    };
+    const { videos, failed } = await loadFeeds([a], createFeedReader(async (list) => lists[list] ?? null));
+    expect(latestVideos(videos, false).map((v) => v.id)).toEqual(["v1", "v2"]);
+    expect(latestVideos(videos, true).map((v) => v.id)).toEqual(["short", "v1", "v2"]);
+    expect(failed).toEqual([]);
+  });
+
+  test("still show when one channel fails, and name that channel", async () => {
+    const gone = { id: "UCgone", name: "Gone" };
+    const { videos, failed } = await loadFeeds([a, gone, b], read);
+    expect(videos).toHaveLength(4);
+    expect(failed).toEqual([gone]);
+  });
+
+  test("arrive channel by channel, counting the channels still to come", async () => {
+    const steps: [number, number][] = [];
+    await loadFeeds([a, { id: "UCgone", name: "Gone" }, b], read, ({ videos, waiting }) => steps.push([videos.length, waiting]));
+    expect(steps.map(([, waiting]) => waiting)).toEqual([2, 1, 0]);
+    expect(steps[0]![0]).toBeLessThan(4);
+    expect(steps[2]![0]).toBe(4);
+  });
+
+  test("stop being asked for once the list is left", async () => {
+    const leaving = new AbortController();
+    const channels = Array.from({ length: 30 }, (_, i) => ({ id: `UC${i}`, name: `${i}` }));
+    let asked = 0;
+    await loadFeeds(channels, async () => (asked++, []), () => leaving.abort(), leaving.signal);
+    expect(asked).toBeLessThanOrEqual(6);
+  });
+
+  test("load a few channels at a time", async () => {
+    let active = 0;
+    let most = 0;
+    const channels = Array.from({ length: 30 }, (_, i) => ({ id: `UC${i}`, name: `${i}` }));
+    await loadFeeds(channels, async () => {
+      most = Math.max(most, ++active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active--;
+      return [];
+    });
+    expect(most).toBeGreaterThan(1);
+    expect(most).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("asking YouTube again", () => {
+  const good = feed(entry("v1", "2026-12-20T10:00:00+00:00"));
+
+  test("isn't needed within five minutes", async () => {
+    let now = 0;
+    let asked = 0;
+    const read = createFeedReader(async () => (asked++, good), () => now);
+    await read(a);
+    now = 4 * 60_000;
+    await read(a);
+    expect(asked).toBe(1);
+    now = 6 * 60_000;
+    await read(a);
+    expect(asked).toBe(2);
+  });
+
+  test("happens at once after a reply that wasn't a feed", async () => {
+    const replies = ["<html><body>Error", good];
+    const read = createFeedReader(async () => replies.shift()!);
+    await expect(read(a)).rejects.toThrow();
+    expect((await read(a)).map((video) => video.id)).toEqual(["v1"]);
+  });
+});

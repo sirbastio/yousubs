@@ -1,0 +1,31 @@
+import { type PageChannel, subscriptionsFromPage } from "./youtube-data";
+
+export interface SubscriptionList {
+  account: string;
+  channels: PageChannel[];
+  complete: boolean;
+  more: boolean;
+}
+
+const YOUTUBE_PAGE_LIMIT = 200;
+const PAGE_DATA = /var ytInitialData = (\{.*?\});<\/script>/s;
+const ACCOUNT = /"DATASYNC_ID":"([^"]+)"/;
+
+function pageData(html: string): unknown {
+  try {
+    return JSON.parse(PAGE_DATA.exec(html)?.[1] ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export function readSubscriptions(html: string, sidebar: string[]): SubscriptionList | null {
+  const account = ACCOUNT.exec(html)?.[1];
+  const data = pageData(html);
+  if (!account || !data) return null;
+  const { rows, more, channels } = subscriptionsFromPage(data);
+  const listed = new Set(channels.map((channel) => channel.id));
+  const complete =
+    rows > 0 && rows === channels.length && rows !== YOUTUBE_PAGE_LIMIT && !more && sidebar.every((id) => listed.has(id));
+  return { account, channels, complete, more };
+}

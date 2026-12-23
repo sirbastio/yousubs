@@ -1,0 +1,30 @@
+html {
+  --yousubs-page: #fff;
+  --yousubs-raised: #fff;
+  --yousubs-text: #0f0f0f;
+  --yousubs-quiet: #606060;
+  --yousubs-line: rgb(0 0 0 / 0.1);
+  --yousubs-chip: rgb(0 0 0 / 0.05);
+  --yousubs-chip-hover: rgb(0 0 0 / 0.1);
+  --yousubs-accent: #065fd4;
+  --yousubs-problem: #c00;
+  --yousubs-switch: #717171;
+  --yousubs-toast: #0f0f0f;
+  --yousubs-toast-text: #f1f1f1;
+}
+html[dark] {
+  --yousubs-page: #0f0f0f;
+  --yousubs-raised: #282828;
+  --yousubs-text: #f1f1f1;
+  --yousubs-quiet: #aaa;
+  --yousubs-line: rgb(255 255 255 / 0.2);
+  --yousubs-chip: rgb(255 255 255 / 0.1);
+  --yousubs-chip-hover: rgb(255 255 255 / 0.2);
+  --yousubs-accent: #3ea6ff;
+  --yousubs-problem: #ff8983;
+  --yousubs-toast: #f1f1f1;
+  --yousubs-toast-text: #0f0f0f;
+}
+#yousubs-button { display: inline-block; flex: none; margin-left: 8px; }
+#yousubs-view { flex: 1; min-width: 0; }
+html[yousubs-view] ytd-page-manager > :not(#yousubs-view) { display: none !important; }
