@@ -17,6 +17,8 @@ function endpointFor(destination: Destination): object {
       return { browseEndpoint: { browseId: destination.id } };
     case "video":
       return { watchEndpoint: { videoId: destination.id } };
+    case "short":
+      return { reelWatchEndpoint: { videoId: destination.id } };
   }
 }
 
@@ -24,6 +26,7 @@ const pageTypes: Record<Destination["kind"], string> = {
   group: "WEB_PAGE_TYPE_BROWSE",
   channel: "WEB_PAGE_TYPE_CHANNEL",
   video: "WEB_PAGE_TYPE_WATCH",
+  short: "WEB_PAGE_TYPE_SHORTS",
 };
 
 const opened = location.href;

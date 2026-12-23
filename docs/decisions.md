@@ -62,6 +62,10 @@ The YouTube Data API would give complete subscription lists and video lengths. I
 
 Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs also reads the feed of its regular videos, so hiding Shorts doesn't leave gaps. That feed's address (`UULF` in place of the channel ID's `UC`) isn't documented by YouTube.
 
+## Shorts have a shelf of their own
+
+Show Shorts adds one shelf below the ninth video, where YouTube's Subscriptions page has it, so Shorts never mix with the videos. It copies YouTube's sizes and columns, and shows one row until the user asks for more. It leaves out YouTube's red Shorts logo, because YouSubs isn't YouTube's. A Short opens in YouTube's Shorts player.
+
 ## Subscriptions appear by themselves
 
 One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks when the user opens YouTube or comes back to its tab (at most once a minute), every ten minutes while they browse, and a few seconds after they subscribe or unsubscribe. YouTube doesn't tell a page about a subscription made on another device, so opening or returning is the first chance to notice one. After a failed read it waits an hour. The page is about 3 MB, which is why it isn't read more often.

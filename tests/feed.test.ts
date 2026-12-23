@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { createFeedReader, latestVideos, loadFeeds, parseFeed } from "../src/feed";
+import { createFeedReader, latestShorts, latestVideos, loadFeeds, parseFeed } from "../src/feed";
 
 const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
   <entry>
@@ -68,10 +68,10 @@ describe("a group's latest videos", () => {
   };
   const read = createFeedReader(async (list) => pages[list] ?? null);
 
-  test("come from every channel, newest first, without Shorts unless asked", async () => {
+  test("come from every channel, newest first, with Shorts apart", async () => {
     const { videos } = await loadFeeds([a, b], read);
-    expect(latestVideos(videos, false).map((v) => v.id)).toEqual(["a-new", "b-mid", "a-old"]);
-    expect(latestVideos(videos, true).map((v) => v.id)).toEqual(["a-new", "b-short", "b-mid", "a-old"]);
+    expect(latestVideos(videos).map((v) => v.id)).toEqual(["a-new", "b-mid", "a-old"]);
+    expect(latestShorts(videos).map((v) => v.id)).toEqual(["b-short"]);
   });
 
   test("aren't crowded out by a channel's Shorts", async () => {
@@ -80,8 +80,8 @@ describe("a group's latest videos", () => {
       "playlist_id=UULFa": feed(entry("v1", "2026-12-21T10:00:00+00:00"), entry("v2", "2026-12-20T10:00:00+00:00")),
     };
     const { videos, failed } = await loadFeeds([a], createFeedReader(async (list) => lists[list] ?? null));
-    expect(latestVideos(videos, false).map((v) => v.id)).toEqual(["v1", "v2"]);
-    expect(latestVideos(videos, true).map((v) => v.id)).toEqual(["short", "v1", "v2"]);
+    expect(latestVideos(videos).map((v) => v.id)).toEqual(["v1", "v2"]);
+    expect(latestShorts(videos).map((v) => v.id)).toEqual(["short"]);
     expect(failed).toEqual([]);
   });
 

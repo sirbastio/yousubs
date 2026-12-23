@@ -5,7 +5,7 @@ A Chrome extension that sorts YouTube channels into your own groups and lets you
 ![A YouSubs group open inside YouTube](docs/store/2-group-videos.png)
 
 - **Add to group** sits next to Subscribe on every channel page, video and Short. On a video by several creators it asks which one. A channel can be in several groups, subscribed or not.
-- **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first, with Shorts behind a switch.
+- **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first. A switch adds a shelf of their Shorts.
 - **Your subscriptions** appear in Ungrouped by themselves, ready to sort. When you subscribe to a channel on YouTube it follows within seconds. Subscriptions made elsewhere, such as on your phone, are there when you next open YouTube or come back to its tab.
 - **See what's new**: a small blue dot marks a group when channels you subscribe to in it have posted since you last opened it.
 - **Your order, your icons**: drag groups up or down in the sidebar, or use Move up and Move down in a group's menu. Search over 100 icons to pick one for each.

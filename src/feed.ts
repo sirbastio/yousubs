@@ -98,5 +98,7 @@ export async function loadFeeds(
   return soFar();
 }
 
-export const latestVideos = (videos: Video[], includeShorts: boolean): Video[] =>
-  videos.filter((video) => includeShorts || !video.isShort).sort((a, b) => b.published - a.published);
+const newestFirst = (videos: Video[]): Video[] => videos.sort((a, b) => b.published - a.published);
+
+export const latestVideos = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => !video.isShort));
+export const latestShorts = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => video.isShort));

@@ -11,6 +11,8 @@ export function addressOf(destination: Destination): string {
       return `/channel/${destination.id}`;
     case "video":
       return `/watch?v=${destination.id}`;
+    case "short":
+      return `/shorts/${destination.id}`;
   }
 }
 

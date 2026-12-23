@@ -251,7 +251,7 @@ const scenarios = {
     await shot("after-reload");
   },
 
-  async "3 latest videos of three channels, with a Shorts switch"({ page, on, shot }) {
+  async "3 latest videos of three channels, with Shorts on a shelf of their own"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     const three = [MKBHD, VERITASIUM, KURZGESAGT];
@@ -259,9 +259,9 @@ const scenarios = {
     await on.openGroup("Science");
     await on.view.locator(".video").first().waitFor();
     const uploads = (await Promise.all(three.map(feedOf))).flat();
-    const expected = (shorts) =>
+    const expected = (short) =>
       uploads
-        .filter((video) => shorts || !video.short)
+        .filter((video) => video.short === short)
         .sort((a, b) => b.published - a.published)
         .map((video) => video.title.trim());
     const shown = async () => {
@@ -277,10 +277,25 @@ const scenarios = {
       assert.deepEqual(actual.map((t) => t.replace(/\s+/g, " ")), wanted.map((t) => t.replace(/\s+/g, " ")));
     same(await shown(), expected(false));
     await shot("without-shorts");
+    assert.equal(await on.view.locator(".shorts").count(), 0);
     await on.view.getByRole("switch").check();
-    same(await shown(), expected(true));
-    assert.ok(uploads.some((video) => video.short), "these channels should have a Short to test with");
+    same(await shown(), expected(false));
+    assert.ok(expected(true).length > 0, "these channels should have a Short to test with");
+    const shorts = on.view.locator(".shorts");
+    await shorts.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(PAUSE);
     await shot("with-shorts");
+    const more = shorts.getByRole("button", { name: "Show more" });
+    while (await more.isVisible()) await more.click();
+    same((await shorts.locator("h3").allInnerTexts()).map((title) => title.trim()), expected(true));
+    await page.evaluate(() => (window.sameVisit = true));
+    await shorts.locator("a").first().click();
+    await page.waitForURL(/\/shorts\//);
+    await on.view.waitFor({ state: "detached" });
+    await page.locator("ytd-shorts video").first().waitFor();
+    assert.equal(await page.evaluate(() => window.sameVisit), true);
+    await page.waitForTimeout(PAUSE);
+    await shot("short-opened");
   },
 
   async "hiding watched videos reads the history only while the switch is on"({ page, on, shot }) {
