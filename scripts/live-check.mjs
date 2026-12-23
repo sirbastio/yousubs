@@ -413,6 +413,32 @@ const scenarios = {
     await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
   },
 
+  async "only the open group looks selected in the sidebar"({ page, on, shot }) {
+    await on.visit("feed/subscriptions");
+    const subscriptions = page.locator("ytd-guide-renderer ytd-guide-entry-renderer", {
+      has: page.locator('a[href="/feed/subscriptions"]'),
+    });
+    const selected = async (expected) => {
+      await subscriptions.and(page.locator(expected ? "[active]" : ":not([active])")).waitFor();
+      await page.waitForTimeout(1000);
+      assert.equal(await subscriptions.evaluate((row) => row.hasAttribute("active")), expected);
+    };
+    await selected(true);
+    await on.openGroup("Ungrouped");
+    await selected(false);
+    assert.equal(await on.sidebar.locator('[aria-current="page"]').count(), 1);
+    await shot("group");
+    await page.reload();
+    await on.view.getByRole("heading", { level: 1 }).waitFor();
+    await selected(false);
+    await subscriptions.locator("a").click();
+    await on.view.waitFor({ state: "detached" });
+    await selected(true);
+    await page.goBack();
+    await on.view.waitFor();
+    await selected(false);
+  },
+
   async "typing a group name never triggers YouTube's video shortcuts"({ page, on }) {
     await on.visit("watch?v=565uU9YEP18");
     await on.button.click();

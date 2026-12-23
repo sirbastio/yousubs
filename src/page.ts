@@ -3,6 +3,7 @@ import { type Destination, answerQuestions } from "./bridge";
 import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions } from "./youtube-data";
 
 type YouTubeElement = HTMLElement & { data?: unknown };
+type SidebarRow = HTMLElement & { active?: boolean; polymerController?: { active?: boolean } };
 
 const find = (selector: string) => document.querySelector<YouTubeElement>(selector);
 
@@ -67,6 +68,14 @@ answerQuestions({
     };
     app.dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint } }));
     return true;
+  },
+  selectSubscriptions: (selected) => {
+    if (location.pathname !== "/feed/subscriptions") return null;
+    const link = find('ytd-guide-renderer a[href="/feed/subscriptions"]');
+    const row = link?.closest<SidebarRow>("ytd-guide-entry-renderer");
+    const state = row?.polymerController ?? row;
+    if (state && state.active !== selected) state.active = selected;
+    return null;
   },
   unsubscribe: (channelId) => {
     const app = find("ytd-app");

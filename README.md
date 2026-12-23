@@ -21,6 +21,8 @@ You need Node 26 or later and Chrome 120 or later.
 2. Open `chrome://extensions` and turn on Developer mode.
 3. Choose **Load unpacked** and pick the `dist` folder.
 
+Chrome identifies a copy installed this way by its folder path. Groups only sync to another computer if `dist` is at exactly the same path there.
+
 ## Work on it
 
 | Command | What it does |

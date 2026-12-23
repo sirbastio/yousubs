@@ -83,6 +83,7 @@ function refresh(): void {
   placeButton();
   placeSidebar(openView);
   placeView(openView);
+  askYouTube("selectSubscriptions", openView === null);
   overlay.show(<Message />);
 }
 

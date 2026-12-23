@@ -9,6 +9,7 @@ interface Questions {
   channels: { ask: null; answer: PageChannel[] };
   visitor: { ask: null; answer: { account: string | null; sidebar: string[] } };
   go: { ask: Destination; answer: boolean };
+  selectSubscriptions: { ask: boolean; answer: null };
   unsubscribe: { ask: string; answer: boolean };
 }
 
