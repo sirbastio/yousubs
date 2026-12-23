@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   type Library,
+  addToGroup,
   channelsIn,
   createGroup,
   deleteGroup,
@@ -76,6 +77,16 @@ describe("groups", () => {
     expect(names(library, "ungrouped")).toEqual(["Marques Brownlee"]);
     expect(names(library, "fav")).toEqual(["Veritasium"]);
     expect(library.channels["3"]).toBeUndefined();
+  });
+
+  test("several channels join a group together and keep the groups they had", () => {
+    let library = importSubscriptions(withGroups(), mine, [mkbhd, veritasium], true);
+    library = setMembership(library, mkbhd, "fav", true);
+    library = addToGroup(library, [mkbhd, veritasium], "tech");
+    expect(names(library, "tech")).toEqual(["Marques Brownlee", "Veritasium"]);
+    expect(names(library, "fav")).toEqual(["Marques Brownlee"]);
+    expect(names(library, "ungrouped")).toEqual([]);
+    expect(library.channels[veritasium.id]?.subscribedBy).toEqual([mine]);
   });
 
   test("renaming keeps the channels", () => {
