@@ -220,12 +220,14 @@ const scenarios = {
     await shot("with-shorts");
   },
 
-  async "4 deleting a channel's only group sends it to Ungrouped"({ page, on, shot }) {
+  async "4 deleting a subscription's only group sends it to Ungrouped"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
+    await pretendSubscribedTo(page, [MKBHD]);
+    await subscribeOnYouTube(page);
     await on.addToNewGroup("Tech");
     await on.sidebar.getByRole("button", { name: "Options for Tech" }).click();
     await on.sidebar.getByRole("button", { name: "Delete" }).click();
-    await on.sidebar.getByText("Its channels stay").waitFor();
+    await on.sidebar.getByText("go back to Ungrouped").waitFor();
     await on.sidebar.getByRole("button", { name: "Delete", exact: true }).click();
     await on.sidebar.locator("a", { hasText: "Tech" }).waitFor({ state: "detached" });
     await on.openGroup("Ungrouped");
@@ -280,15 +282,18 @@ const scenarios = {
     await shot("group");
   },
 
-  async "8 subscriptions fill Ungrouped by themselves, and a removed one stays away"({ page, on, shot }) {
+  async "8 subscriptions fill Ungrouped by themselves, and unsubscribing takes one out"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     await pretendSubscribedTo(page, [MKBHD, VERITASIUM]);
     await on.openGroup("Ungrouped");
     await on.view.getByText("2 channels").waitFor();
     assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
     await shot("filled");
-    await on.view.getByRole("button", { name: `Remove ${VERITASIUM.name} from YouSubs` }).click();
-    await subscribeOnYouTube(page);
+    await page.route("**/youtubei/v1/subscription/unsubscribe*", (route) => route.fulfill({ json: {} }));
+    await pretendSubscribedTo(page, [MKBHD]);
+    await on.view.getByRole("button", { name: `Unsubscribe from ${VERITASIUM.name}` }).click();
+    await on.view.getByRole("button", { name: "Unsubscribe", exact: true }).click();
+    await on.view.getByText("1 channel", { exact: true }).waitFor();
     assert.deepEqual(await on.names("channels"), [MKBHD.name]);
   },
 

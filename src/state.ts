@@ -101,7 +101,7 @@ export async function start(): Promise<void> {
   await refresh();
 }
 
-const isShown = (channelId: string): boolean => state.library.channels[channelId]?.hidden === false;
+const isShown = (channelId: string): boolean => channelId in state.library.channels;
 
 export async function saveLibrary(change: (library: Library) => Library): Promise<{ problem: string | null }> {
   try {

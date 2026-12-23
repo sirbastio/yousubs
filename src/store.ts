@@ -13,7 +13,6 @@ export interface Store {
 const LOCK = "yousubs-library";
 const GROUPS_KEY = "groups";
 const BUCKET_COUNT = 64;
-const HIDDEN_NAME = "";
 const bucketKeys = Array.from({ length: BUCKET_COUNT }, (_, index) => `c${index}`);
 
 function bucketOf(channelId: string): string {
@@ -36,10 +35,10 @@ function decode(items: Record<string, unknown>): Library {
     const bucket = items[key];
     if (!isRecord(bucket)) continue;
     for (const [id, saved] of Object.entries(bucket)) {
-      if (!Array.isArray(saved) || typeof saved[0] !== "string") continue;
+      if (!Array.isArray(saved) || typeof saved[0] !== "string" || !saved[0]) continue;
       const [name, accounts, ...groupIds] = saved;
       const subscribedBy = typeof accounts === "string" && accounts ? accounts.split(",") : [];
-      channels[id] = { id, name, subscribedBy, groupIds, hidden: name === HIDDEN_NAME };
+      channels[id] = { id, name, subscribedBy, groupIds };
     }
   }
   return { groups, channels };
@@ -47,8 +46,8 @@ function decode(items: Record<string, unknown>): Library {
 
 function encode(library: Library): Record<string, unknown> {
   const buckets: Record<string, Record<string, unknown>> = Object.fromEntries(bucketKeys.map((key) => [key, {}]));
-  for (const { id, name, subscribedBy, groupIds, hidden } of Object.values(library.channels)) {
-    buckets[bucketOf(id)]![id] = [hidden ? HIDDEN_NAME : name, subscribedBy.join(","), ...groupIds];
+  for (const { id, name, subscribedBy, groupIds } of Object.values(library.channels)) {
+    buckets[bucketOf(id)]![id] = [name, subscribedBy.join(","), ...groupIds];
   }
   return { [GROUPS_KEY]: library.groups.map((group) => [group.id, group.name]), ...buckets };
 }
@@ -59,7 +58,7 @@ function explain(error: unknown): Error {
     return new Error("Too many changes at once. Wait a minute, then try again.", { cause: error });
   }
   if (/quota/i.test(message)) {
-    return new Error("YouSubs storage is full, so that change wasn't saved. Delete some groups or remove some channels first.", {
+    return new Error("YouSubs storage is full, so that change wasn't saved. Delete some groups first.", {
       cause: error,
     });
   }

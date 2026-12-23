@@ -1,16 +1,17 @@
-import { type Channel, UNGROUPED, removeChannels, setMembership } from "../library";
+import { type Channel, UNGROUPED, setMembership } from "../library";
 import { changeLibrary, useYouSubs } from "../state";
 import { ChannelAvatar } from "./channel-avatar";
 import { AddToGroupButton } from "./group-picker";
 import { Link } from "./link";
+import { UnsubscribeButton } from "./unsubscribe-button";
 
 export function Channels({ channels, view }: { channels: Channel[]; view: string }) {
-  const { avatars } = useYouSubs();
+  const { account, avatars } = useYouSubs();
   if (channels.length === 0) {
     return (
       <p class="empty">
         {view === UNGROUPED
-          ? "Nothing here. Your YouTube subscriptions land here by themselves, and so do channels that leave their last group."
+          ? "Nothing here. Subscriptions you haven't put in a group show up here by themselves."
           : "No channels yet. Use the Add to group button on any channel or video."}
       </p>
     );
@@ -27,20 +28,19 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
             look="small"
             channels={[{ id: channel.id, name: channel.name, avatar: avatars[channel.id] ?? null }]}
           />
-          <button
-            type="button"
-            class="text-button"
-            aria-label={view === UNGROUPED ? `Remove ${channel.name} from YouSubs` : `Take ${channel.name} out of this group`}
-            onClick={() =>
-              changeLibrary((library) =>
-                view === UNGROUPED
-                  ? removeChannels(library, [channel.id])
-                  : setMembership(library, channel, view, false),
-              )
-            }
-          >
-            {view === UNGROUPED ? "Remove" : "Take out"}
-          </button>
+          {view !== UNGROUPED && (
+            <button
+              type="button"
+              class="text-button"
+              aria-label={`Take ${channel.name} out of this group`}
+              onClick={() => changeLibrary((library) => setMembership(library, channel, view, false))}
+            >
+              Take out
+            </button>
+          )}
+          {view === UNGROUPED && account && channel.subscribedBy.includes(account) && (
+            <UnsubscribeButton account={account} channel={channel} />
+          )}
         </li>
       ))}
     </ul>

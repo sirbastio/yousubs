@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { type Channel, keepUnsubscribed, removeChannels } from "../library";
+import { type Channel, endSubscriptions, removeChannels } from "../library";
 import { changeLibrary } from "../state";
 
 interface Props {
@@ -13,7 +13,7 @@ export function Unsubscribed({ account, gone, onDone }: Props) {
   const finish = async (removeIds: string[]) => {
     const goneIds = gone.map((channel) => channel.id);
     const saved = await changeLibrary((library) =>
-      removeChannels(keepUnsubscribed(library, account, goneIds), removeIds),
+      removeChannels(endSubscriptions(library, account, goneIds), removeIds),
     );
     if (saved) onDone();
   };

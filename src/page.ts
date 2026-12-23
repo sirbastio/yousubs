@@ -1,4 +1,4 @@
-import { addressOf, droppedAddress } from "./addresses";
+import { UNSUBSCRIBE, addressOf, droppedAddress } from "./addresses";
 import { type Destination, answerQuestions } from "./bridge";
 import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions } from "./youtube-data";
 
@@ -35,6 +35,8 @@ document.addEventListener(
   { once: true, capture: true },
 );
 
+const UNSUBSCRIBE_PARAMS = "CgIIARgAKAE%3D";
+
 answerQuestions({
   channels: () => {
     if (location.pathname === "/watch") {
@@ -64,6 +66,17 @@ answerQuestions({
       ...endpointFor(destination),
     };
     app.dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint } }));
+    return true;
+  },
+  unsubscribe: (channelId) => {
+    const app = find("ytd-app");
+    if (!app) return false;
+    const command = {
+      commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: `/${UNSUBSCRIBE}` } },
+      unsubscribeEndpoint: { channelIds: [channelId], params: UNSUBSCRIBE_PARAMS },
+    };
+    const detail = { actionName: "yt-service-request", args: [app, command], optionalAction: false, returnValue: [] };
+    app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
     return true;
   },
 });

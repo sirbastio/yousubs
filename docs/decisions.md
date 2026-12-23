@@ -2,13 +2,19 @@
 
 ## Groups are separate from YouTube subscriptions
 
-Adding a channel to a group never subscribes to it, and removing it never unsubscribes. YouSubs doesn't change anything in a YouTube account.
+Adding a channel to a group never subscribes to it, and taking it out never unsubscribes. The one thing YouSubs changes in a YouTube account is a subscription the user ends with the Unsubscribe button in Ungrouped, after confirming.
+
+That button hands YouTube's page the same command its own button uses, so YouTube sends the request and YouSubs never handles login details.
+
+## Ungrouped holds only subscriptions
+
+The way out of Ungrouped is to join a group or be unsubscribed from, so it has no Remove button. A channel the user doesn't subscribe to is in YouSubs only because of its groups, and goes when it leaves the last one.
 
 ## Groups are saved in Chrome's sync storage
 
 They follow the user's Chrome profile without an account or server. Chrome allows about 100 KB in total and 8 KB per item, so channels are spread over 64 items. A test covers 1,000 channels. All group names share one item, which holds roughly 125 to 275 groups depending on their length.
 
-Two computers changing the same item at once keep only the later change. If that loses a group, its channels show in Ungrouped.
+Two computers changing the same item at once keep only the later change. If that loses a group, its subscribed channels show in Ungrouped.
 
 ## Videos come from YouTube's public feeds, not its API
 
@@ -19,8 +25,6 @@ Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs al
 ## Subscriptions appear by themselves
 
 One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks when the user opens YouTube or comes back to its tab (at most once a minute), every ten minutes while they browse, and a few seconds after they subscribe or unsubscribe. YouTube doesn't tell a page about a subscription made on another device, so opening or returning is the first chance to notice one. After a failed read it waits an hour. The page is about 3 MB, which is why it isn't read more often.
-
-A channel the user removes while still subscribed is remembered as removed. Otherwise the next refresh would add it back.
 
 There is no refresh button and no message when it works. YouSubs speaks up only when the user has something to do: a grouped channel they unsubscribed from, a list YouTube sent only part of, or full storage. An ungrouped channel is only there because of the subscription, so it goes without asking.
 

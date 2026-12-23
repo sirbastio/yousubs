@@ -1,4 +1,5 @@
 import { accountCode } from "./account";
+import { SUBSCRIPTION_CHANGES } from "./addresses";
 import { askYouTube } from "./bridge";
 import { importSubscriptions, unsubscribedSince } from "./library";
 import { currentLibrary, loadRefreshes, rememberAvatars, saveLibrary, saveRefresh, setState } from "./state";
@@ -9,7 +10,6 @@ const MINUTE = 60_000;
 const WHEN_OPENING = MINUTE;
 const WHILE_BROWSING = 10 * MINUTE;
 const AFTER_FAILING = 60 * MINUTE;
-const SUBSCRIBING = "/youtubei/v1/subscription/";
 const TIME_TO_REGISTER = 3000;
 
 async function fetchSubscriptions(accountId: string, sidebar: string[]): Promise<SubscriptionList | null> {
@@ -63,7 +63,7 @@ export function refreshOnOpening(): void {
 export function refreshOnSubscribing(): void {
   let waiting = 0;
   new PerformanceObserver((requests) => {
-    if (!requests.getEntries().some(({ name }) => name.includes(SUBSCRIBING))) return;
+    if (!requests.getEntries().some(({ name }) => name.includes(SUBSCRIPTION_CHANGES))) return;
     clearTimeout(waiting);
     waiting = window.setTimeout(() => void quietly(refresh(0)), TIME_TO_REGISTER);
   }).observe({ type: "resource" });

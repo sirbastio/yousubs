@@ -9,6 +9,7 @@ interface Questions {
   channels: { ask: null; answer: PageChannel[] };
   visitor: { ask: null; answer: { account: string | null; sidebar: string[] } };
   go: { ask: Destination; answer: boolean };
+  unsubscribe: { ask: string; answer: boolean };
 }
 
 export type Answers = { [Q in keyof Questions]: (ask: Questions[Q]["ask"]) => Questions[Q]["answer"] };

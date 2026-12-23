@@ -28,7 +28,7 @@ export function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
   if (step === "delete") {
     return (
       <div class="confirm">
-        <p>Delete “{group.name}”? Its channels stay in YouSubs.</p>
+        <p>Delete “{group.name}”? Channels you subscribe to go back to Ungrouped.</p>
         <div class="form-actions">
           <button ref={focusFirst} type="button" class="text-button" onClick={close}>
             Cancel

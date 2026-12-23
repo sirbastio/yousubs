@@ -1,5 +1,8 @@
 import type { Destination } from "./bridge";
 
+export const SUBSCRIPTION_CHANGES = "youtubei/v1/subscription/";
+export const UNSUBSCRIBE = `${SUBSCRIPTION_CHANGES}unsubscribe`;
+
 export function addressOf(destination: Destination): string {
   switch (destination.kind) {
     case "group":
