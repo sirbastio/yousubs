@@ -113,8 +113,43 @@ const scenarios = {
     await page.locator("ytd-watch-metadata #owner a").first().click();
     await page.locator("yt-flexible-actions-view-model #yousubs-button").waitFor();
     await expectButton(MKBHD.name);
-    await on.visit(VERITASIUM.handle);
-    await expectButton(VERITASIUM.name);
+    await page.goBack();
+    await page.locator("ytd-watch-metadata #yousubs-button").waitFor();
+    await expectButton(MKBHD.name);
+  },
+
+  async "1b the button follows from one channel to another without a reload"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, 0, "g1"], [VERITASIUM, 0, "g1"]], [["g1", "Mixed"]]));
+    await page.evaluate(() => (window.sameDocument = true));
+    for (const channel of [MKBHD, VERITASIUM, MKBHD]) {
+      await on.openGroup("Mixed");
+      await on.view.getByRole("tab", { name: "Channels" }).click();
+      await on.view.locator(".channel-link", { hasText: channel.name }).click();
+      const right = page.locator(`#yousubs-button button.pill[aria-label*="${channel.name}"]`);
+      await right.waitFor();
+      assert.equal(await page.locator("#yousubs-button").count(), 1);
+    }
+    await shot("second-channel");
+    assert.equal(await page.evaluate(() => window.sameDocument), true);
+  },
+
+  async "import opened by address waits to be asked"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    await page.evaluate(() => {
+      window.ytcfg.set("LOGGED_IN", false);
+      const endpoint = {
+        commandMetadata: { webCommandMetadata: { url: "/feed/channels?yousubs=import", webPageType: "WEB_PAGE_TYPE_BROWSE" } },
+        browseEndpoint: { browseId: "FEchannels" },
+      };
+      document.querySelector("ytd-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, detail: { endpoint } }));
+    });
+    const dialog = page.locator("#yousubs-overlay dialog");
+    await dialog.getByRole("button", { name: "Import" }).waitFor();
+    await shot("waiting");
+    await dialog.getByRole("button", { name: "Import" }).click();
+    await dialog.getByText("Sign in to YouTube first").waitFor();
   },
 
   async "2 two new groups survive a reload"({ page, on, shot }) {
