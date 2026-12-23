@@ -1,4 +1,5 @@
-import { type PageChannel, subscriptionsFromPage } from "./youtube-data";
+import type { ListedVideo } from "./latest";
+import { type PageChannel, subscriptionsFromPage, videosFromPage } from "./youtube-data";
 
 export interface SubscriptionList {
   account: string;
@@ -28,4 +29,10 @@ export function readSubscriptions(html: string, sidebar: string[]): Subscription
   const complete =
     rows > 0 && rows === channels.length && rows !== YOUTUBE_PAGE_LIMIT && !more && sidebar.every((id) => listed.has(id));
   return { account, channels, complete, more };
+}
+
+export function readLatestVideos(html: string): { account: string; videos: ListedVideo[] } | null {
+  const account = ACCOUNT.exec(html)?.[1];
+  const videos = videosFromPage(pageData(html));
+  return account && videos.length > 0 ? { account, videos } : null;
 }

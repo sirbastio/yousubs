@@ -1,3 +1,4 @@
+import type { ListedVideo } from "./latest";
 import type { ChannelRef } from "./library";
 
 export interface PageChannel extends ChannelRef {
@@ -90,6 +91,28 @@ export function subscriptionsFromPage(data: unknown): { rows: number; more: bool
       .map((row) => pageChannel(at(row, "channelId"), at(row, "title", "simpleText"), at(row, "thumbnail")))
       .filter((channel) => channel !== null),
   };
+}
+
+const lockups = (value: unknown): unknown[] =>
+  typeof value === "object" && value !== null
+    ? Object.entries(value).flatMap(([key, inner]) => (key === "lockupViewModel" ? [inner] : lockups(inner)))
+    : [];
+
+export function videosFromPage(data: unknown): ListedVideo[] {
+  const link = ["innertubeCommand", "browseEndpoint", "browseId"];
+  return lockups(data)
+    .filter((lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO")
+    .map((lockup) => {
+      const about = at(lockup, "metadata", "lockupMetadataViewModel");
+      const avatar = at(about, "image", "decoratedAvatarViewModel", "rendererContext", "commandContext", "onTap");
+      const rows = at(about, "metadata", "contentMetadataViewModel", "metadataRows");
+      const name = at(rows, 0, "metadataParts", 0, "text", "commandRuns", 0, "onTap");
+      return { id: at(lockup, "contentId"), channel: at(avatar, ...link) ?? at(name, ...link) };
+    })
+    .filter(
+      (video): video is ListedVideo =>
+        typeof video.id === "string" && typeof video.channel === "string" && CHANNEL_ID.test(video.channel),
+    );
 }
 
 const linkedPage = (entry: unknown): unknown =>

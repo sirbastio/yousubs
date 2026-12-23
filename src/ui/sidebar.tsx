@@ -1,4 +1,5 @@
 import { useRef, useState } from "preact/hooks";
+import { hasNewVideos } from "../latest";
 import { UNGROUPED, channelsIn, createGroup, stillUnsubscribed } from "../library";
 import { changeLibrary, newGroupId, setGroupsOpen, useYouSubs } from "../state";
 import { GroupIcon } from "./group-icon";
@@ -10,7 +11,7 @@ import { Popover } from "./popover";
 import { Unsubscribed } from "./unsubscribed";
 
 export function Sidebar({ openView }: { openView: string | null }) {
-  const { library, account, refreshes, groupsOpen } = useYouSubs();
+  const { library, account, refreshes, latest, groupsOpen } = useYouSubs();
   const gone = account ? stillUnsubscribed(library, account, refreshes[account]?.gone ?? []) : [];
   const [naming, setNaming] = useState(false);
   const newGroup = useRef<HTMLButtonElement>(null);
@@ -24,7 +25,11 @@ export function Sidebar({ openView }: { openView: string | null }) {
       <span class="side-name" title={name}>
         {name}
       </span>
-      <span class="side-count">{channelsIn(library, view).length}</span>
+      {account && openView !== view && hasNewVideos(latest[account], library, view) ? (
+        <span class="side-count side-new" role="img" aria-label="New videos" />
+      ) : (
+        <span class="side-count">{channelsIn(library, view).length}</span>
+      )}
     </Link>
   );
   return (

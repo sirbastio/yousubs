@@ -83,9 +83,10 @@ interface Props {
   channels: Channel[];
   showShorts: boolean;
   search: string;
+  onLoaded: (videos: Video[]) => void;
 }
 
-export function Videos({ channels, showShorts, search }: Props) {
+export function Videos({ channels, showShorts, search, onLoaded }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [paging, setPaging] = useState({ search, shown: PAGE_SIZE });
@@ -102,7 +103,9 @@ export function Videos({ channels, showShorts, search }: Props) {
     };
     void loadFeeds(channels, readVideos, keep, leaving.signal).then((loaded) => {
       clearInterval(showing);
-      if (!leaving.signal.aborted) setResult(loaded);
+      if (leaving.signal.aborted) return;
+      setResult(loaded);
+      onLoaded(latestVideos(loaded.videos, false));
     });
     return () => {
       leaving.abort();
