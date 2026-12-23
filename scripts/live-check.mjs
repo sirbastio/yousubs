@@ -375,6 +375,25 @@ const scenarios = {
     await shot("next");
   },
 
+  async "the button shows in the Shorts layout some signed-in accounts get"({ page, on, shot }) {
+    await page.addInitScript(() => {
+      const renameLayout = () => {
+        const player = document.querySelector("ytd-shorts ytd-reel-video-renderer:has(yt-reel-channel-bar-view-model)");
+        if (!player) return;
+        const carousel = document.createElement("ytd-shorts-carousel");
+        player.before(carousel);
+        carousel.append(...player.childNodes);
+      };
+      new MutationObserver(renameLayout).observe(document, { childList: true, subtree: true });
+    });
+    const [first] = (await feedOf(MKBHD)).filter((video) => video.short);
+    await on.visit(`shorts/${first.id}`);
+    await page.locator("ytd-shorts-carousel yt-reel-channel-bar-view-model").waitFor({ state: "attached" });
+    await on.button.waitFor();
+    assert.match(await on.button.getAttribute("aria-label"), new RegExp(MKBHD.name));
+    await shot("carousel");
+  },
+
   async "pressing Enter twice makes one group, by keyboard alone"({ page, on }) {
     await on.visit(MKBHD.handle);
     await on.button.focus();

@@ -10,7 +10,7 @@ import { Message } from "./ui/message";
 import { Sidebar } from "./ui/sidebar";
 import styles from "./ui/styles.css";
 
-const SHORTS_BAR = "ytd-page-manager > ytd-shorts:not([hidden]) ytd-reel-video-renderer yt-reel-channel-bar-view-model";
+const SHORTS_BAR = "ytd-page-manager > ytd-shorts:not([hidden]) yt-reel-channel-bar-view-model";
 const BUTTON_PLACES = [
   'ytd-page-manager > ytd-browse[page-subtype="channels"]:not([hidden]) yt-flexible-actions-view-model',
   "ytd-page-manager > ytd-watch-flexy:not([hidden]) ytd-watch-metadata #owner",
