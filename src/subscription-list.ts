@@ -2,6 +2,7 @@ import type { PageChannel } from "./youtube-data";
 
 export interface SubscriptionPage {
   signedIn: boolean;
+  rows: number;
   channels: PageChannel[];
   more: boolean;
   sidebar: string[];
@@ -39,6 +40,9 @@ export async function readSubscriptions({ look, loadMore, pause, onProgress }: R
   if (page.channels.length === 0) return { status: "empty", channels: [], complete: false };
   const listed = new Set(page.channels.map((channel) => channel.id));
   const complete =
-    !page.more && page.channels.length !== YOUTUBE_PAGE_LIMIT && page.sidebar.every((id) => listed.has(id));
+    !page.more &&
+    page.rows !== YOUTUBE_PAGE_LIMIT &&
+    page.rows === page.channels.length &&
+    page.sidebar.every((id) => listed.has(id));
   return { status: "read", channels: page.channels, complete };
 }

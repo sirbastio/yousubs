@@ -37,6 +37,13 @@ describe("reading a channel's feed", () => {
     expect(parseFeed(feed(entry("s1", "2026-12-20T10:00:00+00:00", "shorts")), a)[0]?.isShort).toBe(true);
   });
 
+  test("an entry without a video or a date is left out", () => {
+    const noDate = entry("v2", "");
+    const noVideo = entry("", "2026-12-20T10:00:00+00:00");
+    const good = entry("v1", "2026-12-20T10:00:00+00:00");
+    expect(parseFeed(feed(noDate, noVideo, good), a).map((video) => video.id)).toEqual(["v1"]);
+  });
+
   test("something that isn't a feed is an error, not an empty list", () => {
     expect(() => parseFeed("<html><body>Error", a)).toThrow();
   });

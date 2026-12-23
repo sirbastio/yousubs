@@ -42,6 +42,7 @@ answerQuestions({
     const { ytcfg } = window as { ytcfg?: { get(key: string): unknown } };
     return {
       signedIn: ytcfg?.get("LOGGED_IN") === true,
+      rows: rows.length,
       channels: rows.map((row) => subscriptionFromRow(row.data)).filter((channel) => channel !== null),
       more: Boolean(page?.querySelector("ytd-continuation-item-renderer")),
       sidebar: sidebarSubscriptions(find("ytd-guide-renderer")?.data),

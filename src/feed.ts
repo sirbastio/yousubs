@@ -19,7 +19,7 @@ const PARALLEL_REQUESTS = 6;
 export function parseFeed(xml: string, channel: ChannelRef): Video[] {
   const page = new DOMParser().parseFromString(xml, "text/xml");
   if (page.documentElement.localName !== "feed") throw new Error(`No video feed for ${channel.name}`);
-  return [...page.getElementsByTagName("entry")].map((entry) => ({
+  const videos = [...page.getElementsByTagName("entry")].map((entry) => ({
     id: entry.getElementsByTagName("yt:videoId")[0]?.textContent ?? "",
     title: entry.getElementsByTagName("title")[0]?.textContent ?? "",
     published: Date.parse(entry.getElementsByTagName("published")[0]?.textContent ?? ""),
@@ -27,6 +27,7 @@ export function parseFeed(xml: string, channel: ChannelRef): Video[] {
     isShort: entry.getElementsByTagName("link")[0]?.getAttribute("href")?.includes("/shorts/") ?? false,
     channel,
   }));
+  return videos.filter((video) => video.id && !Number.isNaN(video.published));
 }
 
 export async function loadFeeds(
