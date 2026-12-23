@@ -65,18 +65,19 @@ export function Quiet({ channels, view, search }: Props) {
   );
   const failed = channels.filter(({ id }) => uploads[id] === null);
   const finished = missing.length === 0;
+  const notLoaded = finished && failed.length > 0 && (
+    <NotLoaded
+      channels={failed}
+      onRetry={() => {
+        setUploads(withoutFailed(uploads));
+        setAttempt(attempt + 1);
+      }}
+    />
+  );
   return (
     <>
       {!finished && <StillLoading loaded={channels.length - missing.length} total={channels.length} />}
-      {finished && failed.length > 0 && (
-        <NotLoaded
-          channels={failed}
-          onRetry={() => {
-            setUploads(withoutFailed(uploads));
-            setAttempt(attempt + 1);
-          }}
-        />
-      )}
+      {quiet.length === 0 && notLoaded}
       {!finished && quiet.length === 0 && (
         <p class="empty" role="status">
           Looking for quiet channels…
@@ -94,6 +95,8 @@ export function Quiet({ channels, view, search }: Props) {
           <Channels channels={quiet} view={view} search={search} notes={notes} />
         </div>
       )}
+      {/* Below the list, so that its arrival doesn't move an Unsubscribe button under the pointer. */}
+      {quiet.length > 0 && notLoaded}
     </>
   );
 }

@@ -702,6 +702,8 @@ const scenarios = {
     await page.goto(`${link.slice(0, -8)}`);
     await on.view.getByText("This link doesn't work.").waitFor();
     await shot("broken");
+    await page.locator('ytd-guide-entry-renderer a[title="Subscriptions"]').first().click();
+    await on.view.waitFor({ state: "detached" });
   },
 
   async "a group's icon shows in the sidebar and the picker, and survives a reload"({ page, on, shot }) {

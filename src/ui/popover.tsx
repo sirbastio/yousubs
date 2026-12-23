@@ -25,10 +25,12 @@ export function Popover({ label, class: className, button, children }: Props) {
   };
 
   const close = () => {
+    const focused = (panel.current?.getRootNode() as ShadowRoot | undefined)?.activeElement;
+    const movedOn = focused ? !panel.current?.contains(focused) : document.activeElement !== document.body;
     panel.current?.hidePopover();
     // Before Chrome 133, moving a row hides its open popover without a toggle event.
     setOpen(false);
-    anchor.current?.focus({ preventScroll: true });
+    if (!movedOn) anchor.current?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
