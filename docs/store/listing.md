@@ -6,6 +6,10 @@
 
 **Category:** Entertainment
 
+**Language:** English
+
+**Visibility:** Unlisted, in all regions, free
+
 **Description:**
 
 > Too many subscriptions in one long list? YouSubs lets you sort channels into your own groups, right inside YouTube.
