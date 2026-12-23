@@ -30,7 +30,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 function decode(items: Record<string, unknown>): Library {
   const savedGroups = Array.isArray(items[GROUPS_KEY]) ? items[GROUPS_KEY] : [];
   const groups: Group[] = savedGroups.filter(isStringPair).map(([id, name]) => ({ id, name }));
-  const known = new Set(groups.map((group) => group.id));
   const channels: Record<string, Channel> = {};
   for (const key of bucketKeys) {
     const bucket = items[key];
@@ -38,7 +37,7 @@ function decode(items: Record<string, unknown>): Library {
     for (const [id, saved] of Object.entries(bucket)) {
       if (!Array.isArray(saved) || typeof saved[0] !== "string") continue;
       const [name, subscribed, ...groupIds] = saved;
-      channels[id] = { id, name, subscribed: subscribed === 1, groupIds: groupIds.filter((id) => known.has(id)) };
+      channels[id] = { id, name, subscribed: subscribed === 1, groupIds };
     }
   }
   return { groups, channels };

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { latestVideos, loadFeeds, parseFeed } from "../src/feed";
+import { createFeedReader, latestVideos, loadFeeds, parseFeed } from "../src/feed";
 
 const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
   <entry>
@@ -44,6 +44,11 @@ describe("reading a channel's feed", () => {
     expect(parseFeed(feed(noDate, noVideo, good), a).map((video) => video.id)).toEqual(["v1"]);
   });
 
+  test("an entry without a link isn't taken for a Short", () => {
+    const noLink = entry("v1", "2026-12-20T10:00:00+00:00").replace(/<link.*?\/>/, "");
+    expect(parseFeed(feed(noLink), a)[0]?.isShort).toBe(false);
+  });
+
   test("something that isn't a feed is an error, not an empty list", () => {
     expect(() => parseFeed("<html><body>Error", a)).toThrow();
   });
@@ -54,11 +59,11 @@ describe("a group's latest videos", () => {
     UCa: feed(entry("a-new", "2026-12-22T10:00:00+00:00"), entry("a-old", "2026-12-01T10:00:00+00:00")),
     UCb: feed(entry("b-short", "2026-12-21T10:00:00+00:00", "shorts"), entry("b-mid", "2026-12-10T10:00:00+00:00")),
   };
-  const read = async (id: string) => {
+  const read = createFeedReader(async (id) => {
     const page = pages[id];
     if (!page) throw new Error("404");
     return page;
-  };
+  });
 
   test("come from every channel, newest first, without Shorts unless asked", async () => {
     const { videos } = await loadFeeds([a, b], read);
@@ -81,9 +86,33 @@ describe("a group's latest videos", () => {
       most = Math.max(most, ++active);
       await new Promise((resolve) => setTimeout(resolve, 1));
       active--;
-      return feed();
+      return [];
     });
     expect(most).toBeGreaterThan(1);
     expect(most).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("asking YouTube again", () => {
+  const good = feed(entry("v1", "2026-12-20T10:00:00+00:00"));
+
+  test("isn't needed within five minutes", async () => {
+    let now = 0;
+    let asked = 0;
+    const read = createFeedReader(async () => (asked++, good), () => now);
+    await read(a);
+    now = 4 * 60_000;
+    await read(a);
+    expect(asked).toBe(1);
+    now = 6 * 60_000;
+    await read(a);
+    expect(asked).toBe(2);
+  });
+
+  test("happens at once after a reply that wasn't a feed", async () => {
+    const replies = ["<html><body>Error", good];
+    const read = createFeedReader(async () => replies.shift()!);
+    await expect(read(a)).rejects.toThrow();
+    expect((await read(a)).map((video) => video.id)).toEqual(["v1"]);
   });
 });

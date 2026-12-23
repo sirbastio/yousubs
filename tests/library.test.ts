@@ -6,6 +6,7 @@ import {
   deleteGroup,
   emptyLibrary,
   groupNameProblem,
+  groupsOf,
   importSubscriptions,
   keepUnsubscribed,
   removeChannels,
@@ -28,6 +29,16 @@ describe("groups", () => {
     expect(names(library, "tech")).toEqual(["Marques Brownlee"]);
     expect(names(library, "fav")).toEqual(["Marques Brownlee"]);
     expect(names(library, "ungrouped")).toEqual([]);
+  });
+
+  test("adding a channel to a group it is already in changes nothing", () => {
+    const once = setMembership(withGroups(), mkbhd, "tech", true);
+    expect(groupsOf(setMembership(once, mkbhd, "tech", true), mkbhd.id).map((g) => g.name)).toEqual(["Tech"]);
+  });
+
+  test("a channel that changed its name is shown with the new one", () => {
+    const before = setMembership(withGroups(), mkbhd, "tech", true);
+    expect(names(setMembership(before, { ...mkbhd, name: "MKBHD" }, "fav", true), "tech")).toEqual(["MKBHD"]);
   });
 
   test("a channel taken out of its last group goes to Ungrouped", () => {
@@ -57,7 +68,10 @@ describe("groups", () => {
   test("a group name must be present, short, unique and not Ungrouped", () => {
     const library = withGroups();
     expect(groupNameProblem(library, "  ")).toMatch(/name/i);
+    expect(groupNameProblem(library, "\u200b")).toMatch(/name/i);
+    expect(groupNameProblem(library, "🎬")).toBeNull();
     expect(groupNameProblem(library, "x".repeat(51))).toMatch(/50/);
+    expect(groupNameProblem(library, "x".repeat(50))).toBeNull();
     expect(groupNameProblem(library, "tech ")).toMatch(/already/i);
     expect(groupNameProblem(library, "ungrouped")).toMatch(/already/i);
     expect(groupNameProblem(library, "Tech", "tech")).toBeNull();

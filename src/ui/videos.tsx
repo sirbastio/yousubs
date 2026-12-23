@@ -1,13 +1,11 @@
 import { useEffect, useState } from "preact/hooks";
-import { type FeedResult, type Video, latestVideos, loadFeeds } from "../feed";
+import { type FeedResult, type Video, createFeedReader, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
 import { relativeTime, viewCount } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { Link } from "./link";
 
 const PAGE_SIZE = 60;
-const FRESH_FOR = 5 * 60_000;
-const recent = new Map<string, { at: number; page: Promise<string> }>();
 
 async function fetchFeed(channelId: string): Promise<string> {
   const response = await fetch(`/feeds/videos.xml?channel_id=${channelId}`);
@@ -15,14 +13,7 @@ async function fetchFeed(channelId: string): Promise<string> {
   return response.text();
 }
 
-function readFeed(channelId: string): Promise<string> {
-  const known = recent.get(channelId);
-  if (known && Date.now() - known.at < FRESH_FOR) return known.page;
-  const page = fetchFeed(channelId);
-  recent.set(channelId, { at: Date.now(), page });
-  page.catch(() => recent.delete(channelId));
-  return page;
-}
+const readVideos = createFeedReader(fetchFeed);
 
 function VideoCard({ video }: { video: Video }) {
   const to = { kind: "video", id: video.id } as const;
@@ -61,7 +52,7 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
   useEffect(() => {
     let current = true;
     setResult(null);
-    void loadFeeds(channels, readFeed).then((loaded) => current && setResult(loaded));
+    void loadFeeds(channels, readVideos).then((loaded) => current && setResult(loaded));
     return () => {
       current = false;
     };

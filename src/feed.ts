@@ -15,6 +15,7 @@ export interface FeedResult {
 }
 
 const PARALLEL_REQUESTS = 6;
+const FRESH_FOR = 5 * 60_000;
 
 export function parseFeed(xml: string, channel: ChannelRef): Video[] {
   const page = new DOMParser().parseFromString(xml, "text/xml");
@@ -30,17 +31,28 @@ export function parseFeed(xml: string, channel: ChannelRef): Video[] {
   return videos.filter((video) => video.id && !Number.isNaN(video.published));
 }
 
-export async function loadFeeds(
-  channels: ChannelRef[],
-  readFeed: (channelId: string) => Promise<string>,
-): Promise<FeedResult> {
+type ReadVideos = (channel: ChannelRef) => Promise<Video[]>;
+
+export function createFeedReader(fetchFeed: (channelId: string) => Promise<string>, now = Date.now): ReadVideos {
+  const recent = new Map<string, { at: number; videos: Promise<Video[]> }>();
+  return (channel) => {
+    const known = recent.get(channel.id);
+    if (known && now() - known.at < FRESH_FOR) return known.videos;
+    const videos = fetchFeed(channel.id).then((xml) => parseFeed(xml, channel));
+    recent.set(channel.id, { at: now(), videos });
+    videos.catch(() => recent.delete(channel.id));
+    return videos;
+  };
+}
+
+export async function loadFeeds(channels: ChannelRef[], readVideos: ReadVideos): Promise<FeedResult> {
   const waiting = [...channels];
   const videos: Video[] = [];
   const failed: ChannelRef[] = [];
   const work = async () => {
     for (let channel = waiting.shift(); channel; channel = waiting.shift()) {
       try {
-        videos.push(...parseFeed(await readFeed(channel.id), channel));
+        videos.push(...(await readVideos(channel)));
       } catch {
         failed.push(channel);
       }

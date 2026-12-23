@@ -20,6 +20,7 @@ export interface Library {
 
 export const UNGROUPED = "ungrouped";
 const MAX_GROUP_NAME = 50;
+const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
 export const emptyLibrary: Library = { groups: [], channels: {} };
 
@@ -30,7 +31,7 @@ const mapChannels = (library: Library, change: (channel: Channel) => Channel): L
 
 export function groupNameProblem(library: Library, name: string, renamingId?: string): string | null {
   const wanted = name.trim().toLowerCase();
-  if (!wanted) return "Enter a name";
+  if (!VISIBLE.test(name)) return "Enter a name";
   if (name.trim().length > MAX_GROUP_NAME) return `Use ${MAX_GROUP_NAME} characters or fewer`;
   const taken = library.groups.some((group) => group.id !== renamingId && group.name.toLowerCase() === wanted);
   return taken || wanted === UNGROUPED ? "That name is already used" : null;
@@ -87,12 +88,19 @@ export function keepUnsubscribed(library: Library, channelIds: string[]): Librar
   return mapChannels(library, (channel) => (kept.has(channel.id) ? { ...channel, subscribed: false } : channel));
 }
 
-export const channelsIn = (library: Library, view: string): Channel[] =>
-  byName(
+export const groupsOf = (library: Library, channelId: string): Group[] => {
+  const groupIds = library.channels[channelId]?.groupIds ?? [];
+  return library.groups.filter((group) => groupIds.includes(group.id));
+};
+
+export function channelsIn(library: Library, view: string): Channel[] {
+  const known = new Set(library.groups.map((group) => group.id));
+  return byName(
     Object.values(library.channels).filter((channel) =>
-      view === UNGROUPED ? channel.groupIds.length === 0 : channel.groupIds.includes(view),
+      view === UNGROUPED ? !channel.groupIds.some((id) => known.has(id)) : channel.groupIds.includes(view),
     ),
   );
+}
 
 const byName = (channels: Channel[]): Channel[] =>
   channels.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));

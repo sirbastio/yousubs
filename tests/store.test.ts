@@ -7,6 +7,7 @@ const size = (key: string, value: unknown) => new TextEncoder().encode(key + JSO
 function fakeSync(totalBytes = 102_400) {
   let items: Record<string, unknown> = {};
   let failure: string | null = null;
+  const writes: string[][] = [];
   const area: SyncArea = {
     get: async () => structuredClone(items),
     set: async (changes) => {
@@ -16,12 +17,14 @@ function fakeSync(totalBytes = 102_400) {
       if (sizes.some((bytes) => bytes > 8192)) throw new Error("Resource::kQuotaBytesPerItem quota exceeded");
       if (sizes.reduce((a, b) => a + b, 0) > totalBytes) throw new Error("Resource::kQuotaBytes quota exceeded");
       items = next;
+      writes.push(Object.keys(changes));
     },
   };
   return {
     area,
+    writes,
     put: (changes: Record<string, unknown>) => (items = { ...items, ...changes }),
-    failWith: (message: string) => (failure = message),
+    failWith: (message: string | null) => (failure = message),
   };
 }
 
@@ -71,7 +74,27 @@ describe("saving", () => {
   });
 });
 
+test("only what changed is written, so other computers' changes aren't overwritten", async () => {
+  const { area, writes } = fakeSync();
+  const store = createStore(area);
+  await store.update((library) => importSubscriptions(library, manyChannels(300)));
+  await store.update((library) => createGroup(library, { id: "a", name: "A" }));
+  await store.update((library) => library);
+  expect(writes.slice(1)).toEqual([["groups"]]);
+});
+
 describe("when saving fails", () => {
+  test("later changes still work", async () => {
+    const { area, failWith } = fakeSync();
+    const store = createStore(area);
+    failWith("Something else");
+    const failed = store.update((library) => createGroup(library, { id: "a", name: "A" }));
+    await expect(failed).rejects.toThrow();
+    failWith(null);
+    await store.update((library) => createGroup(library, { id: "b", name: "B" }));
+    expect((await store.load()).groups.map((g) => g.name)).toEqual(["B"]);
+  });
+
   test("a full store says so and keeps what was there", async () => {
     const { area } = fakeSync(1500);
     const store = createStore(area);
@@ -104,6 +127,18 @@ describe("loading data from another computer", () => {
     );
     put({ groups: [] });
     expect(channelsIn(await store.load(), "ungrouped").map((c) => c.name)).toEqual(["Channel number 0"]);
+  });
+
+  test("a channel that arrives before its group is in the group once that arrives", async () => {
+    const { area, put } = fakeSync();
+    const store = createStore(area);
+    await store.update((library) =>
+      setMembership(createGroup(library, { id: "tech", name: "Tech" }), manyChannels(1)[0]!, "tech", true),
+    );
+    put({ groups: [] });
+    await store.update((library) => importSubscriptions(library, manyChannels(200)));
+    put({ groups: [["tech", "Tech"]] });
+    expect(channelsIn(await store.load(), "tech").map((c) => c.name)).toEqual(["Channel number 0"]);
   });
 
   test("entries it can't read are skipped", async () => {
