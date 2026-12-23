@@ -47,4 +47,4 @@ The code runs in two places. `page.ts` runs inside YouTube's page, where it can 
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The group icons are from Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](static/licenses/material-symbols.txt).

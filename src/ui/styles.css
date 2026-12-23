@@ -33,6 +33,11 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .menu button, .picker-new { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 16px; text-align: left; }
 .menu button:hover, .picker-new:hover, .picker-group:hover { background: var(--yousubs-chip); }
 .menu button:focus-visible, .picker-new:focus-visible { outline-offset: -2px; }
+.icon-choices { display: grid; grid-template-columns: repeat(6, 40px); justify-content: center; }
+.icon-choices button { display: grid; place-items: center; height: 40px; border-radius: 8px; }
+.icon-choices button:hover { background: var(--yousubs-chip); }
+.icon-choices button[aria-pressed="true"] { background: var(--yousubs-text); color: var(--yousubs-page); }
+.icon-choices button:focus-visible { outline-offset: -2px; }
 .picker-title { padding: 6px 16px 8px; font-weight: 500; overflow-wrap: anywhere; }
 .picker-groups { max-height: 280px; overflow: auto; }
 .picker-group { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 16px; cursor: pointer; overflow-wrap: anywhere; }

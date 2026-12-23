@@ -11,6 +11,7 @@ import {
   endSubscriptions,
   removeChannels,
   renameGroup,
+  setGroupIcon,
   setMembership,
   stillUnsubscribed,
   unsubscribedSince,
@@ -82,6 +83,16 @@ describe("groups", () => {
     library = renameGroup(library, "tech", "  Gadgets ");
     expect(library.groups.map((g) => g.name)).toEqual(["Gadgets", "Favourites"]);
     expect(names(library, "tech")).toEqual(["Marques Brownlee"]);
+  });
+
+  test("a group's icon can be changed, survives a rename, and can go back to the folder", () => {
+    let library = setGroupIcon(withGroups(), "tech", "computer");
+    library = renameGroup(library, "tech", "Gadgets");
+    expect(library.groups).toEqual([
+      { id: "tech", name: "Gadgets", icon: "computer" },
+      { id: "fav", name: "Favourites" },
+    ]);
+    expect(setGroupIcon(library, "tech").groups[0]).toStrictEqual({ id: "tech", name: "Gadgets" });
   });
 
   test("a group name must be present, short, unique and not Ungrouped", () => {

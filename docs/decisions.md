@@ -16,6 +16,10 @@ They follow the user's Chrome profile without an account or server. Chrome allow
 
 Two computers changing the same item at once keep only the later change. If that loses a group, its subscribed channels show in Ungrouped.
 
+## Groups choose from a fixed set of icons
+
+They are outline icons in the weight YouTube's sidebar uses, so a group looks like one of YouTube's own rows. Only the icon's key is saved, next to the group's name. A key this version doesn't know shows as a folder and stays saved, in case it came from a newer version. Ungrouped always has the folder.
+
 ## Videos come from YouTube's public feeds, not its API
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.

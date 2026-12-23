@@ -11,6 +11,7 @@ export interface Channel extends ChannelRef {
 export interface Group {
   id: string;
   name: string;
+  icon?: string;
 }
 
 export interface Library {
@@ -45,6 +46,15 @@ export const createGroup = (library: Library, group: Group): Library => ({
 export const renameGroup = (library: Library, groupId: string, name: string): Library => ({
   ...library,
   groups: library.groups.map((group) => (group.id === groupId ? { ...group, name: name.trim() } : group)),
+});
+
+export const setGroupIcon = (library: Library, groupId: string, icon?: string): Library => ({
+  ...library,
+  groups: library.groups.map((group) => {
+    if (group.id !== groupId) return group;
+    const { id, name } = group;
+    return icon ? { id, name, icon } : { id, name };
+  }),
 });
 
 const dropUnused = (library: Library): Library => ({

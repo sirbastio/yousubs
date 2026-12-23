@@ -4,6 +4,7 @@ import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state
 import type { PageChannel } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { focusFirst } from "./focus";
+import { GroupIcon } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
 import { CheckIcon, FolderIcon, PlusIcon } from "./icons";
 import { Popover } from "./popover";
@@ -41,6 +42,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
                     else box.checked = !member;
                   }}
                 />
+                <GroupIcon icon={group.icon} />
                 <span>{group.name}</span>
               </label>
             </li>

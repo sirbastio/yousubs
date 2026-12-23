@@ -307,6 +307,7 @@ const scenarios = {
     await subscribeOnYouTube(page);
     const note = on.sidebar.getByRole("button", { name: "1 unsubscribed" });
     await note.click();
+    await on.sidebar.locator(".gone span").first().waitFor();
     assert.deepEqual(await on.sidebar.locator(".gone span").allInnerTexts(), [VERITASIUM.name]);
     await shot("asks");
     await on.sidebar.getByRole("button", { name: "Keep all" }).click();
@@ -411,6 +412,39 @@ const scenarios = {
     await on.sidebar.getByLabel("Group name").fill("Gadgets");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
+  },
+
+  async "a group's icon shows in the sidebar and the picker, and survives a reload"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    await on.addToNewGroup("Tech");
+    const icon = (place) => place.locator("svg").first().innerHTML();
+    const row = on.sidebar.locator("a", { hasText: "Tech" });
+    const folder = await icon(on.sidebar.locator("a", { hasText: "Ungrouped" }));
+    assert.equal(await icon(row), folder);
+    const choose = async (name) => {
+      await row.hover();
+      await on.sidebar.getByRole("button", { name: "Options for Tech" }).click();
+      await on.sidebar.getByRole("button", { name: "Change icon" }).click();
+      const choice = on.sidebar.getByRole("button", { name, exact: true });
+      await choice.waitFor();
+      await shot(`choosing-${name}`);
+      const drawn = await icon(choice);
+      await choice.click();
+      await choice.waitFor({ state: "detached" });
+      return drawn;
+    };
+    const music = await choose("Music");
+    assert.notEqual(music, folder);
+    assert.equal(await icon(row), music);
+    await page.reload();
+    await row.waitFor();
+    assert.equal(await icon(row), music);
+    await on.button.click();
+    assert.equal(await icon(on.picker.locator(".picker-group")), music);
+    await shot("picker");
+    await page.keyboard.press("Escape");
+    await choose("Folder");
+    assert.equal(await icon(row), folder);
   },
 
   async "only the open group looks selected in the sidebar"({ page, on, shot }) {
