@@ -57,7 +57,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 
 .sidebar { width: 204px; -webkit-font-smoothing: antialiased; }
 :host([apart]) .sidebar { width: 228px; padding: 12px; border-top: 1px solid var(--yousubs-line); }
-.side-link { display: flex; align-items: center; gap: 24px; width: 100%; height: 40px; margin-bottom: 2px; padding: 0 12px; border-radius: 20px; text-align: left; }
+.side-link { display: flex; align-items: center; gap: 24px; width: 100%; height: 40px; margin-bottom: 2px; padding: 0 12px; border-radius: 20px; text-align: left; user-select: none; }
 .side-link:hover { background: var(--yousubs-chip); }
 .side-link[aria-current="page"] { background: var(--yousubs-chip); font-weight: 500; }
 .side-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -71,13 +71,18 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .side-items { position: relative; min-width: 0; min-height: 0; margin-left: 15px; padding-left: 2px; overflow: clip; overflow-clip-margin: 4px; }
 .side-items::before { content: ""; position: absolute; top: 0; bottom: 22px; left: 0; width: 7px; border: solid var(--yousubs-line); border-width: 0 0 1px 1px; border-bottom-left-radius: 6px 12px; pointer-events: none; }
 .side-row { position: relative; }
+.arranging .side-row { transition: translate 0.2s; }
+.arranging .side-row.aside-up { translate: 0 calc(-100% - 2px); }
+.arranging .side-row.aside-down { translate: 0 calc(100% + 2px); }
+.arranging .side-row.dragged { z-index: 1; translate: 0 var(--yousubs-drag); transition: none; cursor: grabbing; }
+.dragged .side-link { outline: none; background: linear-gradient(var(--yousubs-chip-hover) 0 0) var(--yousubs-page); cursor: inherit; }
 .side-more { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; opacity: 0; }
 .side-more:hover { background: var(--yousubs-chip); }
 .side-more svg { width: 20px; height: 20px; }
 .side-row:hover .side-more, .side-more:focus-visible, .side-more[aria-expanded="true"] { opacity: 1; }
 .side-row:has(.side-more):hover .side-count, .side-row:has(.side-more:focus-visible, .side-more[aria-expanded="true"]) .side-count { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
-  .side-fold, .side-header svg { transition: none; }
+  .side-fold, .side-header svg, .arranging .side-row { transition: none; }
 }
 
 .group-view { container-type: inline-size; min-height: 100vh; }

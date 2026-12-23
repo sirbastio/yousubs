@@ -223,6 +223,34 @@ const scenarios = {
     await shot("group");
   },
 
+  async "2b a group dragged to a new place stays there after a reload"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, "", "g1"]], [["g1", "One"], ["g2", "Two"], ["g3", "Three"]]));
+    const link = (name) => on.sidebar.locator("a", { hasText: name });
+    const expectOrder = async (...names) => {
+      await on.sidebar.locator(`li:nth-child(1) a:has-text("${names[0]}")`).waitFor();
+      assert.deepEqual(await on.sidebar.locator("a .side-name").allInnerTexts(), [...names, "Ungrouped"]);
+    };
+    await expectOrder("One", "Two", "Three");
+    await link("One").scrollIntoViewIfNeeded();
+    const address = page.url();
+    const from = await link("Three").boundingBox();
+    const to = await link("One").boundingBox();
+    await page.mouse.move(from.x + 60, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 60, to.y + 18, { steps: 10 });
+    await on.sidebar.locator(".dragged", { hasText: "Three" }).waitFor();
+    await shot("dragging");
+    await page.mouse.up();
+    await expectOrder("Three", "One", "Two");
+    assert.equal(page.url(), address);
+    await page.reload();
+    await expectOrder("Three", "One", "Two");
+    await on.openGroup("One");
+    await shot("after-reload");
+  },
+
   async "3 latest videos of three channels, with a Shorts switch"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
