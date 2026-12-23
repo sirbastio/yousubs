@@ -1,15 +1,13 @@
-import type { SubscriptionPage } from "./subscription-list";
 import type { PageChannel } from "./youtube-data";
 
 export type Destination =
   | { kind: "group"; view: string }
-  | { kind: "import" }
   | { kind: "channel"; id: string }
   | { kind: "video"; id: string };
 
 interface Questions {
   channels: { ask: null; answer: PageChannel[] };
-  subscriptions: { ask: null; answer: SubscriptionPage };
+  visitor: { ask: null; answer: { account: string | null; sidebar: string[] } };
   go: { ask: Destination; answer: boolean };
 }
 

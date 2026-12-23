@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelsIn, createGroup, emptyLibrary, importSubscriptions, setMembership } from "../src/library";
+import { channelsIn, createGroup, emptyLibrary, importSubscriptions, removeChannels, setMembership } from "../src/library";
 import { type SyncArea, createStore } from "../src/store";
 
 const size = (key: string, value: unknown) => new TextEncoder().encode(key + JSON.stringify(value)).length;
@@ -61,6 +61,16 @@ describe("saving", () => {
     await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(5), true));
     await store.update(() => emptyLibrary);
     expect(await store.load()).toEqual(emptyLibrary);
+  });
+
+  test("a removed subscription is still remembered as removed after saving", async () => {
+    const { area } = fakeSync();
+    const store = createStore(area);
+    const subscribed = manyChannels(2);
+    await store.update((library) => importSubscriptions(library, "a1b2c3d4", subscribed, true));
+    await store.update((library) => removeChannels(library, [subscribed[0]!.id]));
+    await store.update((library) => importSubscriptions(library, "a1b2c3d4", subscribed, true));
+    expect(channelsIn(await store.load(), "ungrouped").map((c) => c.name)).toEqual(["Channel number 1"]);
   });
 
   test("two changes at once are both kept", async () => {

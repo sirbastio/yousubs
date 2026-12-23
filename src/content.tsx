@@ -1,11 +1,11 @@
 import { type ComponentChild, render } from "preact";
-import { openPlace } from "./addresses";
+import { viewAt } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
+import { refreshWhenDue } from "./refresh";
 import { currentLibrary, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
-import { ImportDialog } from "./ui/import-dialog";
 import { Message } from "./ui/message";
 import { Sidebar } from "./ui/sidebar";
 import styles from "./ui/styles.css";
@@ -71,17 +71,11 @@ function placeView(openView: string | null): void {
 }
 
 function refresh(): void {
-  const place = openPlace(location.href);
-  const openView = place?.kind === "group" ? place.view : null;
+  const openView = viewAt(location.href);
   placeButton();
   placeSidebar(openView);
   placeView(openView);
-  overlay.show(
-    <>
-      <Message />
-      {place?.kind === "import" && <ImportDialog />}
-    </>,
-  );
+  overlay.show(<Message />);
 }
 
 let waiting = 0;
@@ -97,9 +91,13 @@ async function run(): Promise<void> {
   document.body.append(overlay.element);
   new MutationObserver(refreshSoon).observe(document.documentElement, { childList: true, subtree: true });
   onChange(refreshSoon);
-  document.addEventListener("yt-navigate-finish", refreshSoon);
+  document.addEventListener("yt-navigate-finish", () => {
+    refreshSoon();
+    void refreshWhenDue();
+  });
   window.addEventListener("popstate", refreshSoon);
   refresh();
+  await refreshWhenDue();
 }
 
 void run();

@@ -6,7 +6,8 @@ A Chrome extension that sorts YouTube channels into your own groups and lets you
 
 - **Add to group** sits next to Subscribe on every channel page, video and Short. On a video by several creators it asks which one. A channel can be in several groups, subscribed or not.
 - **Your groups** are in YouTube's sidebar. Open one to see its channels' latest videos, newest first, with Shorts behind a switch.
-- **Import** brings in the channels you already subscribe to. They wait in Ungrouped until you sort them.
+- **Your subscriptions** appear in Ungrouped by themselves, ready to sort. YouSubs checks for new ones about once a day, and **Refresh now** checks at once. A channel you remove stays away until you add it to a group.
+- **Unsubscribed on YouTube?** YouSubs asks before removing anything.
 - **No account, server or API key.** Groups sync through your own Chrome profile. See [PRIVACY.md](PRIVACY.md).
 
 YouSubs is an independent project, not affiliated with or endorsed by YouTube or Google.
@@ -36,6 +37,7 @@ The code runs in two places. `page.ts` runs inside YouTube's page, where it can 
 ## Known limits
 
 - A group shows each channel's 15 or so most recent videos, because that's all YouTube's feeds include.
+- YouTube's subscriptions page may stop at 200 channels. When it lists exactly 200, YouSubs adds them but can't tell which ones you've unsubscribed from.
 - YouTube can change its pages at any time, which may hide the button or sidebar until YouSubs is updated.
 - Uninstalling may delete your groups.
 

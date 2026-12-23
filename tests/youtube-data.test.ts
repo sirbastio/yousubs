@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "../src/youtube-data";
+import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionsFromPage } from "../src/youtube-data";
 
 const id = "UCBJycsmduvYEL83R_U4JriQ";
 const picture = { thumbnails: [{ url: "https://yt3.ggpht.com/small" }, { url: "https://yt3.ggpht.com/large" }] };
@@ -113,15 +113,15 @@ describe("finding the channel in YouTube's page data", () => {
     expect(channelsFromShort(undefined)).toEqual([]);
   });
 
-  test("a row on the subscriptions page", () => {
-    const row = { channelId: id, title: { simpleText: "Marques Brownlee" }, thumbnail: picture };
-    expect(subscriptionFromRow(row)).toEqual(expected);
-    expect(subscriptionFromRow({ channelId: "not a channel", title: { simpleText: "x" } })).toBeNull();
-  });
-
-  test("a protocol-relative picture address becomes https", () => {
-    const row = { channelId: id, title: { simpleText: "A" }, thumbnail: { thumbnails: [{ url: "//yt3.ggpht.com/x" }] } };
-    expect(subscriptionFromRow(row)?.avatar).toBe("https://yt3.ggpht.com/x");
+  test("on the subscriptions page, with a protocol-relative picture address made https", () => {
+    const title = { simpleText: "Marques Brownlee" };
+    const thumbnail = { thumbnails: [{ url: "//yt3.ggpht.com/small" }] };
+    const items = [{ channelRenderer: { channelId: id, title, thumbnail } }, { channelRenderer: { channelId: "odd", title } }];
+    const shelf = { shelfRenderer: { content: { expandedShelfContentsRenderer: { items } } } };
+    const contents = [{ itemSectionRenderer: { contents: [shelf] } }];
+    const tabs = [{ tabRenderer: { content: { sectionListRenderer: { contents } } } }];
+    const data = { contents: { twoColumnBrowseResultsRenderer: { tabs } } };
+    expect(subscriptionsFromPage(data)).toEqual({ rows: 2, more: false, channels: [expected] });
   });
 });
 

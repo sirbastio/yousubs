@@ -76,8 +76,21 @@ export function channelsFromShort(data: unknown): PageChannel[] {
   return only ? [only] : collaborators(command);
 }
 
-export const subscriptionFromRow = (row: unknown): PageChannel | null =>
-  pageChannel(at(row, "channelId"), at(row, "title", "simpleText"), at(row, "thumbnail"));
+export function subscriptionsFromPage(data: unknown): { rows: number; more: boolean; channels: PageChannel[] } {
+  const sections = list(at(data, "contents", "twoColumnBrowseResultsRenderer", "tabs"))
+    .flatMap((tab) => list(at(tab, "tabRenderer", "content", "sectionListRenderer", "contents")));
+  const items = sections
+    .flatMap((section) => list(at(section, "itemSectionRenderer", "contents")))
+    .flatMap((shelf) => list(at(shelf, "shelfRenderer", "content", "expandedShelfContentsRenderer", "items")));
+  const rows = items.map((item) => at(item, "channelRenderer")).filter((row) => row !== undefined);
+  return {
+    rows: rows.length,
+    more: [...sections, ...items].some((entry) => at(entry, "continuationItemRenderer") !== undefined),
+    channels: rows
+      .map((row) => pageChannel(at(row, "channelId"), at(row, "title", "simpleText"), at(row, "thumbnail")))
+      .filter((channel) => channel !== null),
+  };
+}
 
 const linkedPage = (entry: unknown): unknown =>
   at(entry, "guideEntryRenderer", "navigationEndpoint", "browseEndpoint", "browseId");

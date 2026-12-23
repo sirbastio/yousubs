@@ -12,6 +12,7 @@ import {
   removeChannels,
   renameGroup,
   setMembership,
+  stillUnsubscribed,
   unsubscribedSince,
 } from "../src/library";
 
@@ -89,6 +90,26 @@ describe("groups", () => {
     expect(names(library, "ungrouped")).toEqual([]);
   });
 
+  test("a removed channel stays away while it is still subscribed to", () => {
+    let library = removeChannels(imported(mine, mkbhd, veritasium), [mkbhd.id]);
+    library = importSubscriptions(library, mine, [mkbhd, veritasium], true);
+    expect(names(library, "ungrouped")).toEqual(["Veritasium"]);
+    expect(unsubscribedSince(library, mine, [veritasium])).toEqual([]);
+  });
+
+  test("a removed channel comes back when it is added to a group", () => {
+    const library = setMembership(removeChannels(importSubscriptions(withGroups(), mine, [mkbhd], true), [mkbhd.id]), mkbhd, "tech", true);
+    expect(names(library, "tech")).toEqual(["Marques Brownlee"]);
+  });
+
+  test("a removed channel that is unsubscribed from, then subscribed to again, is new", () => {
+    let library = removeChannels(imported(mine, mkbhd, veritasium), [mkbhd.id]);
+    library = importSubscriptions(library, mine, [veritasium], true);
+    expect(library.channels[mkbhd.id]).toBeUndefined();
+    library = importSubscriptions(library, mine, [mkbhd, veritasium], true);
+    expect(names(library, "ungrouped")).toEqual(["Marques Brownlee", "Veritasium"]);
+  });
+
   test("channels are listed by name, ignoring case", () => {
     let library = emptyLibrary;
     library = importSubscriptions(library, mine, [
@@ -125,6 +146,14 @@ describe("importing subscriptions", () => {
     expect(unsubscribedSince(library, mine, [mkbhd])).toEqual([]);
     library = importSubscriptions(library, mine, [mkbhd, veritasium], true);
     expect(unsubscribedSince(library, mine, [mkbhd]).map((c) => c.name)).toEqual(["Veritasium"]);
+  });
+
+  test("an unsubscribed channel waits for an answer until it is kept or removed", () => {
+    const library = imported(mine, mkbhd, veritasium);
+    const waiting = (after: Library) => stillUnsubscribed(after, mine, [veritasium.id]).map((c) => c.name);
+    expect(waiting(library)).toEqual(["Veritasium"]);
+    expect(waiting(keepUnsubscribed(library, mine, [veritasium.id]))).toEqual([]);
+    expect(waiting(removeChannels(library, [veritasium.id]))).toEqual([]);
   });
 
   test("importing from a second account never reports the first account's channels", () => {

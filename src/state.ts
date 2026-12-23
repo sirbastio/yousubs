@@ -7,9 +7,18 @@ interface State {
   library: Library;
   avatars: Record<string, string>;
   message: string | null;
+  account: string | null;
+  refreshing: boolean;
+  refreshes: Record<string, Refresh>;
+}
+
+export interface Refresh {
+  next: number;
+  gone: string[];
 }
 
 const AVATARS_KEY = "avatars";
+const REFRESHES_KEY = "refreshes";
 const MESSAGE_TIME = 8000;
 
 const store = createStore({
@@ -17,11 +26,18 @@ const store = createStore({
   set: (items) => chrome.storage.sync.set(items),
 });
 
-let state: State = { library: emptyLibrary, avatars: {}, message: null };
+let state: State = {
+  library: emptyLibrary,
+  avatars: {},
+  message: null,
+  account: null,
+  refreshing: false,
+  refreshes: {},
+};
 const listeners = new Set<() => void>();
 let messageTimer = 0;
 
-function setState(change: Partial<State>): void {
+export function setState(change: Partial<State>): void {
   state = { ...state, ...change };
   for (const listener of listeners) listener();
 }
@@ -47,18 +63,30 @@ export function showMessage(message: string | null): void {
   if (message) messageTimer = window.setTimeout(() => setState({ message: null }), MESSAGE_TIME);
 }
 
-const loadAvatars = async (): Promise<Record<string, string>> =>
-  ((await chrome.storage.local.get(AVATARS_KEY))[AVATARS_KEY] as Record<string, string> | undefined) ?? {};
+async function loadLocal<T>(key: string): Promise<Record<string, T>> {
+  return ((await chrome.storage.local.get(key))[key] as Record<string, T> | undefined) ?? {};
+}
+
+const loadAvatars = () => loadLocal<string>(AVATARS_KEY);
+export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
+
+export async function saveRefresh(account: string, refresh: Refresh): Promise<void> {
+  const refreshes = { ...(await loadRefreshes()), [account]: refresh };
+  await chrome.storage.local.set({ [REFRESHES_KEY]: refreshes });
+  setState({ refreshes });
+}
 
 export async function start(): Promise<void> {
   const refresh = async () => setState({ library: await store.load() });
   chrome.storage.onChanged.addListener(async (_changes, area) => {
     if (area === "sync") await refresh();
-    if (area === "local") setState({ avatars: await loadAvatars() });
+    if (area === "local") setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes() });
   });
-  setState({ avatars: await loadAvatars() });
+  setState({ avatars: await loadAvatars(), refreshes: await loadRefreshes() });
   await refresh();
 }
+
+const isShown = (channelId: string): boolean => state.library.channels[channelId]?.hidden === false;
 
 export async function saveLibrary(change: (library: Library) => Library): Promise<{ problem: string | null }> {
   try {
@@ -66,7 +94,7 @@ export async function saveLibrary(change: (library: Library) => Library): Promis
   } catch (error) {
     return { problem: (error as Error).message };
   }
-  if (Object.keys(state.avatars).some((id) => !state.library.channels[id])) await changeAvatars({});
+  if (Object.keys(state.avatars).some((id) => !isShown(id))) await changeAvatars({});
   return { problem: null };
 }
 
@@ -79,13 +107,13 @@ export async function changeLibrary(change: (library: Library) => Library): Prom
 const changeAvatars = (found: Record<string, string>): Promise<void> =>
   navigator.locks.request("yousubs-avatars", async () => {
     const all = Object.entries({ ...(await loadAvatars()), ...found });
-    const avatars = Object.fromEntries(all.filter(([id]) => state.library.channels[id]));
+    const avatars = Object.fromEntries(all.filter(([id]) => isShown(id)));
     setState({ avatars });
     await chrome.storage.local.set({ [AVATARS_KEY]: avatars });
   });
 
 export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
-  const found = channels.filter(({ id, avatar }) => avatar && state.avatars[id] !== avatar);
+  const found = channels.filter(({ id, avatar }) => avatar && isShown(id) && state.avatars[id] !== avatar);
   if (found.length > 0) await changeAvatars(Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])));
 }
 

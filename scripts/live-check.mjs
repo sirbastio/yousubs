@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gunzipSync } from "node:zlib";
 import { JSDOM } from "jsdom";
 import { openYouTubeWithExtension } from "./browser.mjs";
 
@@ -112,14 +111,16 @@ async function feedOf({ id }) {
 }
 
 async function pretendSubscribedTo(page, channels, account = FIRST_ACCOUNT) {
-  await page.route("**/youtubei/v1/browse?**", async (route) => {
-    if (!gunzipSync(route.request().postDataBuffer()).includes('"FEchannels"')) return route.continue();
-    const responseContext = { mainAppWebResponseContext: { loggedOut: false } };
+  await page.route("**/feed/channels", (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
     const items = channels.map(({ id, name }) => ({ channelRenderer: { channelId: id, title: { simpleText: name } } }));
     const shelf = { shelfRenderer: { content: { expandedShelfContentsRenderer: { items } } } };
-    const content = { sectionListRenderer: { contents: [{ itemSectionRenderer: { contents: [shelf] } }] } };
-    const tabs = [{ tabRenderer: { selected: true, content } }];
-    return route.fulfill({ json: { responseContext, contents: { twoColumnBrowseResultsRenderer: { tabs } } } });
+    const contents = [{ itemSectionRenderer: { contents: [shelf] } }];
+    const tabs = [{ tabRenderer: { content: { sectionListRenderer: { contents } } } }];
+    const data = JSON.stringify({ contents: { twoColumnBrowseResultsRenderer: { tabs } } });
+    const config = JSON.stringify({ DATASYNC_ID: account });
+    const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${data};</script>`;
+    return route.fulfill({ contentType: "text/html", body });
   });
   await page.evaluate((account) => {
     window.ytcfg.set("LOGGED_IN", true);
@@ -164,23 +165,6 @@ const scenarios = {
     }
     await shot("second-channel");
     assert.equal(await page.evaluate(() => window.sameDocument), true);
-  },
-
-  async "import opened by address waits to be asked"({ page, on, shot }) {
-    await on.visit(MKBHD.handle);
-    await page.evaluate(() => {
-      window.ytcfg.set("LOGGED_IN", false);
-      const endpoint = {
-        commandMetadata: { webCommandMetadata: { url: "/feed/channels?yousubs=import", webPageType: "WEB_PAGE_TYPE_BROWSE" } },
-        browseEndpoint: { browseId: "FEchannels" },
-      };
-      document.querySelector("ytd-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, detail: { endpoint } }));
-    });
-    const dialog = page.locator("#yousubs-overlay dialog");
-    await dialog.getByRole("button", { name: "Import" }).waitFor();
-    await shot("waiting");
-    await dialog.getByRole("button", { name: "Import" }).click();
-    await dialog.getByText("Sign in to YouTube first").waitFor();
   },
 
   async "2 two new groups survive a reload"({ page, on, shot }) {
@@ -285,49 +269,34 @@ const scenarios = {
     await shot("group");
   },
 
-  async "9 re-import asks only about the unsubscribed channel, and keep keeps it"({ page, on, shot }) {
+  async "8 subscriptions fill Ungrouped by themselves, and a removed one stays away"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    await pretendSubscribedTo(page, [MKBHD, VERITASIUM]);
+    await on.openGroup("Ungrouped");
+    await page.getByText("Added 2 subscriptions to Ungrouped.").waitFor();
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+    await shot("filled");
+    await on.view.getByRole("button", { name: `Remove ${VERITASIUM.name} from YouSubs` }).click();
+    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
+    await page.getByText("No new subscriptions.").waitFor();
+    assert.deepEqual(await on.names("channels"), [MKBHD.name]);
+  },
+
+  async "9 a refresh asks only about the unsubscribed channel, and keep keeps it"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, FIRST, "g1"], [KURZGESAGT, "", "g1"]], [["g1", "Science"]]));
     await pretendSubscribedTo(page, [MKBHD]);
-    await on.sidebar.getByText("Import subscriptions").click();
-    const dialog = page.locator("#yousubs-overlay dialog");
-    await dialog.getByText("You've unsubscribed").waitFor();
-    assert.deepEqual(await dialog.locator(".gone span").allInnerTexts(), [VERITASIUM.name]);
+    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
+    const note = on.sidebar.getByRole("button", { name: "1 unsubscribed" });
+    await note.click();
+    assert.deepEqual(await on.sidebar.locator(".gone span").allInnerTexts(), [VERITASIUM.name]);
     await shot("asks");
-    await dialog.getByRole("button", { name: "Keep all" }).click();
+    await on.sidebar.getByRole("button", { name: "Keep all" }).click();
+    await note.waitFor({ state: "detached" });
     await on.openGroup("Science");
     await on.view.getByRole("tab", { name: "Channels" }).click();
     assert.deepEqual(await on.names("channels"), [KURZGESAGT.name, MKBHD.name, VERITASIUM.name]);
-  },
-
-  async "import can be left with Escape and started again"({ page, on }) {
-    await on.visit(MKBHD.handle);
-    const run = await extensionWorld(page);
-    await run(saved([[MKBHD, FIRST], [VERITASIUM, FIRST]]));
-    await pretendSubscribedTo(page, [MKBHD]);
-    const dialog = page.locator("#yousubs-overlay dialog");
-    for (let round = 0; round < 2; round++) {
-      await on.sidebar.getByText("Import subscriptions").click();
-      await dialog.getByText("You've unsubscribed").waitFor();
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "detached" });
-      await on.view.getByRole("heading", { level: 1, name: "Ungrouped" }).waitFor();
-    }
-    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
-  },
-
-  async "leaving during an import stops it"({ page, on }) {
-    await on.visit(`${MKBHD.handle}/videos`);
-    await pretendSubscribedTo(page, []);
-    await on.sidebar.getByText("Import subscriptions").click();
-    await page.locator("#yousubs-overlay dialog").getByText("Reading your subscriptions").waitFor();
-    await page.goBack();
-    await page.locator("#yousubs-overlay dialog").waitFor({ state: "detached" });
-    await page.waitForTimeout(700);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(2500);
-    assert.equal(await page.evaluate(() => window.scrollY), 0);
   },
 
   async "a video by several creators offers each real channel"({ page, on, shot }) {
@@ -344,19 +313,17 @@ const scenarios = {
     await on.button.getByText("Funny").waitFor();
   },
 
-  async "importing from a second account leaves the first account's channels alone"({ page, on, shot }) {
+  async "a second account leaves the first account's channels alone"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, FIRST]], [["g1", "Tech"]]));
     await pretendSubscribedTo(page, [KURZGESAGT], SECOND_ACCOUNT);
-    await on.sidebar.getByText("Import subscriptions").click();
-    const dialog = page.locator("#yousubs-overlay dialog");
-    await dialog.getByText("Found 1 subscription. 1 new in Ungrouped.").waitFor();
-    assert.equal(await dialog.getByText("You've unsubscribed").count(), 0);
-    await shot("second-account");
-    await dialog.getByRole("button", { name: "Open Ungrouped" }).click();
-    await on.view.getByRole("heading", { level: 1, name: "Ungrouped" }).waitFor();
+    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
+    await page.getByText("Added 1 subscription to Ungrouped.").waitFor();
+    assert.equal(await on.sidebar.getByText("unsubscribed").count(), 0);
+    await on.openGroup("Ungrouped");
     assert.deepEqual(await on.names("channels"), [KURZGESAGT.name, VERITASIUM.name]);
+    await shot("second-account");
   },
 
   async "the button follows from one Short to the next"({ page, on, shot }) {
@@ -430,10 +397,10 @@ const scenarios = {
     await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
   },
 
-  async "signed out, import asks for sign-in"({ page, on, shot }) {
+  async "signed out, refreshing asks for sign-in"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
-    await on.sidebar.getByText("Import subscriptions").click();
-    await page.locator("#yousubs-overlay dialog").getByText("Sign in to YouTube first").waitFor();
+    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
+    await page.getByText("Sign in to YouTube first").waitFor();
     await shot("signed-out");
   },
 

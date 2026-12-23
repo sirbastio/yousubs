@@ -1,14 +1,14 @@
 import { useState } from "preact/hooks";
 import { UNGROUPED, channelsIn } from "../library";
+import { refreshNow } from "../refresh";
 import { useYouSubs } from "../state";
 import { Channels } from "./channels";
-import { Link } from "./link";
 import { Videos } from "./videos";
 
 type Tab = "videos" | "channels";
 
 export function GroupView({ view }: { view: string }) {
-  const { library } = useYouSubs();
+  const { library, refreshing } = useYouSubs();
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
   const [showShorts, setShowShorts] = useState(false);
   const name = view === UNGROUPED ? "Ungrouped" : library.groups.find((group) => group.id === view)?.name;
@@ -26,9 +26,14 @@ export function GroupView({ view }: { view: string }) {
         <h1>{name}</h1>
         <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
         {view === UNGROUPED && (
-          <Link to={{ kind: "import" }} class="pill push-right">
-            Import subscriptions
-          </Link>
+          <button
+            type="button"
+            class="pill push-right"
+            aria-disabled={refreshing}
+            onClick={() => !refreshing && refreshNow()}
+          >
+            {refreshing ? "Refreshing…" : "Refresh now"}
+          </button>
         )}
       </header>
       <div class="view-bar">

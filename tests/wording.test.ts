@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { relativeTime, viewCount } from "../src/wording";
+import { refreshed, relativeTime, viewCount } from "../src/wording";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 
@@ -22,4 +22,12 @@ test.each([
   [5_635_054, "5.6M views"],
 ])("%d views reads as %s", (views, words) => {
   expect(viewCount(views)).toBe(words);
+});
+
+test("refreshing says what is new, and when the list may be cut off", () => {
+  expect(refreshed({ found: 200, added: 200, complete: true })).toBe("Added 200 subscriptions to Ungrouped.");
+  expect(refreshed({ found: 9, added: 1, complete: true })).toBe("Added 1 subscription to Ungrouped.");
+  expect(refreshed({ found: 9, added: 0, complete: true })).toBe("No new subscriptions.");
+  expect(refreshed({ found: 0, added: 0, complete: false })).toBe("YouTube didn't show any subscriptions.");
+  expect(refreshed({ found: 200, added: 0, complete: false })).toMatch(/^No new subscriptions\. .*unsubscribed/);
 });

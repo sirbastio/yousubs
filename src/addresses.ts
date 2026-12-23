@@ -4,8 +4,6 @@ export function addressOf(destination: Destination): string {
   switch (destination.kind) {
     case "group":
       return `/feed/subscriptions?yousubs=${encodeURIComponent(destination.view)}`;
-    case "import":
-      return "/feed/channels?yousubs=import";
     case "channel":
       return `/channel/${destination.id}`;
     case "video":
@@ -13,10 +11,7 @@ export function addressOf(destination: Destination): string {
   }
 }
 
-export function openPlace(address: string): { kind: "group"; view: string } | { kind: "import" } | null {
+export function viewAt(address: string): string | null {
   const url = new URL(address);
-  const place = url.searchParams.get("yousubs");
-  if (!place) return null;
-  if (url.pathname === "/feed/subscriptions") return { kind: "group", view: place };
-  return url.pathname === "/feed/channels" && place === "import" ? { kind: "import" } : null;
+  return url.pathname === "/feed/subscriptions" ? url.searchParams.get("yousubs") || null : null;
 }

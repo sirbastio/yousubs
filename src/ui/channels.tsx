@@ -10,7 +10,7 @@ export function Channels({ channels, view }: { channels: Channel[]; view: string
     return (
       <p class="empty">
         {view === UNGROUPED
-          ? "Nothing here. Channels land in Ungrouped when you import them, or when they leave their last group."
+          ? "Nothing here. Your YouTube subscriptions land here by themselves, and so do channels that leave their last group."
           : "No channels yet. Use the Add to group button on any channel or video."}
       </p>
     );

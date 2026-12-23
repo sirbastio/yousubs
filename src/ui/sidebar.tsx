@@ -1,11 +1,13 @@
 import { useRef, useState } from "preact/hooks";
-import { type Group, UNGROUPED, channelsIn, createGroup, deleteGroup, renameGroup } from "../library";
+import { type Group, UNGROUPED, channelsIn, createGroup, deleteGroup, renameGroup, stillUnsubscribed } from "../library";
+import { refreshNow } from "../refresh";
 import { changeLibrary, newGroupId, useYouSubs } from "../state";
 import { focusFirst } from "./focus";
 import { GroupNameForm } from "./group-name-form";
-import { FolderIcon, ImportIcon, MoreIcon, PlusIcon } from "./icons";
+import { FolderIcon, InfoIcon, MoreIcon, PlusIcon, RefreshIcon } from "./icons";
 import { Link, openDestination } from "./link";
 import { Popover } from "./popover";
+import { Unsubscribed } from "./unsubscribed";
 
 interface GroupMenuProps {
   group: Group;
@@ -64,7 +66,8 @@ function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
 }
 
 export function Sidebar({ openView }: { openView: string | null }) {
-  const { library } = useYouSubs();
+  const { library, account, refreshing, refreshes } = useYouSubs();
+  const gone = account ? stillUnsubscribed(library, account, refreshes[account]?.gone ?? []) : [];
   const [naming, setNaming] = useState(false);
   const newGroup = useRef<HTMLButtonElement>(null);
   const finishNaming = () => {
@@ -112,9 +115,22 @@ export function Sidebar({ openView }: { openView: string | null }) {
           <PlusIcon /> <span class="side-name">New group</span>
         </button>
       )}
-      <Link to={{ kind: "import" }} class="side-link">
-        <ImportIcon /> <span class="side-name">Import subscriptions</span>
-      </Link>
+      {account && gone.length > 0 && (
+        <Popover
+          label={`${gone.length} unsubscribed`}
+          class="side-link"
+          button={
+            <>
+              <InfoIcon /> <span class="side-name">{gone.length} unsubscribed</span>
+            </>
+          }
+        >
+          {() => <Unsubscribed account={account} gone={gone} onDone={() => newGroup.current?.focus()} />}
+        </Popover>
+      )}
+      <button type="button" class="side-link" aria-disabled={refreshing} onClick={() => !refreshing && refreshNow()}>
+        <RefreshIcon /> <span class="side-name">{refreshing ? "Refreshing…" : "Refresh now"}</span>
+      </button>
     </nav>
   );
 }

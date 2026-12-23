@@ -16,10 +16,16 @@ The YouTube Data API would give complete subscription lists and video lengths. I
 
 Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs also reads the feed of its regular videos, so hiding Shorts doesn't leave gaps. That feed's address (`UULF` in place of the channel ID's `UC`) isn't documented by YouTube.
 
-## Import keeps YouTube accounts apart
+## Subscriptions appear by themselves
 
-Two people, or two accounts, can share a Chrome profile. Each imported channel remembers which accounts subscribe to it, as a short one-way code. YouSubs asks about a channel only when the last account that subscribed to it no longer does. If it can't tell which account is signed in, it treats the list as incomplete.
+One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks about once a day per account, an hour after a failed try, or when the user chooses Refresh now. The request copies about 3 MB, which is why it isn't made more often.
 
-## Import never treats a doubtful list as complete
+A channel the user removes while still subscribed is remembered as removed. Otherwise the next refresh would add it back.
 
-YouTube's subscriptions page may stop at 200 channels. When the list has exactly 200 rows, has a row YouSubs can't read, stops loading early, or lacks a subscription the sidebar shows, YouSubs says so and doesn't ask about unsubscribed channels.
+## Refreshing keeps YouTube accounts apart
+
+Two people, or two accounts, can share a Chrome profile. Each channel remembers which accounts subscribe to it, as a short one-way code. YouSubs asks about a channel only when the last account that subscribed to it no longer does. If it can't tell which account the list belongs to, it doesn't use the list.
+
+## Refreshing never treats a doubtful list as complete
+
+YouTube's subscriptions page may stop at 200 channels. When the list has exactly 200 rows, has a row YouSubs can't read, promises more, or lacks a subscription the sidebar shows, YouSubs adds what it found but doesn't look for unsubscribed channels.

@@ -2,16 +2,7 @@ import type { ComponentChildren } from "preact";
 import { addressOf } from "../addresses";
 import { type Destination, askYouTube } from "../bridge";
 
-let importChosen = false;
-
-export function takeImportChoice(): boolean {
-  const chosen = importChosen;
-  importChosen = false;
-  return chosen;
-}
-
 export function openDestination(destination: Destination): void {
-  importChosen = destination.kind === "import";
   if (!askYouTube("go", destination)) location.assign(addressOf(destination));
 }
 

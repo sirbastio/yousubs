@@ -1,6 +1,6 @@
 import { addressOf } from "./addresses";
 import { type Destination, answerQuestions } from "./bridge";
-import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionFromRow } from "./youtube-data";
+import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions } from "./youtube-data";
 
 type YouTubeElement = HTMLElement & { data?: unknown };
 
@@ -12,8 +12,6 @@ function endpointFor(destination: Destination): object {
   switch (destination.kind) {
     case "group":
       return { browseEndpoint: { browseId: "FEsubscriptions" } };
-    case "import":
-      return { browseEndpoint: { browseId: "FEchannels" } };
     case "channel":
       return { browseEndpoint: { browseId: destination.id } };
     case "video":
@@ -23,7 +21,6 @@ function endpointFor(destination: Destination): object {
 
 const pageTypes: Record<Destination["kind"], string> = {
   group: "WEB_PAGE_TYPE_BROWSE",
-  import: "WEB_PAGE_TYPE_BROWSE",
   channel: "WEB_PAGE_TYPE_CHANNEL",
   video: "WEB_PAGE_TYPE_WATCH",
 };
@@ -39,17 +36,11 @@ answerQuestions({
     const channel = channelFromBrowse(openBrowsePage()?.data);
     return channel ? [channel] : [];
   },
-  subscriptions: () => {
-    const page = location.pathname === "/feed/channels" ? openBrowsePage() : null;
-    const rows = [...(page?.querySelectorAll<YouTubeElement>("ytd-channel-renderer") ?? [])];
+  visitor: () => {
     const { ytcfg } = window as { ytcfg?: { get(key: string): unknown } };
-    const account = ytcfg?.get("DATASYNC_ID");
+    const account = ytcfg?.get("LOGGED_IN") === true && ytcfg.get("DATASYNC_ID");
     return {
-      signedIn: ytcfg?.get("LOGGED_IN") === true,
       account: typeof account === "string" && account ? account : null,
-      rows: rows.length,
-      channels: rows.map((row) => subscriptionFromRow(row.data)).filter((channel) => channel !== null),
-      more: Boolean(page?.querySelector("ytd-continuation-item-renderer")),
       sidebar: sidebarSubscriptions(find("ytd-guide-renderer")?.data),
     };
   },
