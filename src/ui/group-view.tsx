@@ -4,6 +4,7 @@ import { useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { GroupMenu } from "./group-menu";
 import { Popover } from "./popover";
+import { SearchBox } from "./search-box";
 import { Videos } from "./videos";
 
 type Tab = "videos" | "channels";
@@ -13,6 +14,7 @@ export function GroupView({ view }: { view: string }) {
   const refresh = account ? refreshes[account] : undefined;
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
   const [showShorts, setShowShorts] = useState(false);
+  const [search, setSearch] = useState("");
   const group = library.groups.find(({ id }) => id === view);
   const name = view === UNGROUPED ? "Ungrouped" : group?.name;
   if (!name) return <p class="empty">This group doesn't exist any more.</p>;
@@ -51,6 +53,7 @@ export function GroupView({ view }: { view: string }) {
             {tabButton("videos", "Videos")}
             {tabButton("channels", "Channels")}
           </div>
+          {channels.length > 0 && <SearchBox label={`Search ${tab}`} search={search} onSearch={setSearch} />}
           {tab === "videos" && (
             <label class="switch push-right">
               <span>Show Shorts</span>
@@ -65,9 +68,9 @@ export function GroupView({ view }: { view: string }) {
         </div>
         <div role="tabpanel">
           {tab === "videos" ? (
-            <Videos channels={channels} showShorts={showShorts} />
+            <Videos channels={channels} showShorts={showShorts} search={search} />
           ) : (
-            <Channels channels={channels} view={view} />
+            <Channels channels={channels} view={view} search={search} />
           )}
         </div>
       </div>

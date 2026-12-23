@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type FeedResult, type Video, createFeedReader, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
+import { searchFor } from "../search";
 import { relativeTime, viewCount } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { ViewsIcon } from "./icons";
@@ -72,10 +73,23 @@ function VideoCard({ video }: { video: Video }) {
   );
 }
 
-export function Videos({ channels, showShorts }: { channels: Channel[]; showShorts: boolean }) {
+function emptyMessage(anyVideos: boolean, onlyShorts: boolean, search: string): string {
+  if (!anyVideos) return "No videos yet.";
+  if (!onlyShorts) return `No videos match “${search}”.`;
+  return `Only Shorts ${search ? `match “${search}”` : "lately"}. Turn on Show Shorts to see them.`;
+}
+
+interface Props {
+  channels: Channel[];
+  showShorts: boolean;
+  search: string;
+}
+
+export function Videos({ channels, showShorts, search }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [shown, setShown] = useState(PAGE_SIZE);
+  const [paging, setPaging] = useState({ search, shown: PAGE_SIZE });
+  const shown = paging.search === search ? paging.shown : PAGE_SIZE;
   const channelIds = channels.map((channel) => channel.id).join();
 
   useEffect(() => {
@@ -96,8 +110,13 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
     };
   }, [channelIds, attempt]);
 
+  const found = useMemo(() => {
+    const matches = searchFor(search);
+    return result?.videos.filter(({ title, channel }) => matches(`${title}\n${channel.name}`)) ?? [];
+  }, [result, search]);
+
   if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
-  const videos = latestVideos(result?.videos ?? [], showShorts);
+  const videos = latestVideos(found, showShorts);
   if (!result || (result.waiting > 0 && videos.length === 0)) {
     return (
       <p class="empty" role="status">
@@ -129,8 +148,8 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
         </p>
       )}
       {videos.length === 0 && result.failed.length < channels.length && (
-        <p class="empty">
-          {result.videos.length > 0 ? "Only Shorts lately. Turn on Show Shorts to see them." : "No videos yet."}
+        <p class="empty" role="status">
+          {emptyMessage(result.videos.length > 0, found.length > 0, search.trim())}
         </p>
       )}
       <ul class="videos">
@@ -139,7 +158,7 @@ export function Videos({ channels, showShorts }: { channels: Channel[]; showShor
         ))}
       </ul>
       {videos.length > shown && (
-        <MoreWhenNear key={shown} onNear={() => setShown(shown + PAGE_SIZE)} />
+        <MoreWhenNear key={`${shown} ${search}`} onNear={() => setPaging({ search, shown: shown + PAGE_SIZE })} />
       )}
     </>
   );
