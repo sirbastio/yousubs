@@ -95,11 +95,11 @@ export function subscriptionsFromPage(data: unknown): { rows: number; more: bool
 }
 
 // Shelves such as Most relevant sit above the newest-first list and repeat some of its videos.
-function lockups(value: unknown): unknown[] {
+function lockups(value: unknown, kind = "lockupViewModel"): unknown[] {
   if (typeof value !== "object" || value === null) return [];
   return Object.entries(value).flatMap(([key, inner]) => {
     if (key === "richShelfRenderer") return [];
-    return key === "lockupViewModel" ? [inner] : lockups(inner);
+    return key === kind ? [inner] : lockups(inner, kind);
   });
 }
 
@@ -137,8 +137,14 @@ const AGE = /(\d+) (second|minute|hour|day|week|month|year)s? ago/;
 const VIEWS = /^([\d.,]+) ?(thousand|million|billion)? views?$/;
 const SIZES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
 
-// A channel's Videos page in English. It says how long ago each video came out, not when.
-export function uploadsFromPage(data: unknown, channel: ChannelRef, now: number): Video[] {
+export const shortsFromPage = (data: unknown): string[] =>
+  lockups(data, "shortsLockupViewModel")
+    .map((card) => at(card, "onTap", "innertubeCommand", "reelWatchEndpoint", "videoId"))
+    .filter((id): id is string => typeof id === "string");
+
+// The playlist of a channel's uploads, in English. It says how long ago each one came out, not when, and doesn't say
+// which are Shorts.
+export function uploadsFromPage(data: unknown, shorts: string[], channel: ChannelRef, now: number): Video[] {
   return videoCards(data).flatMap((card) => {
     const about = at(card, "metadata", "lockupMetadataViewModel");
     const facts = list(at(about, "metadata", "contentMetadataViewModel", "metadataRows"))
@@ -155,7 +161,7 @@ export function uploadsFromPage(data: unknown, channel: ChannelRef, now: number)
         title,
         published: now - Number(age[1]) * LENGTHS[age[2]!]!,
         views: views ? Math.round(Number(views[1]!.replaceAll(",", "")) * (SIZES[views[2] ?? ""] ?? 1)) : 0,
-        isShort: false,
+        isShort: shorts.includes(id),
         channel,
       },
     ];

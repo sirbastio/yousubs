@@ -364,7 +364,7 @@ const scenarios = {
 
   async "5 one failing channel is named and the rest still show"({ page, on, shot }) {
     await page.route(`**/feeds/videos.xml?channel_id=${VERITASIUM.id}`, (route) => route.fulfill({ status: 404 }));
-    await page.route(`**/channel/${VERITASIUM.id}/videos`, (route) => route.fulfill({ status: 404 }));
+    await page.route(`**/playlist?list=UU*${VERITASIUM.id.slice(2)}`, (route) => route.fulfill({ status: 404 }));
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, "", "g1"], [VERITASIUM, "", "g1"]], [["g1", "Mixed"]]));
@@ -396,7 +396,7 @@ const scenarios = {
     await shot("marked");
   },
 
-  async "when feeds fail, the channels' own pages stand in, and last time's videos when those fail too"({ page, on, shot }) {
+  async "when feeds fail, the channels' own playlists stand in, and last time's videos when those fail too"({ page, on, shot }) {
     await page.route("**/feeds/videos.xml?*", (route) => route.fulfill({ status: 503 }));
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
@@ -406,12 +406,19 @@ const scenarios = {
     await card(MKBHD).waitFor();
     await card(VERITASIUM).waitFor();
     assert.match(await card(MKBHD).innerText(), /\d(\.\d)?[KMB]?\s+\d+( min|h|d|w|mo) ago/);
+    const shorts = on.view.locator(".shorts");
+    await shorts.waitFor();
     assert.equal(await on.view.getByRole("progressbar").count(), 0);
+    await shorts.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(PAUSE);
     await shot("from-pages");
+    const short = (await shorts.locator("a").first().getAttribute("href")).split("/").at(-1);
+    const isShort = await fetch(`https://www.youtube.com/shorts/${short}`, { method: "HEAD", redirect: "manual" });
+    assert.equal(isShort.status, 200, "YouTube sends anything but a Short on to its watch page");
     const before = (await on.names("videos")).slice(0, 10);
     await page.waitForTimeout(45_000);
     assert.equal(await on.view.locator(".notice").count(), 0);
-    await page.route("**/channel/*/videos", (route) => route.fulfill({ status: 503 }));
+    await page.route("**/playlist?list=UU*", (route) => route.fulfill({ status: 503 }));
     await page.reload();
     await card(MKBHD).waitFor({ timeout: 10_000 });
     assert.deepEqual((await on.names("videos")).slice(0, 10), before);

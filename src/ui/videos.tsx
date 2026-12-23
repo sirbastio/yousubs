@@ -5,7 +5,7 @@ import { searchFor } from "../search";
 import { rememberFeeds, rememberedFeeds } from "../state";
 import { pageData } from "../subscriptions";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
-import { uploadsFromPage } from "../youtube-data";
+import { shortsFromPage, uploadsFromPage } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { useColumns } from "./columns";
 import { ViewsIcon } from "./icons";
@@ -29,10 +29,16 @@ async function fetchFeed(list: string): Promise<string | null> {
 export const readFeed = createFeedReader(fetchFeed);
 
 // Signed out, YouTube answers in the language asked for, and dates can only be read in one.
+async function fetchPlaylist(id: string): Promise<unknown> {
+  const response = await fetch(`/playlist?list=${id}`, { credentials: "omit", headers: { "Accept-Language": "en" } });
+  if (!response.ok) throw new Error(`YouTube answered ${response.status}`);
+  return pageData(await response.text());
+}
+
 const readPage = createPageReader(async (channel) => {
-  const page = `/channel/${channel.id}/videos`;
-  const response = await fetch(page, { credentials: "omit", headers: { "Accept-Language": "en" } });
-  return response.ok ? uploadsFromPage(pageData(await response.text()), channel, Date.now()) : [];
+  const playlists = ["UU", "UUSH"].map((kind) => fetchPlaylist(channel.id.replace(/^UC/, kind)));
+  const [uploads, shorts] = await Promise.all(playlists);
+  return uploadsFromPage(uploads, shortsFromPage(shorts), channel, Date.now());
 });
 
 function MoreWhenNear({ onNear }: { onNear: () => void }) {

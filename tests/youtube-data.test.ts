@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions, subscriptionsFromPage, uploadsFromPage } from "../src/youtube-data";
+import { channelFromBrowse, channelsFromShort, channelsFromWatch, shortsFromPage, sidebarSubscriptions, subscriptionsFromPage, uploadsFromPage } from "../src/youtube-data";
 
 const id = "UCBJycsmduvYEL83R_U4JriQ";
 const picture = { thumbnails: [{ url: "https://yt3.ggpht.com/small" }, { url: "https://yt3.ggpht.com/large" }] };
@@ -149,7 +149,7 @@ test("the sidebar's subscriptions exclude YouTube's own topic channels", () => {
   expect(sidebarSubscriptions(guide)).toEqual([id, other]);
 });
 
-describe("a channel's uploads on its Videos page", () => {
+describe("a channel's uploads in its playlist", () => {
   const now = Date.parse("2026-12-23T12:00:00Z");
   const DAY = 24 * 60 * 60_000;
   const card = (contentId: string, ...facts: (string | undefined)[]) => ({
@@ -166,7 +166,7 @@ describe("a channel's uploads on its Videos page", () => {
       },
     },
   });
-  const uploads = (...cards: unknown[]) => uploadsFromPage({ contents: cards }, { id, name: "Marques Brownlee" }, now);
+  const uploads = (...cards: unknown[]) => uploadsFromPage({ contents: cards }, ["short"], { id, name: "Marques Brownlee" }, now);
 
   test("have a title, views and roughly when they came out", () => {
     expect(uploads(card("v1", undefined, "5.6 million views", "4 days ago"))).toEqual([
@@ -185,6 +185,12 @@ describe("a channel's uploads on its Videos page", () => {
       [16_764, 30 * DAY],
       [0, 1000],
     ]);
+  });
+
+  test("are Shorts when the playlist of Shorts has them", () => {
+    const short = { onTap: { innertubeCommand: { reelWatchEndpoint: { videoId: "short" } } } };
+    expect(shortsFromPage({ contents: [{ shortsLockupViewModel: short }, { shortsLockupViewModel: {} }] })).toEqual(["short"]);
+    expect(uploads(card("short", "1 day ago"), card("v1", "1 day ago")).map((video) => video.isShort)).toEqual([true, false]);
   });
 
   test("leave out videos that aren't out yet, and pages in another language", () => {
