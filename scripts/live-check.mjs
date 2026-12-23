@@ -3,10 +3,12 @@ import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { JSDOM } from "jsdom";
 import { openYouTubeWithExtension } from "./browser.mjs";
 
 const PAGE_FADE = 800;
+const PAUSE = 3000;
 const evidence = process.env.EVIDENCE_DIR ?? join(tmpdir(), "yousubs-evidence");
 mkdirSync(evidence, { recursive: true });
 
@@ -423,9 +425,14 @@ const scenarios = {
   },
 };
 
+let refused = false;
+
 async function check(title, scenario) {
   const { context, page } = await openYouTubeWithExtension();
   page.setDefaultTimeout(20_000);
+  page.on("response", (response) => {
+    if (response.request().isNavigationRequest() && [403, 429].includes(response.status())) refused = true;
+  });
   const slug = title.replace(/\W+/g, "-");
   const shot = async (name) => {
     await page.waitForTimeout(PAGE_FADE);
@@ -449,10 +456,13 @@ const waiting = Object.entries(scenarios).filter(
   ([title]) => wanted.length === 0 || wanted.some((start) => title.startsWith(start)),
 );
 const results = [];
-await Promise.all(
-  Array.from({ length: 4 }, async () => {
-    for (let next = waiting.shift(); next; next = waiting.shift()) results.push(await check(...next));
-  }),
-);
-console.log(`${results.filter(Boolean).length} of ${results.length} held. Screenshots: ${evidence}`);
-process.exitCode = results.every(Boolean) ? 0 : 1;
+for (const [title, scenario] of waiting) {
+  results.push(await check(title, scenario));
+  if (refused) {
+    console.log("YouTube is refusing automated visits. Stopped; try again in a few hours.");
+    break;
+  }
+  await setTimeout(PAUSE);
+}
+console.log(`${results.filter(Boolean).length} of ${waiting.length} held. Screenshots: ${evidence}`);
+process.exitCode = results.length === waiting.length && results.every(Boolean) ? 0 : 1;
