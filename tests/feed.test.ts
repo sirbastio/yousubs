@@ -153,6 +153,13 @@ describe("when YouTube's feeds keep failing", () => {
     expect(pauses).toEqual([1000, 2000, 3000, 4000, 4000, 4000]);
   });
 
+  test("the lengths known from last time stay with the videos, as feeds have none", async () => {
+    const known = parseFeed(good, a).map((video) => ({ ...video, length: "10:01" }));
+    const { videos, fresh } = await loadFeeds([a], failing(0), { remembered: { UCa: known }, pause });
+    expect(videos.map(({ id, length }) => [id, length])).toEqual([["v1", "10:01"]]);
+    expect(fresh.UCa?.[0]?.length).toBe("10:01");
+  });
+
   test("one that never answers is named in the end", async () => {
     const asked: string[] = [];
     const { failed, waiting } = await loadFeeds([a], failing(Infinity, asked), { pause });

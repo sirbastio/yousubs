@@ -1,5 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { channelFromBrowse, channelsFromShort, channelsFromWatch, shortsFromPage, sidebarSubscriptions, subscriptionsFromPage, uploadsFromPage } from "../src/youtube-data";
+import {
+  channelFromBrowse,
+  channelsFromShort,
+  channelsFromWatch,
+  listedCards,
+  movingPictures,
+  playbackFromPage,
+  shortsFromPage,
+  sidebarSubscriptions,
+  subscriptionsFromPage,
+  uploadsFromPage,
+} from "../src/youtube-data";
 
 const id = "UCBJycsmduvYEL83R_U4JriQ";
 const picture = { thumbnails: [{ url: "https://yt3.ggpht.com/small" }, { url: "https://yt3.ggpht.com/large" }] };
@@ -196,4 +207,70 @@ describe("a channel's uploads in its playlist", () => {
   test("leave out videos that aren't out yet, and pages in another language", () => {
     expect(uploads(card("v1", "3 waiting", "Scheduled for 1/2/27"), card("v2", "5,6 Millionen Aufrufe", "vor 4 Tagen"))).toEqual([]);
   });
+});
+
+describe("the videos on YouTube's own Subscriptions page", () => {
+  const badge = (text: string) => ({ thumbnailBadgeViewModel: { text } });
+  const card = (contentId: string, text: string, startPercent?: number, more = {}) => ({
+    lockupViewModel: {
+      contentId,
+      contentType: "LOCKUP_CONTENT_TYPE_VIDEO",
+      metadata: { lockupMetadataViewModel: { title: { content: `Title of ${contentId}` } } },
+      contentImage: {
+        thumbnailViewModel: {
+          overlays: [
+            {
+              thumbnailBottomOverlayViewModel: {
+                badges: [badge(text)],
+                ...(startPercent && { progressBar: { thumbnailOverlayProgressBarViewModel: { startPercent } } }),
+              },
+            },
+          ],
+        },
+      },
+      ...more,
+    },
+  });
+
+  test("say how long they are and how much was watched, on shelves too", () => {
+    const shelf = { richShelfRenderer: { contents: [card("shelved", "1:02:03")] } };
+    expect(listedCards([card("part", "31:26", 40), card("live", "LIVE"), shelf])).toEqual([
+      { id: "part", percent: 40, length: "31:26" },
+      { id: "live", percent: 0 },
+      { id: "shelved", percent: 0, length: "1:02:03" },
+    ]);
+  });
+
+  test("come with YouTube's own command for playing them on the card", () => {
+    const inline = { watchEndpoint: { videoId: "a", playerParams: "from YouTube" } };
+    const open = { watchEndpoint: { videoId: "a" } };
+    const inlinePlayerData = { onVisible: { innertubeCommand: inline }, onSelect: { innertubeCommand: open } };
+    const page = [card("a", "1:00", 0, { itemPlayback: { inlinePlayerData } }), card("b", "2:00")];
+    expect(playbackFromPage(page, "a", false)).toEqual({ title: "Title of a", inline, open });
+    expect(playbackFromPage(page, "b", false)).toBeNull();
+    expect(playbackFromPage(page, "c", false)).toBeNull();
+    expect(playbackFromPage(undefined, "a", false)).toBeNull();
+  });
+
+  test("include Shorts, which play the same way", () => {
+    const inline = { watchEndpoint: { videoId: "s" } };
+    const open = { reelWatchEndpoint: { videoId: "s" } };
+    const short = {
+      accessibilityText: "A Short",
+      onTap: { innertubeCommand: open },
+      inlinePlayerData: { onVisible: { innertubeCommand: inline } },
+    };
+    const page = { richShelfRenderer: { contents: [{ shortsLockupViewModel: short }] } };
+    expect(playbackFromPage(page, "s", true)).toEqual({ title: "A Short", inline, open });
+    expect(playbackFromPage(page, "other", true)).toBeNull();
+  });
+});
+
+test("a channel's page has a moving picture for each video", () => {
+  const card = (contentId: string, overlays: object[]) => ({
+    lockupViewModel: { contentId, contentType: "LOCKUP_CONTENT_TYPE_VIDEO", contentImage: { thumbnailViewModel: { overlays } } },
+  });
+  const url = "https://i.ytimg.com/an_webp/a/mqdefault_6s.webp?du=3000";
+  const moving = { animatedThumbnailOverlayViewModel: { thumbnail: { sources: [{ url }] } } };
+  expect(movingPictures([card("a", [{}, moving]), card("b", [{}])])).toEqual({ a: url });
 });
