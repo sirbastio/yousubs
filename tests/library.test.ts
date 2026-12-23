@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   type Library,
+  addSharedGroup,
   addToGroup,
   channelsIn,
   createGroup,
@@ -213,4 +214,39 @@ describe("importing subscriptions", () => {
     const library = importSubscriptions(imported(mine, mkbhd), mine, [], false);
     expect(library).toEqual(imported(mine, mkbhd));
   });
+});
+
+describe("adding a shared group", () => {
+  const shared = (library: Library, name: string) =>
+    addSharedGroup(library, { id: "new", name, icon: "science" }, [mkbhd, veritasium]);
+
+  test("it becomes a group with its channels, and nothing is subscribed to", () => {
+    const library = shared(withGroups(), "Science");
+    expect(library.groups.at(-1)).toEqual({ id: "new", name: "Science", icon: "science" });
+    expect(names(library, "new")).toEqual(["Marques Brownlee", "Veritasium"]);
+    expect(Object.values(library.channels).flatMap((c) => c.subscribedBy)).toEqual([]);
+  });
+
+  test("a channel already here keeps its name, groups and subscription", () => {
+    const before = setMembership(createGroup(imported(mine, mkbhd), { id: "tech", name: "Tech" }), mkbhd, "tech", true);
+    const library = addSharedGroup(before, { id: "new", name: "Trap" }, [{ ...mkbhd, name: "Not Marques" }]);
+    expect(library.channels[mkbhd.id]).toEqual({ ...mkbhd, subscribedBy: [mine], groupIds: ["tech", "new"] });
+  });
+
+  test("a name that is taken gets the next free number", () => {
+    const nameOf = (library: Library, name: string) => shared(library, name).groups.at(-1)?.name;
+    expect(nameOf(withGroups(), "TECH")).toBe("TECH 2");
+    expect(nameOf(createGroup(withGroups(), { id: "2", name: "Tech 2" }), "Tech")).toBe("Tech 3");
+    expect(nameOf(emptyLibrary, "Ungrouped")).toBe("Ungrouped 2");
+  });
+
+  test.each(["x".repeat(50), `${"x".repeat(47)}😀!`, `${"x".repeat(46)}    `.padEnd(50, "y")])(
+    "a numbered name is still allowed: %s",
+    (name) => {
+      const library = shared(createGroup(emptyLibrary, { id: "a", name }), name);
+      const numbered = library.groups.at(-1)!.name;
+      expect(numbered).toMatch(/^x+ 2$/);
+      expect(groupNameProblem(createGroup(emptyLibrary, { id: "a", name }), numbered)).toBeNull();
+    },
+  );
 });

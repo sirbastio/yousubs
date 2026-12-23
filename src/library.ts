@@ -20,8 +20,8 @@ export interface Library {
 }
 
 export const UNGROUPED = "ungrouped";
-const MAX_GROUP_NAME = 50;
-const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
+export const MAX_GROUP_NAME = 50;
+export const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
 export const emptyLibrary: Library = { groups: [], channels: {} };
 
@@ -30,12 +30,27 @@ const mapChannels = (library: Library, change: (channel: Channel) => Channel): L
   channels: Object.fromEntries(Object.entries(library.channels).map(([id, channel]) => [id, change(channel)])),
 });
 
-export function groupNameProblem(library: Library, name: string, renamingId?: string): string | null {
+function isTaken(library: Library, name: string, renamingId?: string): boolean {
   const wanted = name.trim().toLowerCase();
+  return (
+    wanted === UNGROUPED ||
+    library.groups.some((group) => group.id !== renamingId && group.name.toLowerCase() === wanted)
+  );
+}
+
+export function groupNameProblem(library: Library, name: string, renamingId?: string): string | null {
   if (!VISIBLE.test(name)) return "Enter a name";
   if (name.trim().length > MAX_GROUP_NAME) return `Use ${MAX_GROUP_NAME} characters or fewer`;
-  const taken = library.groups.some((group) => group.id !== renamingId && group.name.toLowerCase() === wanted);
-  return taken || wanted === UNGROUPED ? "That name is already used" : null;
+  return isTaken(library, name, renamingId) ? "That name is already used" : null;
+}
+
+function freeGroupName(library: Library, wanted: string): string {
+  let name = wanted;
+  for (let number = 2; isTaken(library, name); number++) {
+    const ending = ` ${number}`;
+    name = wanted.slice(0, MAX_GROUP_NAME - ending.length).replace(/[\s\p{Cs}]+$/u, "") + ending;
+  }
+  return name;
 }
 
 export const createGroup = (library: Library, group: Group): Library => ({
@@ -82,8 +97,20 @@ export function setMembership(library: Library, ref: ChannelRef, groupId: string
   return dropUnused({ ...library, channels: { ...library.channels, [ref.id]: updated } });
 }
 
-export const addToGroup = (library: Library, refs: ChannelRef[], groupId: string): Library =>
-  refs.reduce((changed, ref) => setMembership(changed, ref, groupId, true), library);
+export function addToGroup(library: Library, refs: ChannelRef[], groupId: string): Library {
+  const channels = { ...library.channels };
+  for (const { id, name } of refs) {
+    const known = channels[id] ?? { id, name, subscribedBy: [], groupIds: [] };
+    channels[id] = { ...known, name, groupIds: [...without(known.groupIds, groupId), groupId] };
+  }
+  return { ...library, channels };
+}
+
+export function addSharedGroup(library: Library, group: Group, channels: ChannelRef[]): Library {
+  const named = { ...group, name: freeGroupName(library, group.name) };
+  const refs = channels.map(({ id, name }) => ({ id, name: library.channels[id]?.name ?? name }));
+  return addToGroup(createGroup(library, named), refs, group.id);
+}
 
 export function removeChannels(library: Library, channelIds: string[]): Library {
   const removed = new Set(channelIds);
@@ -91,7 +118,7 @@ export function removeChannels(library: Library, channelIds: string[]): Library 
   return { ...library, channels: Object.fromEntries(kept) };
 }
 
-const without = (accounts: string[], account: string): string[] => accounts.filter((known) => known !== account);
+const without = (list: string[], unwanted: string): string[] => list.filter((item) => item !== unwanted);
 
 export function importSubscriptions(
   library: Library,

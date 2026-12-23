@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { channelsIn, createGroup, emptyLibrary, importSubscriptions, setGroupIcon, setMembership } from "../src/library";
+import { addSharedGroup, channelsIn, createGroup, emptyLibrary, importSubscriptions, setGroupIcon, setMembership } from "../src/library";
 import { type SyncArea, createStore } from "../src/store";
 
 const size = (key: string, value: unknown) => new TextEncoder().encode(key + JSON.stringify(value)).length;
@@ -129,6 +129,16 @@ describe("when saving fails", () => {
     const library = await store.load();
     expect(library.groups.map((g) => g.name)).toEqual(["Tech"]);
     expect(channelsIn(library, "ungrouped")).toEqual([]);
+  });
+
+  test("a shared group that doesn't fit is not added at all", async () => {
+    const { area } = fakeSync(1500);
+    const store = createStore(area);
+    await store.update((library) => setMembership(createGroup(library, { id: "a", name: "A" }), manyChannels(1)[0]!, "a", true));
+    const before = await area.get();
+    const tooMuch = store.update((library) => addSharedGroup(library, { id: "b", name: "B" }, manyChannels(200)));
+    await expect(tooMuch).rejects.toThrow(/storage is full/i);
+    expect(await area.get()).toEqual(before);
   });
 
   test.each([

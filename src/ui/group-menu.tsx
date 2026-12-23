@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { type Group, UNGROUPED, deleteGroup, renameGroup, setGroupIcon } from "../library";
 import { changeLibrary } from "../state";
+import { CopyLinkButton } from "./copy-link-button";
 import { focusFirst } from "./focus";
 import { GroupIcon, groupIcons } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
@@ -80,6 +81,7 @@ export function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
       <button type="button" onClick={() => setStep("icon")}>
         Change icon
       </button>
+      <CopyLinkButton group={group} />
       <button type="button" onClick={() => setStep("delete")}>
         Delete
       </button>

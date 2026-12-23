@@ -115,6 +115,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .avatar { flex: none; display: block; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 .avatar.letter { display: grid; place-items: center; background: var(--yousubs-chip); font-weight: 500; }
 .channels { max-width: 860px; }
+header + .channels { margin-top: 12px; }
 .channels:focus { outline: none; }
 .select-bar { position: sticky; top: var(--ytd-masthead-height, 56px); z-index: 1; display: flex; align-items: center; max-width: 860px; min-height: 48px; background: var(--yousubs-page); }
 .select { display: flex; align-items: center; gap: 19px; min-height: 40px; margin-left: -11px; padding: 0 11px; cursor: pointer; }
