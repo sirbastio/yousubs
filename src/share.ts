@@ -1,5 +1,5 @@
 import { type ChannelRef, MAX_GROUP_NAME, VISIBLE } from "./library";
-import { groupIcons } from "./ui/group-icon";
+import { isFolder } from "./ui/group-icon";
 
 export interface SharedGroup {
   name: string;
@@ -77,6 +77,6 @@ function readGroup(data: unknown): SharedGroup | null {
     if (!channelName) return null;
     if (!channels.has(id)) channels.set(id, { id, name: channelName });
   }
-  const icon = groupIcons.find((known) => known.icon === savedIcon)?.icon;
+  const icon = typeof savedIcon === "string" && !isFolder(savedIcon) ? savedIcon : undefined;
   return { name, ...(icon && { icon }), channels: [...channels.values()] };
 }
