@@ -14,6 +14,12 @@ Two computers changing the same item at once keep only the later change. If that
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.
 
+Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs also reads the feed of its regular videos, so hiding Shorts doesn't leave gaps. That feed's address (`UULF` in place of the channel ID's `UC`) isn't documented by YouTube.
+
+## Import keeps YouTube accounts apart
+
+Two people, or two accounts, can share a Chrome profile. Each imported channel remembers which accounts subscribe to it, as a short one-way code. YouSubs asks about a channel only when the last account that subscribed to it no longer does. If it can't tell which account is signed in, it treats the list as incomplete.
+
 ## Import never treats a doubtful list as complete
 
 YouTube's subscriptions page may stop at 200 channels. When the list has exactly 200 rows, has a row YouSubs can't read, stops loading early, or lacks a subscription the sidebar shows, YouSubs says so and doesn't ask about unsubscribed channels.

@@ -25,6 +25,6 @@ html[dark] {
   --yousubs-toast: #f1f1f1;
   --yousubs-toast-text: #0f0f0f;
 }
-#yousubs-button { display: inline-block; margin-left: 8px; }
+#yousubs-button { display: inline-block; flex: none; margin-left: 8px; }
 #yousubs-view { flex: 1; min-width: 0; }
 html[yousubs-view] ytd-page-manager > :not(#yousubs-view) { display: none !important; }
