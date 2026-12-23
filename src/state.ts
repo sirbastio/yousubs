@@ -8,13 +8,14 @@ interface State {
   avatars: Record<string, string>;
   message: string | null;
   account: string | null;
-  refreshing: boolean;
   refreshes: Record<string, Refresh>;
 }
 
 export interface Refresh {
-  next: number;
+  read: number;
   gone: string[];
+  partial: boolean;
+  problem: string | null;
 }
 
 const AVATARS_KEY = "avatars";
@@ -31,7 +32,6 @@ let state: State = {
   avatars: {},
   message: null,
   account: null,
-  refreshing: false,
   refreshes: {},
 };
 const listeners = new Set<() => void>();

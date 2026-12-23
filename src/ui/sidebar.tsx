@@ -1,10 +1,9 @@
 import { useRef, useState } from "preact/hooks";
 import { type Group, UNGROUPED, channelsIn, createGroup, deleteGroup, renameGroup, stillUnsubscribed } from "../library";
-import { refreshNow } from "../refresh";
 import { changeLibrary, newGroupId, useYouSubs } from "../state";
 import { focusFirst } from "./focus";
 import { GroupNameForm } from "./group-name-form";
-import { FolderIcon, InfoIcon, MoreIcon, PlusIcon, RefreshIcon } from "./icons";
+import { FolderIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
 import { Link, openDestination } from "./link";
 import { Popover } from "./popover";
 import { Unsubscribed } from "./unsubscribed";
@@ -66,7 +65,7 @@ function GroupMenu({ group, open, close, onDeleted }: GroupMenuProps) {
 }
 
 export function Sidebar({ openView }: { openView: string | null }) {
-  const { library, account, refreshing, refreshes } = useYouSubs();
+  const { library, account, refreshes } = useYouSubs();
   const gone = account ? stillUnsubscribed(library, account, refreshes[account]?.gone ?? []) : [];
   const [naming, setNaming] = useState(false);
   const newGroup = useRef<HTMLButtonElement>(null);
@@ -128,9 +127,6 @@ export function Sidebar({ openView }: { openView: string | null }) {
           {() => <Unsubscribed account={account} gone={gone} onDone={() => newGroup.current?.focus()} />}
         </Popover>
       )}
-      <button type="button" class="side-link" aria-disabled={refreshing} onClick={() => !refreshing && refreshNow()}>
-        <RefreshIcon /> <span class="side-name">{refreshing ? "Refreshing…" : "Refresh now"}</span>
-      </button>
     </nav>
   );
 }

@@ -1,6 +1,5 @@
 import { useState } from "preact/hooks";
 import { UNGROUPED, channelsIn } from "../library";
-import { refreshNow } from "../refresh";
 import { useYouSubs } from "../state";
 import { Channels } from "./channels";
 import { Videos } from "./videos";
@@ -8,7 +7,8 @@ import { Videos } from "./videos";
 type Tab = "videos" | "channels";
 
 export function GroupView({ view }: { view: string }) {
-  const { library, refreshing } = useYouSubs();
+  const { library, account, refreshes } = useYouSubs();
+  const refresh = account ? refreshes[account] : undefined;
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
   const [showShorts, setShowShorts] = useState(false);
   const name = view === UNGROUPED ? "Ungrouped" : library.groups.find((group) => group.id === view)?.name;
@@ -25,17 +25,18 @@ export function GroupView({ view }: { view: string }) {
       <header>
         <h1>{name}</h1>
         <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
-        {view === UNGROUPED && (
-          <button
-            type="button"
-            class="pill push-right"
-            aria-disabled={refreshing}
-            onClick={() => !refreshing && refreshNow()}
-          >
-            {refreshing ? "Refreshing…" : "Refresh now"}
-          </button>
-        )}
       </header>
+      {view === UNGROUPED && refresh?.problem && (
+        <p class="notice above" role="status">
+          {refresh.problem}
+        </p>
+      )}
+      {view === UNGROUPED && refresh?.partial && (
+        <p class="notice above" role="status">
+          Some of your subscriptions are missing. On YouTube's <a href="/feed/channels">All subscriptions page</a>, choose
+          Most relevant.
+        </p>
+      )}
       <div class="view-bar">
         <div role="tablist" aria-label={`${name} contents`}>
           {tabButton("videos", "Videos")}

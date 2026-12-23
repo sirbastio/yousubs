@@ -5,13 +5,13 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 **What it stores**
 
 - Your groups, and the names and IDs of the channels in YouSubs. For channels you subscribe to it also keeps a short code for the YouTube account they came from, made from the account's ID by one-way scrambling (SHA-256, cut to 8 characters). That stops YouSubs mixing up two accounts. If you remove a channel you still subscribe to, YouSubs keeps its ID so it doesn't add it back. This is kept in Chrome's sync storage. If Chrome sync is on, Google copies it between your own devices.
-- The web addresses of those channels' pictures, when YouSubs should next check your subscriptions, and any channels it still has to ask you about. These are kept only on this computer.
+- The web addresses of those channels' pictures, when YouSubs last checked your subscriptions and whether that worked, and any channels it still has to ask you about. These are kept only on this computer.
 
 **What it reads**
 
 - The channel shown on the YouTube page you're on, so the button knows what to add.
 - Which YouTube account is signed in, whenever you open a YouTube page.
-- Your YouTube subscriptions page and the subscriptions in YouTube's sidebar. YouSubs reads these by itself about once a day while you use YouTube, just after you subscribe or unsubscribe there, and when you choose Refresh now. To notice that, it looks at the addresses of the requests the YouTube page makes, not their contents. After a failed try it waits an hour.
+- Your YouTube subscriptions page and the subscriptions in YouTube's sidebar. YouSubs reads these by itself at most once an hour while you use YouTube, and just after you subscribe or unsubscribe there. To notice that, it looks at the addresses of the requests the YouTube page makes, not their contents.
 - YouTube's public video feeds for the channels in a group, when you open that group.
 
 It only runs on `www.youtube.com`, and only makes requests to YouTube and its image servers.

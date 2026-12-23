@@ -128,6 +128,14 @@ async function pretendSubscribedTo(page, channels, account = FIRST_ACCOUNT) {
   }, account);
 }
 
+async function subscribeOnYouTube(page) {
+  await page.route("**/youtubei/v1/subscription/**", (route) => route.fulfill({ json: {} }));
+  const read = page.waitForResponse((response) => response.url().endsWith("/feed/channels"));
+  await page.evaluate(() => void fetch("/youtubei/v1/subscription/subscribe", { method: "POST" }));
+  await read;
+  await page.waitForTimeout(500);
+}
+
 const scenarios = {
   async "1 one button for the right channel, across navigation"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
@@ -273,12 +281,11 @@ const scenarios = {
     await on.visit(MKBHD.handle);
     await pretendSubscribedTo(page, [MKBHD, VERITASIUM]);
     await on.openGroup("Ungrouped");
-    await page.getByText("Added 2 subscriptions to Ungrouped.").waitFor();
+    await on.view.getByText("2 channels").waitFor();
     assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
     await shot("filled");
     await on.view.getByRole("button", { name: `Remove ${VERITASIUM.name} from YouSubs` }).click();
-    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
-    await page.getByText("No new subscriptions.").waitFor();
+    await subscribeOnYouTube(page);
     assert.deepEqual(await on.names("channels"), [MKBHD.name]);
   },
 
@@ -287,7 +294,7 @@ const scenarios = {
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, FIRST, "g1"], [KURZGESAGT, "", "g1"]], [["g1", "Science"]]));
     await pretendSubscribedTo(page, [MKBHD]);
-    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
+    await subscribeOnYouTube(page);
     const note = on.sidebar.getByRole("button", { name: "1 unsubscribed" });
     await note.click();
     assert.deepEqual(await on.sidebar.locator(".gone span").allInnerTexts(), [VERITASIUM.name]);
@@ -318,8 +325,7 @@ const scenarios = {
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, FIRST]], [["g1", "Tech"]]));
     await pretendSubscribedTo(page, [KURZGESAGT], SECOND_ACCOUNT);
-    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
-    await page.getByText("Added 1 subscription to Ungrouped.").waitFor();
+    await subscribeOnYouTube(page);
     assert.equal(await on.sidebar.getByText("unsubscribed").count(), 0);
     await on.openGroup("Ungrouped");
     assert.deepEqual(await on.names("channels"), [KURZGESAGT.name, VERITASIUM.name]);
@@ -395,13 +401,6 @@ const scenarios = {
     await on.sidebar.getByLabel("Group name").fill("Gadgets");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.title === "Gadgets - YouSubs");
-  },
-
-  async "signed out, refreshing asks for sign-in"({ page, on, shot }) {
-    await on.visit(MKBHD.handle);
-    await on.sidebar.getByRole("button", { name: "Refresh now" }).click();
-    await page.getByText("Sign in to YouTube first").waitFor();
-    await shot("signed-out");
   },
 
   async "typing a group name never triggers YouTube's video shortcuts"({ page, on }) {

@@ -18,9 +18,11 @@ Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs al
 
 ## Subscriptions appear by themselves
 
-One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks about once a day per account, a few seconds after the user subscribes or unsubscribes, an hour after a failed try, or when the user chooses Refresh now. The request copies about 3 MB, which is why it isn't made more often.
+One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks at most once an hour per account, and a few seconds after the user subscribes or unsubscribes. The page is about 3 MB, which is why it isn't read more often.
 
 A channel the user removes while still subscribed is remembered as removed. Otherwise the next refresh would add it back.
+
+There is no refresh button and no message when it works. YouSubs speaks up only when the user has something to do: a grouped channel they unsubscribed from, a list YouTube sent only part of, or full storage. An ungrouped channel is only there because of the subscription, so it goes without asking.
 
 The list is copied rather than read afresh each time because YouTube has no quick way to ask for it, and groups need somewhere to live anyway.
 
@@ -28,7 +30,7 @@ When the user sorts that page A-Z, YouTube sends 100 channels and loads the rest
 
 ## Refreshing keeps YouTube accounts apart
 
-Two people, or two accounts, can share a Chrome profile. Each channel remembers which accounts subscribe to it, as a short one-way code. YouSubs asks about a channel only when the last account that subscribed to it no longer does. If it can't tell which account the list belongs to, it doesn't use the list.
+Two people, or two accounts, can share a Chrome profile. Each channel remembers which accounts subscribe to it, as a short one-way code. YouSubs counts a channel as unsubscribed only when the last account that subscribed to it no longer does. If it can't tell which account the list belongs to, it doesn't use the list.
 
 ## Refreshing never treats a doubtful list as complete
 

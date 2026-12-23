@@ -88,13 +88,13 @@ export function importSubscriptions(
   complete: boolean,
 ): Library {
   const listed = new Set(subscriptions.map((channel) => channel.id));
-  const { channels } = dropForgotten(
-    mapChannels(library, (channel) =>
-      complete && !listed.has(channel.id) && (channel.hidden || channel.subscribedBy.length > 1)
-        ? { ...channel, subscribedBy: without(channel.subscribedBy, account) }
-        : channel,
-    ),
-  );
+  const channels: Record<string, Channel> = {};
+  for (const channel of Object.values(library.channels)) {
+    const unsubscribed = complete && !listed.has(channel.id) && channel.subscribedBy.includes(account);
+    const subscribedBy = unsubscribed ? without(channel.subscribedBy, account) : channel.subscribedBy;
+    if (!unsubscribed || subscribedBy.length > 0) channels[channel.id] = { ...channel, subscribedBy };
+    else if (channel.groupIds.length > 0) channels[channel.id] = channel;
+  }
   for (const { id, name } of subscriptions) {
     const known = channels[id] ?? { id, name, subscribedBy: [], groupIds: [], hidden: false };
     const subscribedBy = [...without(known.subscribedBy, account), account];
