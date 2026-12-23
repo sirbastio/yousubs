@@ -96,7 +96,7 @@ The public feeds have no video lengths. They come from YouTube's own Subscriptio
 
 YouTube has one preview player per page. An event inside the page opens it over any element, so a YouSubs card gets the same player, sound, captions and seeking as a YouTube card. The player finds its place through an element outside of YouSubs' shadow root, which a slot puts inside the card.
 
-The command must be the one YouTube made for that video. A command without YouTube's marker also plays, but YouTube counts it as watching: tests showed an ad first, and the video landed in the watch history. YouTube refuses a marker it didn't make. So YouSubs only uses the commands on YouTube's Subscriptions page, which YouTube has already loaded underneath the group: about the newest 110 videos and a dozen Shorts.
+The command must be the one YouTube made for that video. A command without YouTube's marker also plays, but YouTube counts it as watching: tests showed an ad first, and the video landed in the watch history. YouTube refuses a marker it didn't make. So YouSubs only uses the commands on YouTube's Subscriptions page, which YouTube has already loaded underneath the group: about the newest 110 videos and a dozen Shorts. Those are rarely the Shorts a group shows, and YouTube's page of all new Shorts has no commands, so most Shorts stay still.
 
 Other videos show the moving picture YouTube itself uses on channel pages. Its address is signed, so YouSubs reads the channel's page, once per channel, only when the mouse is over such a video. If Inline playback is off in YouTube's settings, YouSubs shows neither.
 

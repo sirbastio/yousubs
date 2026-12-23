@@ -47,7 +47,7 @@ The code runs in two places. `page.ts` runs inside YouTube's page, where it can 
 
 ## Known limits
 
-- Only the videos on YouTube's own Subscriptions page, about the newest 110, can play under the mouse. Older Shorts stay still.
+- Only the videos on YouTube's own Subscriptions page, about the newest 110, can play under the mouse. Most Shorts stay still, because that page only has about a dozen.
 - A group shows each channel's 15 or so most recent videos, because that's all YouTube's feeds include.
 - YouTube's subscriptions page may stop at 200 channels. When it lists exactly 200, YouSubs adds them but doesn't look for ones you've unsubscribed from.
 - If you sort YouTube's All subscriptions page A-Z, it only sends 100 channels at first. Choose Most relevant there to bring in the rest.
