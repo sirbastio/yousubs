@@ -107,3 +107,9 @@ Two people, or two accounts, can share a Chrome profile. Each channel remembers 
 ## Refreshing never treats a doubtful list as complete
 
 YouTube's subscriptions page may stop at 200 channels. When the list has exactly 200 rows, has a row YouSubs can't read, promises more, or lacks a subscription the sidebar shows, YouSubs adds what it found but doesn't look for unsubscribed channels.
+
+## Staging is local, and main is production
+
+A beta listing in the store would need Google's review for every change, so changes are tried from a local build. Merging a raised version to `main` submits it to the store. The version is raised by hand, so that small merges can be released together and don't queue up for review.
+
+A new version never cancels one under review, because that would start the wait again.

@@ -7,6 +7,7 @@
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/sirbastio/yousubs.git" },
   "scripts": {
+    "dev": "node --watch-path=src --watch-path=static scripts/build.mjs --local",
     "build": "node scripts/build.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
