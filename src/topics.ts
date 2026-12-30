@@ -1,0 +1,75 @@
+import type { Group } from "./library";
+import { simplify } from "./search";
+import { type Topic, topics } from "./topic-words";
+
+export interface Evidence {
+  name: string;
+  description?: string | undefined;
+  titles?: string[];
+}
+
+const NAME = { strong: 5, weak: 2 };
+const DESCRIPTION = { strong: 3, weak: 1 };
+const ALL_TITLES = { strong: 6, weak: 2 };
+const FEWEST_TITLES = 3;
+const ENOUGH = 4;
+const CLEAR_LEAD = 2;
+
+// Letters and digits of the Latin, Cyrillic, Arabic and Hindi scripts, as plain ranges because \p{Script} is slow here.
+// Japanese, Korean and Chinese put no spaces between words, so there a word may start and end anywhere.
+const SPACED = "[0-9A-Z\u00c0-\u024f\u0400-\u052f\u0620-\u06ff\u0900-\u097f]";
+
+function finder(words: string): RegExp {
+  const parts = simplify(words)
+    .split(" ")
+    .map((word) => word.replaceAll(".", "\\.").replaceAll("_", "[ -]").replace(/\*$/, `${SPACED}*`));
+  return new RegExp(`(?<!${SPACED})(?:${parts.join("|")})(?!${SPACED})`, "g");
+}
+
+interface Finders {
+  topic: Topic;
+  names: RegExp;
+  strong: RegExp;
+  weak: RegExp;
+}
+
+let compiled: Finders[] | undefined;
+const finders = (): Finders[] =>
+  (compiled ??= topics.map((topic) => ({
+    topic,
+    names: finder(`${topic.name.replace(" ", "_")} ${topic.aka}`),
+    strong: finder(topic.strong),
+    weak: finder(topic.weak),
+  })));
+
+const count = (words: RegExp, text: string): number => new Set(text.match(words)).size;
+
+// Some names run their words together: TechLinked.
+const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")}`;
+
+export function guessTopic({ name, description = "", titles = [] }: Evidence): Topic | null {
+  const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
+  const ranked = finders()
+    .map(({ topic, strong, weak }) => {
+      const score = (text: string, worth: typeof NAME) => count(strong, text) * worth.strong + count(weak, text) * worth.weak;
+      const ofTitles = texts.titles.map((title) =>
+        count(strong, title) > 0 ? ALL_TITLES.strong : count(weak, title) > 0 ? ALL_TITLES.weak : 0,
+      );
+      const fromTitles = ofTitles.reduce((sum, one) => sum + one, 0) / Math.max(FEWEST_TITLES, titles.length);
+      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + fromTitles };
+    })
+    .sort((a, b) => b.score - a.score);
+  const [first, second] = ranked;
+  return first!.score >= ENOUGH && first!.score - second!.score >= CLEAR_LEAD ? first!.topic : null;
+}
+
+// A group on part of a topic, such as Football, doesn't stand for all of it.
+function topicOf({ name, icon }: Group): Topic | undefined {
+  const named = finders().filter(({ names }) => count(names, simplify(name)) > 0);
+  if (named.length > 0) return named.length === 1 ? named[0]!.topic : undefined;
+  return guessTopic({ name }) ? undefined : topics.find((topic) => topic.icon === icon);
+}
+
+export const groupOn = (groups: Group[], topic: Topic): Group | undefined =>
+  groups.find(({ name }) => simplify(name.trim()) === simplify(topic.name)) ??
+  groups.find((group) => topicOf(group) === topic);

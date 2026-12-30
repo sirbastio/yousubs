@@ -21,7 +21,7 @@ Sort your channels into groups, right in YouTube's sidebar.
 
 | | |
 | --- | --- |
-| **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves. |
+| **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves. Suggest groups sorts them by topic, for you to check and add. |
 | **Watch** | Open a group for its latest videos, newest first, with Shorts on a shelf of their own. Hold the mouse over a video to preview it. |
 | **Hide** | Leave out videos you've already watched, and turn Shorts off. |
 | **Find** | Search inside a group. A blue dot marks groups with new videos, and a moon marks channels with nothing new in six months. |
@@ -52,6 +52,7 @@ The toolbar menu and the options menu for Hide watched and Shorts come with vers
 - A group shows each channel's 15 or so most recent videos, because that's all YouTube's feeds include.
 - YouTube's subscriptions page may stop at 200 channels. When it lists exactly 200, YouSubs adds them but doesn't look for ones you've unsubscribed from.
 - If you sort YouTube's All subscriptions page A-Z, it only sends 100 channels at first. Choose Most relevant there to bring in the rest.
+- Suggested groups are guesses from words, so check them before adding. Channels without a clear topic are left out, which is more common in languages other than English.
 - YouTube can change its pages at any time, which may hide the button or sidebar until YouSubs is updated.
 - Uninstalling may delete your groups.
 

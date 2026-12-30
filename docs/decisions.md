@@ -38,6 +38,18 @@ The list and what has been seen stay on this computer, because they change too o
 
 The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Add to group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
 
+## Topics are guessed from words, in the browser
+
+Suggest groups compares word lists with a channel's name, its short description on YouTube's subscriptions page if there is one, and its video titles. No AI service sees anyone's subscriptions, and this adds about 27 KB (13 KB compressed) to the script on YouTube pages, together with the screen itself. A guess needs enough evidence and a clear lead over the next topic. Otherwise the channel stays in Ungrouped, because a wrong guess costs more trust than a missing one.
+
+In December 2026 this was tried on 123 well-known channels it had not been tuned on. It placed 28% from names alone, 54% with descriptions and 72% with video titles too, and 94% to 98% of those were right. On 46 channels chosen to be hard it placed 41%, and 84% were right. The descriptions and titles were written from memory by the same author as the word lists, so expect less from real ones. The usual mistakes are channels that mix topics and names that mislead, such as Primitive Technology under Tech.
+
+The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
+
+Video titles matter most when there is no description. So for channels that nothing saved settles, pressing the button reads their public feeds, for at most 20 seconds, and shows how far it is. A new group is suggested from two channels up.
+
+A group counts as being on a topic by its name, or by its icon if the name says nothing. A group on part of a topic, such as Football, doesn't get every sport.
+
 ## Watched videos are hidden unless the user turns it off
 
 The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Hide watched is on at first, because most people open a group to find something new. What it reads stays on the computer. Each YouTube account has its own switch, and turning it off deletes what was kept and stops the reading.

@@ -8,6 +8,7 @@ import { GroupMenu } from "./group-menu";
 import { OptionsIcon } from "./icons";
 import { Popover } from "./popover";
 import { SearchBox } from "./search-box";
+import { Suggestions } from "./suggestions";
 import { Videos } from "./videos";
 
 type Tab = "videos" | "channels";
@@ -39,6 +40,7 @@ export function GroupView({ view }: { view: string }) {
   const refresh = account ? refreshes[account] : undefined;
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
   const [search, setSearch] = useState("");
+  const [suggesting, setSuggesting] = useState<boolean>();
   const watchedHere = account ? watched[account] : undefined;
   const hideWatched = !watchedHere?.off;
   const channels = channelsIn(library, view);
@@ -49,6 +51,7 @@ export function GroupView({ view }: { view: string }) {
   const group = library.groups.find(({ id }) => id === view);
   const name = view === UNGROUPED ? "Ungrouped" : group?.name;
   if (!name) return <p class="empty">This group doesn't exist any more.</p>;
+  if (suggesting) return <Suggestions channels={channels} onDone={() => setSuggesting(false)} />;
 
   const tabButton = (value: Tab, text: string) => (
     <button type="button" role="tab" aria-selected={tab === value} class="chip" onClick={() => setTab(value)}>
@@ -65,6 +68,16 @@ export function GroupView({ view }: { view: string }) {
             <Popover label={`Edit ${group.name}`} class="pill push-right" button="Edit">
               {(close) => <GroupMenu group={group} open close={close} />}
             </Popover>
+          )}
+          {view === UNGROUPED && channels.length > 0 && (
+            <button
+              ref={suggesting === false ? focusFirst : undefined}
+              type="button"
+              class="pill push-right"
+              onClick={() => setSuggesting(true)}
+            >
+              Suggest groups
+            </button>
           )}
         </header>
         {view === UNGROUPED && refresh?.problem && (

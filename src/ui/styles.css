@@ -87,7 +87,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 
 .group-view { container-type: inline-size; min-height: 100vh; }
 .group-page { max-width: 2896px; margin: 0 auto; padding: 38px 24px 24px; }
-.group-view header { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.group-view header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 40px; }
 .group-view h1 { font-family: "YouTube Marquee", Roboto, sans-serif; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 14px; }
 .chips { display: flex; gap: 12px; }
@@ -165,6 +165,16 @@ header + .channels { margin-top: 12px; }
 .channel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inactive { flex: none; display: grid; margin-left: -8px; color: var(--yousubs-quiet); }
 .inactive svg { width: 18px; height: 18px; }
+
+.suggested { margin-top: 16px; padding: 16px; border: 1px solid var(--yousubs-line); border-radius: 12px; }
+.suggested-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.suggested-head h2 { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.suggested-head > .text-field { flex: 0 1 220px; min-width: 0; }
+.suggested-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--yousubs-chip); }
+.suggested-icon:hover { background: var(--yousubs-chip-hover); }
+.suggested-channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); column-gap: 16px; }
+.suggested-channels .select { gap: 12px; margin: 0; padding: 0; }
+.suggested-channels .avatar { width: 24px; height: 24px; font-size: 12px; }
 
 .gone { max-height: 300px; margin: 8px -16px 0; overflow: auto; }
 
