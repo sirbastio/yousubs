@@ -140,7 +140,7 @@ await open("/feed/subscriptions?yousubs=science", { width: 700, height: 900 });
 await view.locator(".video").nth(1).waitFor();
 await compose("1-groups", {
   title: "A simple YouTube subscription manager",
-  points: ["Feels native", "No bloat", "Free, open source"],
+  points: ["Feels native", "No bloat", "Free forever"],
   ui: [
     { image: await photo({ x: 240, y: 56, width: 460, height: 560 }), x: 940, y: 122, width: 575 },
     { image: await photo({ x: 0, y: 212, width: 240, height: 296 }), x: 436, y: 122, width: 522 },

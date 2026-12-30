@@ -25,7 +25,7 @@
 > - Share a group with a link
 > - Sync between computers with Chrome
 >
-> Every feature is free. No paid features, no premium, no ads, no tracking, no new account. Open source too.
+> Every feature is free, forever. No paid features, no premium, no ads, no tracking, no new account. Open source too.
 >
 > Not affiliated with YouTube or Google.
 
