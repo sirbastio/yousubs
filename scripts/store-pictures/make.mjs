@@ -142,12 +142,12 @@ await compose("1-groups", {
   title: "A simple YouTube subscription manager",
   points: ["Feels native", "No bloat", "Free, open source"],
   ui: [
-    { image: await photo({ x: 240, y: 56, width: 460, height: 720 }), x: 820, y: 118, width: 452 },
-    { image: await photo({ x: 0, y: 172, width: 240, height: 424 }), x: 448, y: 118, width: 356 },
+    { image: await photo({ x: 240, y: 56, width: 460, height: 560 }), x: 940, y: 122, width: 575 },
+    { image: await photo({ x: 0, y: 212, width: 240, height: 296 }), x: 436, y: 122, width: 522 },
   ],
   notes: [
-    { text: "Your groups", x: 462, y: 30, arrows: [[692, 62, 800, 84, 780, 236]] },
-    { text: "Search", x: 1060, y: 30, arrows: [[1132, 92, 1140, 150, 1106, 200]] },
+    { text: "Your groups", x: 452, y: 32, arrows: [[684, 64, 958, 66, 924, 232]] },
+    { text: "Their videos", x: 1016, y: 32, arrows: [[1190, 94, 1222, 190, 1192, 286]] },
   ],
 });
 
