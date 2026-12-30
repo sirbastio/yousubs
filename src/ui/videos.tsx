@@ -126,7 +126,7 @@ function useLengths(videos: Video[], listed: Map<string, ListedCard>, ready: boo
     void Promise.all(read).then((pages) => {
       const found = pages.flat().flatMap(({ id, length }) => (length ? [[id, length]] : []));
       setLengths((before) => ({ ...before, ...Object.fromEntries(found) }));
-      if (found.length > 0) void rememberLengths(Object.fromEntries(found)).catch(() => {});
+      if (found.length > 0) rememberLengths(Object.fromEntries(found));
     });
   }, [key]);
   return lengths;
