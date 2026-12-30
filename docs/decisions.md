@@ -36,7 +36,13 @@ The number takes the place of the grey channel count and is filled in, so the tw
 
 The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they are never counted.
 
-When several YouTube accounts share a Chrome profile, the sidebar shows the numbers of the one signed in. The toolbar popup can't see that, so it uses the account whose subscriptions were read last, which is the one last used on YouTube. Adding the accounts together would show videos the user can't find or clear without switching.
+When several YouTube accounts share a Chrome profile, the sidebar shows the numbers of the one signed in. The toolbar popup and icon can't see that, so they use the account whose subscriptions were read last, which is the one last used on YouTube. Adding the accounts together would show videos the user can't find or clear without switching.
+
+## The toolbar icon shows the total
+
+A video whose channel is in two groups counts once, and still counts until both are opened. If a group's number is a minimum, so is the total. Nothing shows at zero.
+
+Only an extension's background worker can set this number. The worker reads what is in Chrome's storage and asks YouTube nothing, so the total is what was known when YouTube was last open. It can't find new videos while YouTube is closed. Doing that would mean requests nobody asked for, and more permissions.
 
 ## Searching never loses a tick
 

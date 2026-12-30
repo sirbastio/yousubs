@@ -227,5 +227,6 @@ export const rememberLengths = (lengths: Record<string, string>): Promise<void> 
     await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(feeds) });
   });
 
+export const currentState = (): State => state;
 export const currentLibrary = (): Library => state.library;
 export const newGroupId = (): string => crypto.randomUUID().slice(0, 8);
