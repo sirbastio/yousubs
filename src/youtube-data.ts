@@ -185,7 +185,7 @@ export function uploadsFromPage(data: unknown, shorts: string[], channel: Channe
   });
 }
 
-export const WATCHED_FROM = 90;
+export const WATCHED_FROM = 70;
 
 function percentWatched(card: unknown): number {
   const bar = overlays(card)

@@ -15,9 +15,9 @@ function page(cards: object[], config = `"DATASYNC_ID":"123||"`): string {
 }
 
 describe("reading the history page", () => {
-  test("finds the videos watched to at least 90%, latest first", () => {
-    const cards = [card("whole", [{}, bar(100)]), card("most", [bar(90)]), card("half", [bar(89)]), card("none", [{}])];
-    expect(readHistory(page(cards))).toEqual({ account: "123||", ids: ["whole", "most"], partly: { half: 89 } });
+  test("finds the videos watched to at least 70%, latest first", () => {
+    const cards = [card("whole", [{}, bar(100)]), card("most", [bar(70)]), card("half", [bar(69)]), card("none", [{}])];
+    expect(readHistory(page(cards))).toEqual({ account: "123||", ids: ["whole", "most"], partly: { half: 69 } });
   });
 
   test("leaves out anything that isn't a video", () => {

@@ -52,7 +52,7 @@ The search box filters what YouSubs has already loaded and asks YouTube nothing.
 
 The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Hide watched is on at first, because most people open a group to find something new. What it reads stays on the computer. Each YouTube account has its own switch, and turning it off deletes what was kept and stops the reading.
 
-The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. For the red bar it also keeps how much was watched of up to 500 that were started. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
+The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. For the red bar it also keeps how much was watched of up to 500 that were started. A video counts as watched from 70%, because someone who got that far has usually seen what they came for. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
 
 ## A channel is inactive only when its feed proves it
 
