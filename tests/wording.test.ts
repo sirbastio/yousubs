@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Video } from "../src/feed";
-import { nothingToShow, relativeTime, viewCount } from "../src/wording";
+import { nothingToShow, relativeTime, spaceUsed, viewCount } from "../src/wording";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 
@@ -23,6 +23,15 @@ test.each([
   [5_635_054, "5.6M"],
 ])("%d views reads as %s", (views, words) => {
   expect(viewCount(views)).toBe(words);
+});
+
+test.each([
+  [0, 0, "Less than 1% full"],
+  [300, 0, "Less than 1% full"],
+  [13_000, 13, "13% full"],
+  [102_400, 100, "100% full"],
+])("%d synced bytes are %d%", (bytes, percent, text) => {
+  expect(spaceUsed(bytes, 102_400)).toEqual({ percent, text });
 });
 
 test("an empty page says why it is empty", () => {

@@ -169,3 +169,18 @@ header + .channels { margin-top: 12px; }
 .toast { position: fixed; inset: auto auto 24px 24px; margin: 0; max-width: 440px; border: 0; padding: 12px 12px 12px 20px; border-radius: 12px; background: var(--yousubs-toast); color: var(--yousubs-toast-text); }
 .toast:popover-open { display: flex; align-items: center; gap: 12px; }
 .toast .text-button:hover { background: rgb(128 128 128 / 0.3); }
+
+.popup { padding: 12px; }
+.popup h1 { display: flex; align-items: center; gap: 10px; padding: 0 12px 8px; font-size: 18px; line-height: 28px; font-weight: 600; }
+.popup h1 img { width: 28px; height: 28px; }
+.popup-start { padding: 0 12px 12px; }
+.popup-open { margin: 0 12px 12px; }
+.popup-groups { max-height: 336px; overflow: auto; }
+.popup-groups .side-link:focus-visible { outline-offset: -2px; }
+.popup-sync { margin-top: 8px; padding: 14px 12px 0; border-top: 1px solid var(--yousubs-line); font-size: 12px; line-height: 17px; }
+.popup-sync h2 { display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; font-weight: 500; }
+.popup-sync h2 .quiet { font-size: 12px; font-weight: 400; }
+.popup-space { height: 4px; margin: 8px 0; border-radius: 2px; overflow: hidden; background: var(--yousubs-chip-hover); }
+.popup-space span { display: block; height: 100%; background: var(--yousubs-accent); }
+.popup-space .nearly-full { background: var(--yousubs-problem); }
+.popup-sync .text-button { margin: 4px 0 0 -12px; }

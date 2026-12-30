@@ -7,6 +7,7 @@ import { currentLibrary, markSeen, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
 import { Message } from "./ui/message";
+import { openDestination } from "./ui/link";
 import { SharedGroupView } from "./ui/shared-group-view";
 import { Sidebar } from "./ui/sidebar";
 import styles from "./ui/styles.css";
@@ -112,6 +113,12 @@ async function run(): Promise<void> {
   document.addEventListener("yt-navigate-finish", () => {
     refreshSoon();
     void refreshWhileBrowsing();
+  });
+  // The toolbar popup asks the YouTube tab in front to open a group.
+  chrome.runtime.onMessage.addListener((message: { open?: unknown }, _sender, answer) => {
+    if (typeof message?.open !== "string") return;
+    openDestination({ kind: "group", view: message.open });
+    answer(true);
   });
   window.addEventListener("popstate", refreshSoon);
   document.addEventListener("visibilitychange", refreshSoon);

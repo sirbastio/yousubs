@@ -17,6 +17,7 @@ A Chrome extension that sorts YouTube channels into your own groups and lets you
 - **Sort several at once**: tick channels in Ungrouped and add them all to a group together.
 - **Unsubscribe** from a channel right there in Ungrouped, after a quick check that you meant it.
 - **Unsubscribed on YouTube?** An ungrouped channel goes too. If you'd put it in a group, a small note under Groups asks whether to keep it.
+- **From the toolbar**: click the YouSubs icon to jump to a group from any tab and see how much sync space your groups take.
 - **No account, server or API key.** Groups sync through your own Chrome profile. See [PRIVACY.md](PRIVACY.md).
 
 YouSubs is an independent project, not affiliated with or endorsed by YouTube or Google.

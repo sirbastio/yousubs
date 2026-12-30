@@ -10,7 +10,7 @@ if (process.argv.includes("--local")) manifest.name = "YouSubs (local)";
 await writeFile("dist/manifest.json", `${JSON.stringify({ ...manifest, version }, null, 2)}\n`);
 
 await build({
-  entryPoints: ["src/content.tsx", "src/page.ts"],
+  entryPoints: ["src/content.tsx", "src/page.ts", "src/popup.tsx"],
   outdir: "dist",
   bundle: true,
   minify: true,
