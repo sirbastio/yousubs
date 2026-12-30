@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouSubs: organize YouTube subscriptions into groups</title>
+<meta name="description" content="A simple, free YouTube subscription manager for Chrome. Sort channels into groups, like folders, right in YouTube's sidebar. No accounts, ads or tracking.">
+<link rel="canonical" href="https://sirbastio.github.io/yousubs/">
+<meta name="theme-color" content="#ffe9ec">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YouSubs">
+<meta property="og:title" content="YouSubs: organize YouTube subscriptions into groups">
+<meta property="og:description" content="A simple YouTube subscription manager for Chrome. Feels native, no bloat. Free and open source.">
+<meta property="og:url" content="https://sirbastio.github.io/yousubs/">
+<meta property="og:image" content="https://sirbastio.github.io/yousubs/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A YouSubs group open inside YouTube, with a red arrow pointing to the groups in the sidebar">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="YouSubs: organize YouTube subscriptions into groups">
+<meta name="twitter:description" content="A simple YouTube subscription manager for Chrome. Feels native, no bloat. Free and open source.">
+<meta name="twitter:image" content="https://sirbastio.github.io/yousubs/assets/share.jpg">
+<meta name="twitter:image:alt" content="A YouSubs group open inside YouTube, with a red arrow pointing to the groups in the sidebar">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-128.png">
+<link rel="preload" href="assets/roboto-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/roboto-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "YouSubs",
+  "alternateName": "YouSubs: Subscription Manager for YouTube",
+  "description": "A simple YouTube subscription manager that sorts subscriptions into groups inside YouTube.",
+  "url": "https://sirbastio.github.io/yousubs/",
+  "image": "https://sirbastio.github.io/yousubs/assets/icon-128.png",
+  "screenshot": "https://sirbastio.github.io/yousubs/assets/groups.webp",
+  "applicationCategory": "BrowserApplication",
+  "operatingSystem": "Chrome 120 or later",
+  "license": "https://github.com/sirbastio/yousubs/blob/main/LICENSE",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+</head>
+<body>
+<main>
+  <section class="hero wrap">
+    <div class="pitch">
+      <p class="brand"><img src="assets/icon.svg" width="56" height="56" alt="">YouSubs</p>
+      <h1>A simple YouTube subscription manager</h1>
+      <ul class="points">
+        <li>Feels native</li>
+        <li>No bloat</li>
+        <li>Free forever</li>
+      </ul>
+      <div class="actions">
+        <a class="button" href="STORE_URL">Add to Chrome, it's free</a>
+        <a class="link" href="https://github.com/sirbastio/yousubs">Source on GitHub</a>
+      </div>
+    </div>
+    <video id="film" src="assets/yousubs.mp4" poster="assets/poster.webp" width="1600" height="900" muted playsinline controls preload="none" aria-label="34-second demo with music: channels sorted into groups, one added in two clicks, a group opened, watched videos hidden, and a group opened from the toolbar. It ends with: no paid features, no premium, no ads, free, every feature, forever"></video>
+  </section>
+
+  <section class="wrap groups">
+    <div class="words split">
+      <h2>Sort channels into groups</h2>
+      <ul class="points">
+        <li>Right in YouTube's sidebar</li>
+        <li>Open one, see only its channels</li>
+      </ul>
+    </div>
+    <div class="shot">
+      <picture>
+        <source media="(max-width: 699px)" srcset="assets/groups-m.webp" width="900" height="900">
+        <img src="assets/groups.webp" width="2000" height="1049" loading="lazy" alt="A Science group open in YouTube, showing the latest videos from its five channels. The sidebar lists the groups Science, Tech, Cooking, Music, Travel and DIY.">
+      </picture>
+      <svg class="arrow wide" viewBox="0 0 1400 734" aria-hidden="true"><path d="M120 655Q262 625 214 520"/><path d="M200 542L214 520L236 535"/><path d="M800 0Q760 82 858 122"/><path d="M842 100L858 122L832 129"/></svg>
+      <svg class="arrow narrow" viewBox="0 0 640 640" aria-hidden="true"><path d="M150 585Q262 590 206 500"/><path d="M207 532L206 500L235 513"/></svg>
+      <span class="note" style="--x:8.6%;--y:89.2%;--mx:23.5%;--my:91.4%">Your groups</span>
+      <span class="note wide" style="--x:57.1%;--y:0%">Only this group's videos</span>
+    </div>
+  </section>
+
+  <div class="wrap pair">
+    <section>
+      <h2>Add any channel in two clicks</h2>
+      <div class="shot">
+        <picture>
+          <source media="(max-width: 699px)" srcset="assets/add-m.webp" width="780" height="900">
+          <img src="assets/add.webp" width="1040" height="1070" loading="lazy" alt="The Add to group button beside Subscribe on a channel page, with a menu of groups to tick.">
+        </picture>
+        <svg class="arrow wide" viewBox="0 0 520 535" aria-hidden="true"><path d="M445 112Q400 172 284 159"/><path d="M301 148L284 159L299 173"/><path d="M50 340Q50 256 153 248"/><path d="M137 237L153 248L139 261"/></svg>
+        <svg class="arrow narrow" viewBox="0 0 390 450" aria-hidden="true"><path d="M325 22Q325 78 260 78"/><path d="M276 66L260 78L276 90"/><path d="M80 262Q68 176 132 167"/><path d="M115 158L132 167L120 182"/></svg>
+        <span class="note" style="--x:85.6%;--y:20.9%;--mx:82%;--my:4.9%">First click</span>
+        <span class="note" style="--x:9.6%;--y:63.5%;--mx:21%;--my:58.2%">Second click</span>
+      </div>
+    </section>
+    <section>
+      <h2>Hide watched videos and Shorts</h2>
+      <div class="shot">
+        <picture>
+          <source media="(max-width: 699px)" srcset="assets/hide-m.webp" width="800" height="800">
+          <img src="assets/hide.webp" width="1400" height="983" loading="lazy" alt="A group's options menu, with switches for Hide watched and Show Shorts.">
+        </picture>
+        <svg class="arrow wide" viewBox="0 0 776 545" aria-hidden="true"><path d="M41 79Q400 12 704 75"/><path d="M684 60L704 75L682 85"/></svg>
+        <svg class="arrow narrow" viewBox="0 0 400 400" aria-hidden="true"><path d="M95 48Q230 16 330 74"/><path d="M321 55L330 74L309 74"/></svg>
+        <span class="note" style="--x:5.3%;--y:14.5%;--mx:23.7%;--my:12%">Options</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="dark">
+    <div class="wrap">
+      <div class="words">
+        <h2>Open any group from the toolbar</h2>
+        <ul class="points">
+          <li>From any tab</li>
+          <li>At home in dark theme</li>
+        </ul>
+      </div>
+      <div class="scene">
+        <img class="behind" src="assets/dark.webp" width="1500" height="786" loading="lazy" alt="">
+        <div class="shot popup">
+          <img src="assets/toolbar.webp" width="760" height="1363" loading="lazy" alt="The YouSubs toolbar menu in dark theme, listing every group. Blue dots mark Tech and Music.">
+          <svg class="arrow" viewBox="0 0 300 538" aria-hidden="true"><path d="M215 4Q292 14 291 52Q290 84 279 100"/><path d="M279 82L278 101L294 91"/></svg>
+          <span class="note" style="--x:70%;--y:0%">New videos</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap without">
+    <h2>What you don't get</h2>
+    <ul>
+      <li>Accounts</li>
+      <li>Ads</li>
+      <li>Tracking</li>
+      <li>Paid features</li>
+    </ul>
+  </section>
+
+  <section class="wrap questions">
+    <h2>Questions</h2>
+    <div class="answers">
+      <div>
+        <h3>Is it free?</h3>
+        <p>Yes, forever. Every feature, no paid version. It's open source too.</p>
+      </div>
+      <div>
+        <h3>Do I need an account or Google login?</h3>
+        <p>No new ones. It uses the YouTube account you're already signed in to.</p>
+      </div>
+      <div>
+        <h3>Does it sync?</h3>
+        <p>Yes. Your groups follow you to every computer where Chrome sync is on.</p>
+      </div>
+      <div>
+        <h3>What does it read?</h3>
+        <p>Your YouTube account's ID, subscriptions and watch history, and the channel you're on. Turn off Hide watched and it stops reading history. None of it goes to the developer. <a href="https://github.com/sirbastio/yousubs/blob/main/PRIVACY.md">Full list</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap last">
+    <h2>Sort out your subscriptions</h2>
+    <a class="button" href="STORE_URL">Add to Chrome, it's free</a>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Not affiliated with YouTube or Google.</p>
+  <nav aria-label="Footer">
+    <a href="https://github.com/sirbastio/yousubs/blob/main/PRIVACY.md">Privacy policy</a>
+    <a href="https://github.com/sirbastio/yousubs">GitHub</a>
+  </nav>
+</footer>
+
+<script>
+  // Without JavaScript, or with reduced motion, the film waits for its play button.
+  if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+    const film = document.getElementById("film");
+    film.loop = true;
+    film.play().catch(() => {});
+  }
+</script>
+</body>
+</html>

@@ -25,8 +25,13 @@ export function nothingToShow(videos: Video[], unwatched: Video[], search = ""):
   const everything = `You've watched everything${search ? ` that matches “${search}”` : ""}`;
   if (unwatched.length === 0) return search ? `${everything}.` : `${everything} here.`;
   return videos.every((video) => video.isShort)
-    ? `Only Shorts ${search ? `match “${search}”` : "lately"}. Turn on Show Shorts to see them.`
-    : `${everything} but the Shorts. Turn on Show Shorts to see them.`;
+    ? `Only Shorts ${search ? `match “${search}”` : "lately"}. Turn on Show Shorts in Options to see them.`
+    : `${everything} but the Shorts. Turn on Show Shorts in Options to see them.`;
+}
+
+export function spaceUsed(bytes: number, quota: number): { percent: number; text: string } {
+  const percent = Math.min(100, Math.round((bytes / quota) * 100));
+  return { percent, text: percent === 0 ? "Less than 1% full" : `${percent}% full` };
 }
 
 export const viewCount = (views: number): string => compact.format(views);

@@ -13,12 +13,14 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test && npm run build",
     "live": "npm run build && node scripts/live-check.mjs",
+    "pictures": "npm run build && node scripts/store-pictures/make.mjs",
     "package": "npm run check && node scripts/package.mjs"
   },
   "dependencies": {
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@fontsource/roboto": "^6.0.1",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -16,11 +16,14 @@ const MKBHD = { handle: "@mkbhd", id: "UCBJycsmduvYEL83R_U4JriQ", name: "Marques
 const VERITASIUM = { handle: "@veritasium", id: "UCHnyfMqiRRG1u-2MsSQLbXA", name: "Veritasium" };
 const KURZGESAGT = { handle: "@kurzgesagt", id: "UCsXVk37bltHxD1rDPwtNM8Q", name: "Kurzgesagt – In a Nutshell" };
 
+// Chrome names the extension's world after the extension.
+const NAME = JSON.parse(readFileSync("dist/manifest.json", "utf8")).name;
+
 async function extensionWorld(page) {
   const session = await page.context().newCDPSession(page);
   const found = new Promise((resolve) =>
     session.on("Runtime.executionContextCreated", ({ context }) => {
-      if (context.name === "YouSubs") resolve(context.id);
+      if (context.name === NAME) resolve(context.id);
     }),
   );
   await session.send("Runtime.enable");
@@ -70,6 +73,11 @@ function driver(page) {
     openGroup: async (name) => {
       await sidebar.locator("a", { hasText: name }).click();
       await view.getByRole("heading", { level: 1, name }).waitFor();
+    },
+    setOption: async (name, on) => {
+      await view.getByRole("button", { name: "Options" }).click();
+      await view.getByRole("switch", { name }).setChecked(on);
+      await page.keyboard.press("Escape");
     },
     allLoaded: async () => {
       await view.locator(".video").first().waitFor({ timeout: 60_000 });
@@ -301,11 +309,11 @@ const scenarios = {
     assert.ok(expected(true).length > 0, "these channels should have a Short to test with");
     const shorts = on.view.locator(".shorts");
     await shorts.waitFor();
-    await on.view.getByRole("switch").uncheck();
+    await on.setOption("Show Shorts", false);
     same(await shown(), expected(false));
     assert.equal(await shorts.count(), 0);
     await shot("without-shorts");
-    await on.view.getByRole("switch").check();
+    await on.setOption("Show Shorts", true);
     same(await shown(), expected(false));
     await shorts.scrollIntoViewIfNeeded();
     await page.waitForTimeout(PAUSE);
@@ -334,15 +342,16 @@ const scenarios = {
     await on.openGroup("Tech");
     await on.allLoaded();
     const card = ({ id }) => on.view.locator(`.video h3 a[href="/watch?v=${id}"]`);
-    const hide = on.view.getByRole("switch", { name: "Hide watched" });
     const kept = () => run(`chrome.storage.local.get("watched").then(({ watched }) => watched)`);
     await card(started).waitFor();
     await card(finished).waitFor({ state: "detached" });
-    assert.equal(await hide.isChecked(), true);
+    await on.view.getByRole("button", { name: "Options" }).click();
+    assert.equal(await on.view.getByRole("switch", { name: "Hide watched" }).isChecked(), true);
+    await page.keyboard.press("Escape");
     assert.equal(await on.view.getByRole("img", { name: "40% watched" }).count(), 1);
     assert.deepEqual((await kept())[FIRST].ids, [finished.id]);
     await shot("hidden");
-    await hide.uncheck();
+    await on.setOption("Hide watched", false);
     await card(finished).waitFor();
     assert.deepEqual((await kept())[FIRST], { ids: [], read: 0, failed: false, off: true });
     assert.equal(asked.length, 1);

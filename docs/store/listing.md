@@ -1,8 +1,8 @@
 # Chrome Web Store listing
 
-**Name:** YouSubs
+**Name:** YouSubs: Subscription Manager for YouTube
 
-**Summary:** Sort YouTube channels into your own groups and browse each group's latest videos, inside YouTube.
+**Summary:** Organize YouTube subscriptions into groups that feel native to YouTube. A simple subscription manager with no bloat.
 
 **Category:** Entertainment
 
@@ -10,13 +10,24 @@
 
 **Visibility:** Public, in all regions, free
 
-**Description:**
+**Description:** (Google may treat a word used more than five times as keyword spam)
 
-> Group your YouTube subscriptions right in YouTube's sidebar.
+> Organize your YouTube subscriptions into groups, with no bloat.
 >
-> Add channels from any channel page, video, or Short, then open a group to browse its latest videos and Shorts in one place. Search inside a group, hide watched videos, share a group with a link, and keep your groups synced across Chrome.
+> A simple subscription manager that feels native. Your groups sit in the sidebar like folders, and each opens a feed of just its channels.
 >
-> Free and open source, with no extra account or server. YouSubs is not affiliated with YouTube or Google.
+> What you get:
+> - Add channels from their page, a video or a Short
+> - Sort many channels at once
+> - Hide watched videos and Shorts
+> - Search inside a group
+> - Jump to any group from the toolbar
+> - Share a group with a link
+> - Sync between computers with Chrome
+>
+> Every feature is free, forever. No paid features, no premium, no ads, no tracking, no new account. Open source too.
+>
+> Not affiliated with YouTube or Google.
 
 **Single purpose:** Organize YouTube subscriptions and channels into custom groups and view their video feeds directly on YouTube.
 
@@ -26,9 +37,10 @@
 >
 > chrome.storage.sync (synced by Google when Chrome sync is on) saves:
 > - Groups: IDs, names, order, optional icon names.
-> - Channels: IDs, names, group memberships, 8-char SHA-256 YouTube account ID hashes (never raw IDs).
+> - Grouped channels: IDs, names, memberships, 8-char SHA-256 YouTube account ID hashes (never raw IDs).
 >
 > chrome.storage.local (on-device only) saves:
+> - Subscriptions in no group: same details.
 > - Channel avatar URLs.
 > - Recent videos per channel (ID, title, publish time, views, length, Shorts flag).
 > - Last-upload and check timestamps (for inactive markers).
@@ -62,4 +74,4 @@
 
 Then tick the three statements below them: no selling, no unrelated use, and no use for credit checks.
 
-**Images:** `static/icons/128.png` for the icon, and the numbered screenshots in this folder (1280 × 800).
+**Images:** `static/icons/128.png` for the icon, `tile.png` for the small promo tile (440 × 280), and the numbered screenshots in this folder (1280 × 800).

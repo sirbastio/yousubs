@@ -12,7 +12,9 @@ The way out of Ungrouped is to join a group or be unsubscribed from, so it has n
 
 ## Groups are saved in Chrome's sync storage
 
-They follow the user's Chrome profile without an account or server. Chrome allows about 100 KB in total and 8 KB per item, so channels are spread over 64 items. A test covers 1,000 channels. All group names share one item, which holds roughly 125 to 275 groups depending on their length.
+They follow the user's Chrome profile without an account or server. Chrome allows about 100 KB in total and 8 KB per item, so channels are spread over 64 items. A test covers 1,000 grouped channels.
+
+Only channels in a group are synced. Subscriptions in no group are kept on each computer, which reads them from YouTube itself, so they take no room. Versions up to 0.2.0 synced them too. While one of those still runs on another computer it puts them back, and this version takes them out again. All group names share one item, which holds roughly 125 to 275 groups depending on their length.
 
 Two computers changing the same item at once keep only the later change. If that loses a group, its subscribed channels show in Ungrouped.
 
@@ -107,6 +109,10 @@ Two people, or two accounts, can share a Chrome profile. Each channel remembers 
 ## Refreshing never treats a doubtful list as complete
 
 YouTube's subscriptions page may stop at 200 channels. When the list has exactly 200 rows, has a row YouSubs can't read, promises more, or lacks a subscription the sidebar shows, YouSubs adds what it found but doesn't look for unsubscribed channels.
+
+## The toolbar popup is a shortcut, not a second home
+
+It lists the groups, opens one on YouTube, and shows how full sync storage is. Making and changing groups stays on YouTube. Chrome doesn't tell extensions whether sync is on, so the popup says what sync needs and links to Chrome's own setting. It needs no permission: a YouTube tab in front is asked to open the group by message, and anything else gets a new tab.
 
 ## Staging is local, and main is production
 
