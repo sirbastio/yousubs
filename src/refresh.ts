@@ -9,6 +9,7 @@ import {
   loadLatest,
   loadRefreshes,
   rememberAvatars,
+  rememberDescriptions,
   saveLibrary,
   saveRefresh,
   setState,
@@ -70,6 +71,7 @@ async function refresh(every: number): Promise<void> {
     );
     if (problem) return saveRefresh(account, { ...before, read, failed: true, problem });
     await rememberAvatars(list.channels);
+    await rememberDescriptions(list.channels);
     const listed = new Set(list.channels.map((channel) => channel.id));
     const gone = list.complete
       ? unsubscribedSince(currentLibrary(), account, list.channels).map((channel) => channel.id)

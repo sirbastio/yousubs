@@ -14,6 +14,7 @@ await build({
   outdir: "dist",
   bundle: true,
   minify: true,
+  charset: "utf8",
   format: "iife",
   target: "chrome120",
   loader: { ".css": "text" },

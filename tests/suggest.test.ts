@@ -1,0 +1,81 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Feed } from "../src/feed";
+import { addToGroup, createGroup, importSubscriptions } from "../src/library";
+import { loadDescriptions, rememberDescriptions, saveLibrary } from "../src/state";
+import { suggestTopics } from "../src/suggest";
+
+let saved: Record<string, Record<string, unknown>>;
+const area = (name: string) => ({
+  get: async (key: string | null) => structuredClone(key ? { [key]: saved[name]![key] } : saved[name]),
+  set: async (items: object) => void Object.assign(saved[name]!, structuredClone(items)),
+});
+
+const channels = [
+  { id: "news", name: "Evening News" },
+  { id: "beans", name: "Beans" },
+  { id: "chess", name: "Knight Moves" },
+  { id: "quiet", name: "Quiet One" },
+];
+const video = (title: string, id: string) => ({
+  id: title,
+  title,
+  published: 1,
+  views: 0,
+  isShort: false,
+  channel: channels.find((channel) => channel.id === id)!,
+});
+
+beforeEach(async () => {
+  saved = { sync: {}, local: {} };
+  vi.stubGlobal("chrome", { storage: { sync: area("sync"), local: area("local") } });
+  await saveLibrary(() => importSubscriptions({ groups: [], channels: {} }, "a", channels, true));
+});
+
+const suggest = async (read: (id: string) => Promise<Feed>) => {
+  const progress: string[] = [];
+  const { topics, unread } = await suggestTopics(channels, {
+    read: ({ id }) => read(id),
+    onProgress: (read, total) => progress.push(`${read}/${total}`),
+    signal: new AbortController().signal,
+  });
+  const names = topics.map(({ topic, channels }) => [topic.name, ...channels.map(({ id }) => id)]);
+  return { names, progress, unread };
+};
+
+test("only channels that nothing saved settles are read, and what is read is saved", async () => {
+  await rememberDescriptions([{ ...channels[1]!, avatar: null, description: "Coffee and espresso, every week." }]);
+  const asked: string[] = [];
+  const { names, progress, unread } = await suggest(async (id) => {
+    asked.push(id);
+    const titles = id === "chess" ? ["Chess openings", "Best chess traps", "My chess set"] : ["Hello", "A walk", "Rain"];
+    return { videos: titles.map((title) => video(title, id)), complete: true };
+  });
+  expect(asked).toEqual(["chess", "quiet"]);
+  expect(names).toEqual([["News", "news"], ["Cooking", "beans"], ["Chess", "chess"]]);
+  expect(progress).toEqual(["0/2", "1/2", "2/2"]);
+  expect(unread).toBe(0);
+  expect(Object.keys(saved.local!.feeds as object)).toEqual(["chess", "quiet"]);
+
+  const again = await suggest(() => Promise.reject(new Error("asked again")));
+  expect(again.names).toEqual(names);
+});
+
+test("when YouTube doesn't answer, it stops after a while with what the names say", async () => {
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+  const { names, unread } = await suggest(() => new Promise(() => {}));
+  expect(names).toEqual([["News", "news"]]);
+  expect(unread).toBe(3);
+  vi.restoreAllMocks();
+});
+
+test("a description goes when its channel joins a group or leaves YouSubs", async () => {
+  await rememberDescriptions(channels.map((channel) => ({ ...channel, avatar: null, description: "x".repeat(500) })));
+  expect((await loadDescriptions()).news).toHaveLength(200);
+  await saveLibrary((library) => addToGroup(createGroup(library, { id: "g", name: "G" }), [channels[0]!], "g"));
+  expect(Object.keys(await loadDescriptions())).toEqual(["beans", "chess", "quiet"]);
+  await saveLibrary((library) => importSubscriptions(library, "a", channels.slice(0, 2), true));
+  expect(Object.keys(await loadDescriptions())).toEqual(["beans"]);
+  await rememberDescriptions([{ ...channels[1]!, avatar: null }]);
+  expect(await loadDescriptions()).toEqual({});
+  expect(JSON.stringify(saved.sync)).not.toContain("xxx");
+});

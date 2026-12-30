@@ -18,7 +18,7 @@
 >
 > What you get:
 > - Add channels from their page, a video or a Short
-> - Sort many channels at once
+> - Sort many channels at once, with suggestions by topic
 > - Hide watched videos and Shorts
 > - Search inside a group
 > - Jump to any group from the toolbar
@@ -40,7 +40,7 @@
 > - Grouped channels: IDs, names, memberships, 8-char SHA-256 YouTube account ID hashes (never raw IDs).
 >
 > chrome.storage.local (on-device only) saves:
-> - Subscriptions in no group: same details.
+> - Subscriptions in no group: same details, short descriptions.
 > - Channel avatar URLs.
 > - Recent videos per channel (ID, title, publish time, views, length, Shorts flag).
 > - Last-upload and check timestamps (for inactive markers).
@@ -59,7 +59,7 @@
 > - Subscription-change resource timing (refresh subscriptions, confirm unsubscribes).
 >
 > It fetches:
-> - /feed/channels (subscription IDs, names, avatars); /feed/subscriptions with groups (recent video/channel IDs for new-video dots); signed-in default.
+> - /feed/channels (subscription IDs, names, avatars, descriptions); /feed/subscriptions with groups (recent video/channel IDs for new-video dots); signed-in default.
 > - /feed/history (watch history: video IDs/watch %, 90%+ & partly) on open group Videos tabs for progress/hiding watched; signed-in default, off via Hide watched.
 > - Public /feeds/videos.xml & signed-out /playlist upload/Shorts (videos, lengths, upload dates) & /channel/*/videos on hover (animated thumbnails).
 
@@ -69,7 +69,7 @@
 
 **Data usage:** tick two boxes.
 
-- Website content: channel names, IDs and pictures, and the IDs, titles, dates, lengths and view counts of videos.
+- Website content: channel names, IDs, pictures and short descriptions, and the IDs, titles, dates, lengths and view counts of videos.
 - Web history: the IDs of videos the user has watched or started, and how much of each, read from YouTube's history page unless they turn off Hide watched.
 
 Then tick the three statements below them: no selling, no unrelated use, and no use for credit checks.

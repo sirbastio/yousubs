@@ -13,6 +13,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--yousubs-chip); font-weight: 500; white-space: nowrap; }
 .pill:hover { background: var(--yousubs-chip-hover); }
 .pill svg { width: 20px; height: 20px; margin-left: -4px; }
+.pill .pill-text + svg { margin: 0 -6px 0 -2px; }
 .pill-text { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .pill.small { height: 32px; padding: 0 12px; font-size: 12px; }
 .pill.small svg { width: 16px; height: 16px; }
@@ -22,7 +23,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .pill.on-video:hover { background: rgb(80 80 80 / 0.9); }
 @media (max-height: 800px) {
   .pill.on-video { padding: 0 14px; }
-  .pill.on-video .pill-text { display: none; }
+  .pill.on-video .pill-text, .pill.on-video .pill-text + svg { display: none; }
   .pill.on-video svg { margin: 0 -4px; }
 }
 .push-right { margin-left: auto; }
@@ -42,10 +43,17 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .icon-choices button:hover { background: var(--yousubs-chip); }
 .icon-choices button[aria-pressed="true"] { background: var(--yousubs-text); color: var(--yousubs-page); }
 .icon-choices button:focus-visible { outline-offset: -2px; }
+/* The menu grows to fit long names, and cuts them off only past its widest. */
+.popover:has(> .picker) { width: max-content; min-width: 260px; max-width: min(600px, calc(100vw - 16px)); }
+.picker .name-form { width: 0; min-width: 100%; }
 .picker-title { padding: 6px 16px 8px; font-weight: 500; overflow-wrap: anywhere; }
 .picker-groups { max-height: 280px; overflow: auto; }
-.picker-group { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 16px; cursor: pointer; overflow-wrap: anywhere; }
+.picker-group { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 16px; cursor: pointer; }
+.picker-group span:not(.suggested-mark), .picker-new span:not(.suggested-mark) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-group svg, .picker-new svg, .suggested-mark { flex: none; }
 .picker-group input { flex: none; width: 18px; height: 18px; margin: 0 3px; }
+.picker-suggested { gap: 14px; }
+.suggested-mark { margin-left: auto; font-size: 12px; }
 .picker-new .avatar { width: 24px; height: 24px; }
 .creator-name { flex: 1; overflow-wrap: anywhere; }
 .confirm { padding: 8px 16px; overflow-wrap: anywhere; }
@@ -87,7 +95,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 
 .group-view { container-type: inline-size; min-height: 100vh; }
 .group-page { max-width: 2896px; margin: 0 auto; padding: 38px 24px 24px; }
-.group-view header { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.group-view header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 40px; }
 .group-view h1 { font-family: "YouTube Marquee", Roboto, sans-serif; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 14px; }
 .chips { display: flex; gap: 12px; }
@@ -165,6 +173,16 @@ header + .channels { margin-top: 12px; }
 .channel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inactive { flex: none; display: grid; margin-left: -8px; color: var(--yousubs-quiet); }
 .inactive svg { width: 18px; height: 18px; }
+
+.suggested { margin-top: 16px; padding: 16px; border: 1px solid var(--yousubs-line); border-radius: 12px; }
+.suggested-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.suggested-head h2 { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.suggested-head > .text-field { flex: 0 1 220px; min-width: 0; }
+.suggested-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--yousubs-chip); }
+.suggested-icon:hover { background: var(--yousubs-chip-hover); }
+.suggested-channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); column-gap: 16px; }
+.suggested-channels .select { gap: 12px; margin: 0; padding: 0; }
+.suggested-channels .avatar { width: 24px; height: 24px; font-size: 12px; }
 
 .gone { max-height: 300px; margin: 8px -16px 0; overflow: auto; }
 

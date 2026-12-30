@@ -1,24 +1,41 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { type ChannelRef, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
 import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state";
+import { groupOn } from "../topics";
 import type { PageChannel } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { focusFirst } from "./focus";
 import { GroupIcon } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
-import { CheckIcon, FolderIcon, PlusIcon } from "./icons";
+import { CheckIcon, DownIcon, FolderIcon, PlusIcon } from "./icons";
+import { useLikelyTopics } from "./likely-topics";
 import { Popover } from "./popover";
+
+// Unlike focusFirst this scrolls, because a new group goes to the end of a list that may be long.
+const focusMade = (element: HTMLElement | null): void => element?.focus();
 
 function GroupPicker({ channel }: { channel: PageChannel }) {
   const { library } = useYouSubs();
-  const [naming, setNaming] = useState(library.groups.length === 0);
+  const [naming, setNaming] = useState<boolean>();
+  const [made, setMade] = useState<string>();
+  const adding = useRef(false);
   const memberOf = groupsOf(library, channel.id).map((group) => group.id);
+  const topics = useLikelyTopics(library, channel);
+  // A group made here joins the list where new ones go, unmarked.
+  const [before] = useState(library.groups);
+  if (topics === undefined) return null;
+  const fitting = new Set(topics.map((topic) => groupOn(before, topic)?.id));
+  const first = [...fitting].flatMap((id) => library.groups.filter((group) => group.id === id));
+  const missing = topics.some((topic) => groupOn(library.groups, topic)) ? undefined : topics[0];
+  const isNaming = naming ?? (library.groups.length === 0 && !missing);
 
-  const createAndAdd = async (name: string) => {
+  const createAndAdd = async (name: string, icon?: string) => {
     const id = newGroupId();
+    setMade(id);
     const saved = await changeLibrary((library) =>
-      setMembership(createGroup(library, { id, name }), channel, id, true),
+      setMembership(createGroup(library, { id, name, ...(icon && { icon }) }), channel, id, true),
     );
+    if (!saved) setMade(undefined);
     if (saved) await rememberAvatars([channel]);
     return saved;
   };
@@ -28,10 +45,11 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
       <p class="picker-title">Add {channel.name} to</p>
       {library.groups.length > 0 && (
         <ul class="picker-groups">
-          {library.groups.map((group) => (
+          {[...first, ...library.groups.filter((group) => !first.includes(group))].map((group) => (
             <li key={group.id}>
               <label class="picker-group">
                 <input
+                  ref={group.id === made ? focusMade : undefined}
                   type="checkbox"
                   checked={memberOf.includes(group.id)}
                   onChange={async (event) => {
@@ -44,15 +62,40 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
                 />
                 <GroupIcon icon={group.icon} />
                 <span>{group.name}</span>
+                {first.includes(group) && <span class="suggested-mark quiet">Suggested</span>}
               </label>
             </li>
           ))}
         </ul>
       )}
-      {naming ? (
-        <GroupNameForm action="Create" onSave={createAndAdd} onDone={() => setNaming(false)} />
+      {missing && (
+        <button
+          ref={focusFirst}
+          type="button"
+          class="picker-new picker-suggested"
+          aria-label={`Create ${missing.name}, suggested`}
+          onClick={async () => {
+            if (adding.current) return;
+            adding.current = true;
+            await createAndAdd(missing.name, missing.icon);
+            adding.current = false;
+          }}
+        >
+          <PlusIcon />
+          <GroupIcon icon={missing.icon} />
+          <span>{missing.name}</span>
+          <span class="suggested-mark quiet">Suggested</span>
+        </button>
+      )}
+      {isNaming ? (
+        <GroupNameForm action="Create" onSave={(name) => createAndAdd(name)} onDone={() => setNaming(false)} />
       ) : (
-        <button ref={focusFirst} type="button" class="picker-new" onClick={() => setNaming(true)}>
+        <button
+          ref={missing || made ? undefined : focusFirst}
+          type="button"
+          class="picker-new"
+          onClick={() => setNaming(true)}
+        >
           <PlusIcon /> New group
         </button>
       )}
@@ -110,6 +153,7 @@ export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[
         <>
           <FolderIcon />
           <span class="pill-text">Add to group</span>
+          <DownIcon />
         </>
       }
     >
@@ -167,6 +211,7 @@ export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
         <>
           {grouped ? <CheckIcon /> : <FolderIcon />}
           <span class="pill-text">{grouped ?? "Add to group"}</span>
+          <DownIcon />
         </>
       }
     >
