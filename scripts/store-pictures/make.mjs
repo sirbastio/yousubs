@@ -99,7 +99,14 @@ async function photo(clip) {
 
 const icon = dataUrl("image/svg+xml", readFileSync("docs/store/icon.svg"));
 
-// `ui` and `notes` are placed on a 1280 × 800 picture.
+// A curve from one point to another, bent towards the middle point, with a head that follows its end.
+function arrow([x1, y1, cx, cy, x2, y2]) {
+  const angle = Math.atan2(y2 - cy, x2 - cx);
+  const side = (turn) => `${x2 - 17 * Math.cos(angle + turn)} ${y2 - 17 * Math.sin(angle + turn)}`;
+  return `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}M${side(0.55)}L${x2} ${y2}L${side(-0.55)}`;
+}
+
+// `ui` and `notes` are placed on a 1280 × 800 picture. A note's `arrows` run from its label to what it names.
 async function compose(name, { dark = false, title, text, points = [], ui, notes = [] }) {
   const sheet = await context.newPage();
   await sheet.setViewportSize({ width: 1280, height: 800 });
@@ -111,10 +118,12 @@ async function compose(name, { dark = false, title, text, points = [], ui, notes
     p { margin: 20px 0 0; font-size: 22px; line-height: 31px; color: ${dark ? "#c9c9ce" : "#5a3d43"}; }
     ul { margin: 24px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 12px; padding: 7px 0; font-size: 20px; line-height: 27px; font-weight: 500; } li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 9px; border-radius: 50%; background: #ff0033; }
     .ui { position: absolute; border-radius: 18px; box-shadow: 0 24px 70px rgb(${dark ? "0 0 0 / .55" : "90 0 20 / .2"}); }
+    .arrows { position: absolute; left: 0; top: 0; } .arrows path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .halo { stroke: ${dark ? "#0f0f0f" : "#fff"}; stroke-width: 11; } .line { stroke: #ff0033; stroke-width: 5; }
     .note { position: absolute; padding: 9px 15px; border-radius: 10px; background: #ff0033; color: #fff; font-size: 19px; line-height: 24px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
   </style><div class="brand"><img src="${icon}" alt="">YouSubs</div>
   <div class="words"><h1>${title}</h1><p>${text}</p>${points.length ? `<ul>${points.map((point) => `<li>${point}</li>`).join("")}</ul>` : ""}</div>
   ${ui.map(({ image, x, y, width }) => `<img class="ui" src="${image}" style="left:${x}px;top:${y}px;width:${width}px">`).join("")}
+  <svg class="arrows" width="1280" height="800" viewBox="0 0 1280 800">${["halo", "line"].map((kind) => notes.flatMap(({ arrows = [] }) => arrows).map((points) => `<path class="${kind}" d="${arrow(points)}"/>`).join("")).join("")}</svg>
   ${notes.map(({ text, x, y }) => `<div class="note" style="left:${x}px;top:${y}px">${text}</div>`).join("")}`);
   await sheet.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode())]));
   // The store wants exactly 1280 × 800, and this browser draws at twice that.
@@ -135,9 +144,9 @@ await compose("1-groups", {
   points: ["No account", "No ads or tracking", "Free and open source"],
   ui: [{ image: await photo({ x: 0, y: 56, width: 980, height: 744 }), x: 440, y: 118, width: 800 }],
   notes: [
-    { text: "Your groups", x: 462, y: 566 },
-    { text: "Search and options", x: 868, y: 92 },
-    { text: "Only this group's videos", x: 806, y: 704 },
+    { text: "Your groups", x: 462, y: 612, arrows: [[590, 626, 650, 590, 616, 480]] },
+    { text: "Search and options", x: 868, y: 48, arrows: [[912, 88, 880, 130, 884, 186], [1010, 88, 1030, 206, 1186, 206]] },
+    { text: "Only this group's videos", x: 806, y: 742, arrows: [[808, 764, 720, 766, 712, 700]] },
   ],
 });
 
@@ -151,6 +160,7 @@ await compose("2-add-to-group", {
   text: "The button sits next to Subscribe on channels, videos and Shorts.",
   points: ["A channel can be in several groups", "Make a new group on the spot"],
   ui: [{ image: await photo({ x: button.x - 340, y: button.y - 160, width: 700, height: 560 }), x: 452, y: 84, width: 790 }],
+  notes: [{ text: "Just one button", x: 1048, y: 232, arrows: [[1072, 268, 1040, 296, 966, 289]] }],
 });
 
 await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
@@ -169,6 +179,10 @@ await compose("3-sidebar-and-icons", {
     { image: await photo({ x: box.x, y: box.y, width: box.width, height: box.height }), x: 856, y: 214, width: 372 },
     { image: list, x: 478, y: 36, width: 320 },
   ],
+  notes: [
+    { text: "New videos", x: 872, y: 104, arrows: [[892, 142, 832, 340, 754, 382]] },
+    { text: "Make it yours", x: 900, y: 672, arrows: [[1030, 692, 1092, 686, 1084, 632]] },
+  ],
 });
 
 await open("/feed/subscriptions?yousubs=science", { width: 980, height: 1500 });
@@ -183,6 +197,7 @@ await compose("4-hide-watched-and-shorts", {
     { image: await photo({ x: 240, y: 72, width: 740, height: 398 }), x: 452, y: 28, width: 772 },
     { image: await photo({ x: 240, y: shelf.y - 6, width: 740, height: 480 }), x: 452, y: 466, width: 772 },
   ],
+  notes: [{ text: "Options", x: 962, y: 103, arrows: [[1050, 124, 1100, 112, 1154, 123]] }],
 });
 
 look.dark = true;
@@ -196,6 +211,10 @@ await compose("5-sort-many", {
   text: "Your subscriptions are already in Ungrouped, ready to sort.",
   points: ["Tick channels, pick a group", "Works in dark theme too"],
   ui: [{ image: await photo({ x: 240, y: 56, width: 660, height: 640 }), x: 452, y: 62, width: 790 }],
+  notes: [
+    { text: "Tick some", x: 768, y: 326, arrows: [[780, 362, 752, 386, 712, 384]] },
+    { text: "Pick a group", x: 730, y: 440, arrows: [[846, 452, 884, 440, 916, 406]] },
+  ],
 });
 
 await context.close();
