@@ -9,6 +9,7 @@ const samples: [topic: string | null, name: string, description?: string, ...tit
   ["Gaming", "Dream", "we live in a time, where minecraft youtubers are cool", "Minecraft Speedrunner VS 5 Hunters"],
   ["Gaming", "HikakinGames", "ゲーム実況チャンネルです。毎日動画をアップしています。"],
   ["Music", "NPR Music"],
+  ["Music", "Free Kitten - Topic", "Free Kitten is an American alternative rock band."],
   ["Films", "CinemaSins", "CinemaSins is a channel devoted to pointing out movie sins."],
   ["Tech", "Linus Tech Tips"],
   ["Tech", "TechLinked"],

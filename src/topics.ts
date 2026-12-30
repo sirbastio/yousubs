@@ -42,12 +42,16 @@ const finders = (): Finders[] =>
     weak: finder(topic.weak),
   })));
 
+// YouTube makes channels with this ending for musicians, whatever their names suggest.
+const MADE_FOR_MUSIC = / - Topic$/;
+
 const count = (words: RegExp, text: string): number => new Set(text.match(words)).size;
 
 // Some names run their words together: TechLinked.
 const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")}`;
 
 export function guessTopic({ name, description = "", titles = [] }: Evidence): Topic | null {
+  if (MADE_FOR_MUSIC.test(name)) return topics.find((topic) => topic.name === "Music")!;
   const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
   const ranked = finders()
     .map(({ topic, strong, weak }) => {
