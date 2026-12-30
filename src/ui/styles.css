@@ -43,9 +43,14 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .icon-choices button:hover { background: var(--yousubs-chip); }
 .icon-choices button[aria-pressed="true"] { background: var(--yousubs-text); color: var(--yousubs-page); }
 .icon-choices button:focus-visible { outline-offset: -2px; }
+/* The menu grows to fit long names, and cuts them off only past its widest. */
+.popover:has(> .picker) { width: max-content; min-width: 260px; max-width: min(600px, calc(100vw - 16px)); }
+.picker .name-form { width: 0; min-width: 100%; }
 .picker-title { padding: 6px 16px 8px; font-weight: 500; overflow-wrap: anywhere; }
 .picker-groups { max-height: 280px; overflow: auto; }
-.picker-group { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 16px; cursor: pointer; overflow-wrap: anywhere; }
+.picker-group { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 16px; cursor: pointer; }
+.picker-group span:not(.suggested-mark), .picker-new span:not(.suggested-mark) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-group svg, .picker-new svg, .suggested-mark { flex: none; }
 .picker-group input { flex: none; width: 18px; height: 18px; margin: 0 3px; }
 .picker-suggested { gap: 14px; }
 .suggested-mark { margin-left: auto; font-size: 12px; }
