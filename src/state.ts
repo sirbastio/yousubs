@@ -37,6 +37,7 @@ const GROUPS_OPEN_KEY = "groupsOpen";
 const SHOW_SHORTS_KEY = "showShorts";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
+const SAVE_LENGTHS_AFTER = 5000;
 
 const store = createStore(
   { get: () => chrome.storage.sync.get(null), set: (items) => chrome.storage.sync.set(items) },
@@ -218,8 +219,20 @@ export const rememberFeeds = (found: Record<string, Video[]>): Promise<void> =>
     await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(all.filter(([id]) => isShown(id))) });
   });
 
-export const rememberLengths = (lengths: Record<string, string>): Promise<void> =>
+let newLengths: Record<string, string> = {};
+let savingLengths = 0;
+
+// The remembered videos are one large item, so lengths that are found shortly after each other are saved together.
+export function rememberLengths(lengths: Record<string, string>): void {
+  Object.assign(newLengths, lengths);
+  savingLengths ||= window.setTimeout(() => void saveLengths().catch(() => {}), SAVE_LENGTHS_AFTER);
+}
+
+const saveLengths = (): Promise<void> =>
   navigator.locks.request("yousubs-feeds", async () => {
+    const lengths = newLengths;
+    newLengths = {};
+    savingLengths = 0;
     const feeds = Object.entries(await loadLocal<RememberedVideo[]>(FEEDS_KEY)).map(([id, videos]) => [
       id,
       videos.map((video) => (lengths[video.id] ? { ...video, length: lengths[video.id] } : video)),

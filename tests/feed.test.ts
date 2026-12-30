@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds, parseFeed } from "../src/feed";
+import { changedFeeds, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds, parseFeed } from "../src/feed";
 
 const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
   <entry>
@@ -262,5 +262,17 @@ describe("asking YouTube again", () => {
     const read = createFeedReader(async () => replies.shift()!);
     await expect(read(a)).rejects.toThrow();
     expect((await read(a)).videos.map((video) => video.id)).toEqual(["v1"]);
+  });
+});
+
+test("only feeds that differ from the remembered ones are saved again", () => {
+  const video = { id: "v1", title: "One", published: 1, views: 5, isShort: false, channel: a };
+  const remembered = { UCa: [video], UCb: [video] };
+  expect(changedFeeds({ UCa: [{ ...video }], UCb: [{ ...video, views: 6 }] }, remembered)).toEqual({
+    UCb: [{ ...video, views: 6 }],
+  });
+  expect(changedFeeds({ UCa: [{ ...video, length: "1:00" }], UCc: [] }, remembered)).toEqual({
+    UCa: [{ ...video, length: "1:00" }],
+    UCc: [],
   });
 });

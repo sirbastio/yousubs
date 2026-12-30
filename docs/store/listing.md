@@ -21,9 +21,10 @@
 > - Sort many channels at once
 > - Hide watched videos and Shorts
 > - Search inside a group
+> - See how many videos are new
 > - Jump to any group from the toolbar
 > - Share a group with a link
-> - Sync between computers with Chrome
+> - Sync between computers with Chrome, or back up to a file
 >
 > Every feature is free, forever. No paid features, no premium, no ads, no tracking, no new account. Open source too.
 >
@@ -45,7 +46,7 @@
 > - Recent videos per channel (ID, title, publish time, views, length, Shorts flag).
 > - Last-upload and check timestamps (for inactive markers).
 > - Per-account subscription refresh status, error text, unsubscribed channel IDs.
-> - Per-account recent subscription feed video/channel IDs, check status, per-group seen video IDs (for new-video dots).
+> - Per-account recent subscription feed video/channel IDs, check status, per-group seen video IDs (for new-video counts).
 > - Per-account Hide watched setting, check status, up to 2,000 watched video IDs, and up to 500 partly watched IDs with % watched (cleared when off).
 > - UI state: sidebar groups expanded/collapsed, Show Shorts.
 
@@ -59,7 +60,7 @@
 > - Subscription-change resource timing (refresh subscriptions, confirm unsubscribes).
 >
 > It fetches:
-> - /feed/channels (subscription IDs, names, avatars); /feed/subscriptions with groups (recent video/channel IDs for new-video dots); signed-in default.
+> - /feed/channels (subscription IDs, names, avatars); /feed/subscriptions with groups (recent video/channel IDs for new-video counts); signed-in default.
 > - /feed/history (watch history: video IDs/watch %, 70%+ & partly) on open group Videos tabs for progress/hiding watched; signed-in default, off via Hide watched.
 > - Public /feeds/videos.xml & signed-out /playlist upload/Shorts (videos, lengths, upload dates) & /channel/*/videos on hover (animated thumbnails).
 
