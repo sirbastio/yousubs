@@ -119,7 +119,7 @@ async function compose(name, { dark = false, title, points, ui, notes }) {
     ul { margin: 28px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 12px; padding: 7px 0; font-size: 22px; line-height: 29px; font-weight: 500; } li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 10px; border-radius: 50%; background: #ff0033; }
     .ui { position: absolute; border-radius: 18px; box-shadow: 0 24px 70px rgb(${dark ? "0 0 0 / .55" : "90 0 20 / .2"}); }
     .arrows { position: absolute; left: 0; top: 0; } .arrows path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .halo { stroke: ${dark ? "#0f0f0f" : "#fff"}; stroke-width: 11; } .line { stroke: #ff0033; stroke-width: 5; }
-    .note { position: absolute; padding: 9px 15px; border-radius: 10px; background: #ff0033; color: #fff; font-size: 19px; line-height: 24px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
+    .note { position: absolute; padding: 10px 18px; border-radius: 13px; background: #ff0033; color: #fff; font-size: 26px; line-height: 34px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
   </style><div class="brand"><img src="${icon}" alt="">YouSubs</div>
   <div class="words"><h1>${title}</h1><ul>${points.map((point) => `<li>${point}</li>`).join("")}</ul></div>
   ${ui.map(({ image, x, y, width }) => `<img class="ui" src="${image}" style="left:${x}px;top:${y}px;width:${width}px">`).join("")}
@@ -143,9 +143,9 @@ await compose("1-groups", {
   points: ["Feels native", "No bloat", "Free, open source"],
   ui: [{ image: await photo({ x: 0, y: 56, width: 980, height: 744 }), x: 440, y: 118, width: 800 }],
   notes: [
-    { text: "Your groups", x: 462, y: 612, arrows: [[590, 626, 650, 590, 616, 480]] },
-    { text: "Search and options", x: 868, y: 48, arrows: [[912, 88, 880, 130, 884, 186], [1010, 88, 1030, 206, 1186, 206]] },
-    { text: "Only this group's videos", x: 806, y: 742, arrows: [[808, 764, 720, 766, 712, 700]] },
+    { text: "Your groups", x: 458, y: 610, arrows: [[600, 612, 648, 560, 616, 480]] },
+    { text: "Search and options", x: 846, y: 30, arrows: [[898, 82, 878, 130, 884, 186], [1030, 82, 1044, 206, 1186, 206]] },
+    { text: "Only this group's videos", x: 790, y: 738, arrows: [[794, 766, 716, 768, 712, 700]] },
   ],
 });
 
@@ -158,7 +158,7 @@ await compose("2-add-to-group", {
   title: "Add any channel",
   points: ["Two clicks", "As many groups as you like"],
   ui: [{ image: await photo({ x: button.x - 340, y: button.y - 160, width: 700, height: 560 }), x: 452, y: 84, width: 790 }],
-  notes: [{ text: "Just one button", x: 1048, y: 232, arrows: [[1072, 268, 1040, 296, 966, 289]] }],
+  notes: [{ text: "Just one button", x: 1004, y: 219, arrows: [[1046, 270, 1026, 296, 966, 289]] }],
 });
 
 await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
@@ -181,8 +181,8 @@ await compose("3-toolbar-and-icons", {
     { image: icons, x: 896, y: 214, width: 340 },
   ],
   notes: [
-    { text: "New videos", x: 916, y: 88, arrows: [[916, 112, 868, 120, 826, 180]] },
-    { text: "Make it yours", x: 930, y: 660, arrows: [[1060, 680, 1122, 674, 1114, 598]] },
+    { text: "New videos", x: 900, y: 76, arrows: [[904, 106, 862, 116, 826, 180]] },
+    { text: "Make it yours", x: 904, y: 654, arrows: [[1096, 682, 1150, 678, 1142, 598]] },
   ],
 });
 
@@ -197,7 +197,7 @@ await compose("4-hide-watched-and-shorts", {
     { image: await photo({ x: 240, y: 72, width: 740, height: 398 }), x: 452, y: 28, width: 772 },
     { image: await photo({ x: 240, y: shelf.y - 6, width: 740, height: 480 }), x: 452, y: 466, width: 772 },
   ],
-  notes: [{ text: "Options", x: 962, y: 103, arrows: [[1050, 124, 1100, 112, 1154, 123]] }],
+  notes: [{ text: "Options", x: 942, y: 90, arrows: [[1068, 118, 1112, 108, 1154, 123]] }],
 });
 
 look.dark = true;
@@ -211,8 +211,8 @@ await compose("5-sort-many", {
   points: ["Tick, pick, done", "Dark theme too"],
   ui: [{ image: await photo({ x: 240, y: 56, width: 660, height: 640 }), x: 452, y: 62, width: 790 }],
   notes: [
-    { text: "Tick some", x: 768, y: 326, arrows: [[780, 362, 752, 386, 712, 384]] },
-    { text: "Pick a group", x: 730, y: 440, arrows: [[846, 452, 884, 440, 916, 406]] },
+    { text: "Tick some", x: 752, y: 302, arrows: [[782, 354, 760, 388, 712, 384]] },
+    { text: "Pick a group", x: 666, y: 424, arrows: [[848, 448, 886, 438, 916, 406]] },
   ],
 });
 
