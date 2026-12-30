@@ -11,7 +11,7 @@ permissions:
 concurrency: chrome-web-store
 jobs:
   release:
-    # Does nothing until the store's settings are added. See the README.
+    # Does nothing until the store's settings are added. See CONTRIBUTING.md.
     if: github.ref == 'refs/heads/main' && vars.CWS_ITEM_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20

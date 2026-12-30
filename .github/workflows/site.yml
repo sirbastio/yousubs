@@ -11,7 +11,7 @@ permissions:
 concurrency: landing-page
 jobs:
   publish:
-    # Does nothing until GitHub Pages is turned on. See the README.
+    # Does nothing until GitHub Pages is turned on. See CONTRIBUTING.md.
     if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
     runs-on: ubuntu-latest
     timeout-minutes: 10
