@@ -1,7 +1,7 @@
 import { useRef, useState } from "preact/hooks";
-import { hasNewVideos } from "../latest";
-import { UNGROUPED, channelsIn, createGroup, stillUnsubscribed } from "../library";
+import { UNGROUPED, createGroup, stillUnsubscribed } from "../library";
 import { changeLibrary, newGroupId, setGroupsOpen, useYouSubs } from "../state";
+import { GroupCount } from "./group-count";
 import { GroupIcon } from "./group-icon";
 import { GroupMenu } from "./group-menu";
 import { GroupNameForm } from "./group-name-form";
@@ -27,11 +27,7 @@ export function Sidebar({ openView }: { openView: string | null }) {
       <span class="side-name" title={name}>
         {name}
       </span>
-      {account && openView !== view && hasNewVideos(latest[account], library, view) ? (
-        <span class="side-count side-new" role="img" aria-label="New videos" />
-      ) : (
-        <span class="side-count">{channelsIn(library, view).length}</span>
-      )}
+      <GroupCount library={library} view={view} latest={account && openView !== view ? latest[account] : undefined} />
     </Link>
   );
   return (

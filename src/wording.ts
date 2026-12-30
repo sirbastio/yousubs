@@ -1,4 +1,5 @@
 import type { Video } from "./feed";
+import type { NewVideos } from "./latest";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -35,3 +36,6 @@ export function spaceUsed(bytes: number, quota: number): { percent: number; text
 }
 
 export const viewCount = (views: number): string => compact.format(views);
+
+export const newCount = ({ count, atLeast }: NewVideos): string =>
+  count > 99 ? "99+" : `${count}${atLeast ? "+" : ""}`;
