@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { type Channel, type ChannelRef, addToGroup, createGroup, groupNameProblem, groupsOf } from "../library";
+import { type Channel, addToGroup, createGroup, groupNameProblem, groupsOf } from "../library";
 import { changeLibrary, newGroupId, useYouSubs } from "../state";
 import { type TopicChannels, suggestTopics } from "../suggest";
 import { groupOn } from "../topics";
@@ -13,11 +13,11 @@ import { readFeed } from "./videos";
 const FEWEST_FOR_A_NEW_GROUP = 2;
 const channelCount = (count: number): string => (count === 1 ? "1 channel" : `${count} channels`);
 
-function SuggestedGroup({ topic, channels }: { topic: TopicChannels["topic"]; channels: ChannelRef[] }) {
+function SuggestedGroup({ topic, channels, lessLikely }: TopicChannels) {
   const { library } = useYouSubs();
   const [name, setName] = useState(topic.name);
   const [icon, setIcon] = useState<string | undefined>(topic.icon);
-  const [unticked, setUnticked] = useState<string[]>([]);
+  const [unticked, setUnticked] = useState(lessLikely.map(({ id }) => id));
   const [problem, setProblem] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const adding = useRef(false);
@@ -29,7 +29,9 @@ function SuggestedGroup({ topic, channels }: { topic: TopicChannels["topic"]; ch
       </p>
     );
   }
-  const left = channels.filter(({ id }) => library.channels[id] && groupsOf(library, id).length === 0);
+  const left = [...channels, ...lessLikely].filter(
+    ({ id }) => library.channels[id] && !groupsOf(library, id).some((group) => group.id === existing?.id),
+  );
   const ticked = left.filter(({ id }) => !unticked.includes(id));
   if (left.length === 0) return null;
 
@@ -167,8 +169,8 @@ export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone:
             No clear topics found. Your channels stay in Ungrouped.
           </p>
         )}
-        {found?.topics.map(({ topic, channels }) => (
-          <SuggestedGroup key={topic.name} topic={topic} channels={channels} />
+        {found?.topics.map((suggestion) => (
+          <SuggestedGroup key={suggestion.topic.name} {...suggestion} />
         ))}
         {found && found.unread > 0 && (
           <p class="notice above" role="status">

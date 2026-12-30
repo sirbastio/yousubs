@@ -50,8 +50,9 @@ const count = (words: RegExp, text: string): number => new Set(text.match(words)
 // Some names run their words together: TechLinked.
 const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")}`;
 
-export function guessTopic({ name, description = "", titles = [] }: Evidence): Topic | null {
-  if (MADE_FOR_MUSIC.test(name)) return topics.find((topic) => topic.name === "Music")!;
+// The likeliest topic comes first. With no clear first there is no guess at all.
+export function guessTopics({ name, description = "", titles = [] }: Evidence): Topic[] {
+  if (MADE_FOR_MUSIC.test(name)) return topics.filter((topic) => topic.name === "Music");
   const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
   const ranked = finders()
     .map(({ topic, strong, weak }) => {
@@ -64,8 +65,11 @@ export function guessTopic({ name, description = "", titles = [] }: Evidence): T
     })
     .sort((a, b) => b.score - a.score);
   const [first, second] = ranked;
-  return first!.score >= ENOUGH && first!.score - second!.score >= CLEAR_LEAD ? first!.topic : null;
+  if (first!.score - second!.score < CLEAR_LEAD) return [];
+  return ranked.filter(({ score }) => score >= ENOUGH).map(({ topic }) => topic);
 }
+
+export const guessTopic = (evidence: Evidence): Topic | null => guessTopics(evidence)[0] ?? null;
 
 // A group on part of a topic, such as Football, doesn't stand for all of it.
 function topicOf({ name, icon }: Group): Topic | undefined {

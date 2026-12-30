@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { topics } from "../src/topic-words";
-import { groupOn, guessTopic } from "../src/topics";
+import { groupOn, guessTopic, guessTopics } from "../src/topics";
 import { drawings } from "../src/ui/icon-drawings";
 
 // Written from memory, as a stand-in for what YouTube says about these channels.
@@ -49,6 +49,13 @@ describe("guessing a channel's topic", () => {
 
   test("two topics that are equally likely are no guess", () => {
     expect(guessTopic({ name: "Cooking with Dog" })).toBeNull();
+  });
+
+  test("a channel can fit several topics, likeliest first", () => {
+    const names = guessTopics({ name: "Chess Music Channel", description: "Learn chess openings and chess traps." }).map(
+      ({ name }) => name,
+    );
+    expect(names).toEqual(["Chess", "Music"]);
   });
 
   test("a word inside another word doesn't count", () => {

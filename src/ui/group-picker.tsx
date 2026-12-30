@@ -6,17 +6,17 @@ import { ChannelAvatar } from "./channel-avatar";
 import { focusFirst } from "./focus";
 import { GroupIcon } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
-import { CheckIcon, FolderIcon, PlusIcon } from "./icons";
+import { CheckIcon, DownIcon, FolderIcon, PlusIcon } from "./icons";
 import { Popover } from "./popover";
-import { useSuggestedGroup } from "./suggested-group";
+import { useSuggestedGroups } from "./suggested-group";
 
 function GroupPicker({ channel }: { channel: PageChannel }) {
   const { library } = useYouSubs();
   const [naming, setNaming] = useState(library.groups.length === 0);
   const memberOf = groupsOf(library, channel.id).map((group) => group.id);
-  const suggested = useSuggestedGroup(library, channel);
+  const suggested = useSuggestedGroups(library, channel);
   if (suggested === undefined) return null;
-  const first = library.groups.filter(({ id }) => id === suggested?.id);
+  const first = suggested.flatMap(({ id }) => library.groups.filter((group) => group.id === id));
 
   const createAndAdd = async (name: string) => {
     const id = newGroupId();
@@ -115,6 +115,7 @@ export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[
         <>
           <FolderIcon />
           <span class="pill-text">Add to group</span>
+          <DownIcon />
         </>
       }
     >
@@ -172,6 +173,7 @@ export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
         <>
           {grouped ? <CheckIcon /> : <FolderIcon />}
           <span class="pill-text">{grouped ?? "Add to group"}</span>
+          <DownIcon />
         </>
       }
     >

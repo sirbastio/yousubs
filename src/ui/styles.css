@@ -13,6 +13,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--yousubs-chip); font-weight: 500; white-space: nowrap; }
 .pill:hover { background: var(--yousubs-chip-hover); }
 .pill svg { width: 20px; height: 20px; margin-left: -4px; }
+.pill .pill-text + svg { margin: 0 -6px 0 -2px; }
 .pill-text { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .pill.small { height: 32px; padding: 0 12px; font-size: 12px; }
 .pill.small svg { width: 16px; height: 16px; }
@@ -22,7 +23,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .pill.on-video:hover { background: rgb(80 80 80 / 0.9); }
 @media (max-height: 800px) {
   .pill.on-video { padding: 0 14px; }
-  .pill.on-video .pill-text { display: none; }
+  .pill.on-video .pill-text, .pill.on-video .pill-text + svg { display: none; }
   .pill.on-video svg { margin: 0 -4px; }
 }
 .push-right { margin-left: auto; }

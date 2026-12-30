@@ -23,6 +23,9 @@ export const GroupsIcon = icon(
 export const ChevronIcon = icon(
   "M5.293 15.207a1 1 0 0 0 1.414 0L12 9.914l5.293 5.293a1 1 0 1 0 1.414-1.414L12 7.086l-6.707 6.707a1 1 0 0 0 0 1.414Z",
 );
+export const DownIcon = icon(
+  "M18.707 8.793a1 1 0 0 0-1.414 0L12 14.086 6.707 8.793a1 1 0 0 0-1.414 1.414L12 16.914l6.707-6.707a1 1 0 0 0 0-1.414Z",
+);
 export const PlusIcon = icon("M20 12.75h-7.25V20h-1.5v-7.25H4v-1.5h7.25V4h1.5v7.25H20v1.5Z");
 export const MoreIcon = icon(
   "M12 16.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z",

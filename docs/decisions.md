@@ -44,6 +44,10 @@ Suggest groups compares word lists with a channel's name, its short description 
 
 In December 2026 this was tried on 123 well-known channels it had not been tuned on. It placed 28% from names alone, 54% with descriptions and 72% with video titles too, and 94% to 98% of those were right. On 46 channels chosen to be hard it placed 41%, and 84% were right. The descriptions and titles were written from memory by the same author as the word lists, so expect less from real ones. The usual mistakes are channels that mix topics and names that mislead, such as Primitive Technology under Tech.
 
+The same month it was tried on 160 real channels found by searching YouTube for random dictionary words. It placed 38% with video titles, and 97% of those were right. Words were then added from its mistakes on half of them. On the other half it now places 46%, and 95% are right.
+
+A channel can fit several topics. The likeliest comes first in Add to group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
+
 The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
 
 Video titles matter most when there is no description. So for channels that nothing saved settles, pressing the button reads their public feeds, for at most 20 seconds, and shows how far it is. A new group is suggested from two channels up.
