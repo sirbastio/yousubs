@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { type FeedResult, type Video, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds } from "../feed";
+import {
+  type FeedResult,
+  type Video,
+  changedFeeds,
+  createFeedReader,
+  createPageReader,
+  latestShorts,
+  latestVideos,
+  loadFeeds,
+} from "../feed";
 import type { Channel, ChannelRef } from "../library";
 import { askYouTube } from "../bridge";
 import { searchFor } from "../search";
@@ -165,7 +174,8 @@ export function Videos({ channels, showShorts, hideWatched, watched, search, onL
         setResult(loaded);
         onLoaded(latestVideos(loaded.videos));
       }
-      await rememberFeeds(loaded.fresh);
+      const changed = changedFeeds(loaded.fresh, remembered);
+      if (Object.keys(changed).length > 0) await rememberFeeds(changed);
     };
     void load();
     return () => {

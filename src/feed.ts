@@ -203,6 +203,12 @@ export async function loadFeeds(
   return soFar();
 }
 
+const factsOf = (videos?: Video[]): string | undefined =>
+  JSON.stringify(videos?.map(({ id, title, published, views, isShort, length }) => [id, title, published, views, isShort, length]));
+
+export const changedFeeds = (fresh: Record<string, Video[]>, remembered: Record<string, Video[]>): Record<string, Video[]> =>
+  Object.fromEntries(Object.entries(fresh).filter(([id, videos]) => factsOf(videos) !== factsOf(remembered[id])));
+
 const newestFirst = (videos: Video[]): Video[] => [...videos].sort((a, b) => b.published - a.published);
 
 export const latestVideos = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => !video.isShort));
