@@ -8,11 +8,15 @@ import { GroupIcon } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
 import { CheckIcon, FolderIcon, PlusIcon } from "./icons";
 import { Popover } from "./popover";
+import { useSuggestedGroup } from "./suggested-group";
 
 function GroupPicker({ channel }: { channel: PageChannel }) {
   const { library } = useYouSubs();
   const [naming, setNaming] = useState(library.groups.length === 0);
   const memberOf = groupsOf(library, channel.id).map((group) => group.id);
+  const suggested = useSuggestedGroup(library, channel);
+  if (suggested === undefined) return null;
+  const first = library.groups.filter(({ id }) => id === suggested?.id);
 
   const createAndAdd = async (name: string) => {
     const id = newGroupId();
@@ -28,7 +32,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
       <p class="picker-title">Add {channel.name} to</p>
       {library.groups.length > 0 && (
         <ul class="picker-groups">
-          {library.groups.map((group) => (
+          {[...first, ...library.groups.filter((group) => !first.includes(group))].map((group) => (
             <li key={group.id}>
               <label class="picker-group">
                 <input
@@ -44,6 +48,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
                 />
                 <GroupIcon icon={group.icon} />
                 <span>{group.name}</span>
+                {first.includes(group) && <span class="suggested-mark quiet">Suggested</span>}
               </label>
             </li>
           ))}

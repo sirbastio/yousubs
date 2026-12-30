@@ -46,6 +46,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .picker-groups { max-height: 280px; overflow: auto; }
 .picker-group { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 16px; cursor: pointer; overflow-wrap: anywhere; }
 .picker-group input { flex: none; width: 18px; height: 18px; margin: 0 3px; }
+.suggested-mark { margin-left: auto; font-size: 12px; }
 .picker-new .avatar { width: 24px; height: 24px; }
 .creator-name { flex: 1; overflow-wrap: anywhere; }
 .confirm { padding: 8px 16px; overflow-wrap: anywhere; }
