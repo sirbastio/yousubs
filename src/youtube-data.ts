@@ -4,6 +4,7 @@ import type { ChannelRef } from "./library";
 
 export interface PageChannel extends ChannelRef {
   avatar: string | null;
+  description?: string;
 }
 
 export const CHANNEL_ID = /^UC[\w-]{22}$/;
@@ -18,6 +19,9 @@ function at(value: unknown, ...path: (string | number)[]): unknown {
 }
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+const textOf = (value: unknown): string =>
+  String(at(value, "simpleText") ?? list(at(value, "runs")).map((run) => at(run, "text") ?? "").join(""));
 
 function pageChannel(id: unknown, name: unknown, picture: unknown): PageChannel | null {
   if (typeof id !== "string" || !CHANNEL_ID.test(id) || typeof name !== "string" || !name) return null;
@@ -89,7 +93,11 @@ export function subscriptionsFromPage(data: unknown): { rows: number; more: bool
     rows: rows.length,
     more: [...sections, ...items].some((entry) => at(entry, "continuationItemRenderer") !== undefined),
     channels: rows
-      .map((row) => pageChannel(at(row, "channelId"), at(row, "title", "simpleText"), at(row, "thumbnail")))
+      .map((row) => {
+        const channel = pageChannel(at(row, "channelId"), at(row, "title", "simpleText"), at(row, "thumbnail"));
+        const description = textOf(at(row, "descriptionSnippet"));
+        return channel && description ? { ...channel, description } : channel;
+      })
       .filter((channel) => channel !== null),
   };
 }

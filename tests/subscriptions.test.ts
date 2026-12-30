@@ -22,6 +22,15 @@ describe("reading the subscriptions page", () => {
     expect(list!.channels[1]).toEqual({ id: id(1), name: "Channel 1", avatar: null });
   });
 
+  test("keeps a channel's short description when the page has one", () => {
+    const described = (n: number, descriptionSnippet: object) => ({
+      channelRenderer: { ...row(n).channelRenderer, descriptionSnippet },
+    });
+    const items = [described(0, { runs: [{ text: "Easy " }, { text: "recipes" }] }), described(1, { simpleText: "Chess" }), row(2)];
+    const { channels } = readSubscriptions(page(items), [])!;
+    expect(channels.map(({ description }) => description)).toEqual(["Easy recipes", "Chess", undefined]);
+  });
+
   test("a list of exactly 200 may be cut off by YouTube, so it is incomplete", () => {
     expect(readSubscriptions(page(rows(200)), [])?.complete).toBe(false);
     expect(readSubscriptions(page(rows(199)), [])?.complete).toBe(true);

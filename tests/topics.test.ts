@@ -1,0 +1,99 @@
+import { describe, expect, test } from "vitest";
+import { topics } from "../src/topic-words";
+import { groupOn, guessTopic, guessTopics } from "../src/topics";
+import { drawings } from "../src/ui/icon-drawings";
+
+// Written from memory, as a stand-in for what YouTube says about these channels.
+const samples: [topic: string | null, name: string, description?: string, ...titles: string[]][] = [
+  ["Gaming", "GameSpot", "GameSpot is the world's largest source for PS5, Xbox Series X and Nintendo Switch games."],
+  ["Gaming", "Dream", "we live in a time, where minecraft youtubers are cool", "Minecraft Speedrunner VS 5 Hunters"],
+  ["Gaming", "HikakinGames", "ゲーム実況チャンネルです。毎日動画をアップしています。"],
+  ["Music", "NPR Music"],
+  ["Music", "Free Kitten - Topic", "Free Kitten is an American alternative rock band."],
+  ["Films", "CinemaSins", "CinemaSins is a channel devoted to pointing out movie sins."],
+  ["Tech", "Linus Tech Tips"],
+  ["Tech", "TechLinked"],
+  ["Tech", "Marques Brownlee", undefined, "iPhone 17 Pro Review", "The Best Smartphone", "Samsung Galaxy S25 Ultra"],
+  ["Tech", "Wylsacom", "Техника, гаджеты, новости технологий."],
+  ["Coding", "The Coding Train"],
+  ["News", "BBC News"],
+  ["News", "tagesschau"],
+  ["Sport", "Tennis Channel"],
+  ["Motorsport", "FORMULA 1"],
+  ["Cooking", "Preppy Kitchen"],
+  ["Cooking", "De mi Rancho a Tu Cocina"],
+  ["Cooking", "Nefis Yemek Tarifleri"],
+  ["Cooking", "Kohei Kitchen こうへいキッチン", "簡単レシピを紹介する料理チャンネル。"],
+  ["Travel", "Rick Steves' Europe", "Travel guides to Europe.", "Travel Skills: Packing Light"],
+  ["Gardening", "Garden Answer"],
+  ["Cycling", "Global Cycling Network"],
+  ["Anime", "Gigguk", "Anime reviews and rants.", "How to Anime", "Attack on Titan Explained"],
+  ["Coding", "Turbo Guard", "WordPress malware scanner + SEO spam cleanup.", "12 Steps to Lock Down Your WordPress Site"],
+  ["Comedy", "LICENSE vol Channel", "お笑いコンビ・ライセンスの公式YouTubeチャンネルです。", "【漫才ツアー】ルミネ公演奈良公演詳細発表"],
+  ["Gaming", "Jumbo Studio", undefined, "Grand Theft Auto 6 | Gameplay", "Grand Theft Auto 6 | Outfit for Lucia", "Grand Theft Auto 6 | Double Kill"],
+  ["Kids", "Milky Way Lullabies", undefined, "Goodnight Planet Earth Lullaby", "Musical Notes Lullaby"],
+  ["Money", "Barry's Economics"],
+  [null, "MrBeast", "SUBSCRIBE FOR A COOKIE!", "$1 vs $1,000,000 Hotel Room!", "Last To Leave Circle Wins $500,000"],
+  [null, "Sarah and Tom", "Just our little life. New videos on Sundays!", "we bought a house", "baby update"],
+  [null, "Good Mythical Morning", undefined, "Will It Taco? Taste Test", "Guess That Celebrity", "We Try Weird Gadgets"],
+  [null, "Rachel Cook"],
+  [null, "Christian Ford"],
+  [null, "Casey Neistat"],
+  [null, "はじめしゃちょー（hajime）", "いろんなことをします。"],
+];
+
+describe("guessing a channel's topic", () => {
+  test.each(samples)("%s: %s", (topic, name, description, ...titles) => {
+    expect(guessTopic({ name, description, titles })?.name ?? null).toBe(topic);
+  });
+
+  test("two topics that are equally likely are no guess", () => {
+    expect(guessTopic({ name: "Cooking with Dog" })).toBeNull();
+  });
+
+  test("a channel can fit several topics, likeliest first", () => {
+    const names = guessTopics({ name: "Chess Music Channel", description: "Learn chess openings and chess traps." }).map(
+      ({ name }) => name,
+    );
+    expect(names).toEqual(["Chess", "Music"]);
+  });
+
+  test("a word inside another word doesn't count", () => {
+    expect(guessTopic({ name: "Carsten Newsome" })).toBeNull();
+  });
+
+  test("one video on a topic isn't enough", () => {
+    expect(guessTopic({ name: "Emma", titles: ["my chess game", "a day out", "hello"] })).toBeNull();
+  });
+
+  test("every topic has an icon that exists", () => {
+    for (const { icon } of topics) expect(drawings).toHaveProperty(icon);
+  });
+});
+
+describe("finding the group a topic already has", () => {
+  const topic = (wanted: string) => topics.find(({ name }) => name === wanted)!;
+  const found = (wanted: string, ...groups: [name: string, icon?: string][]) =>
+    groupOn(
+      groups.map(([name, icon]) => ({ id: name, name, ...(icon && { icon }) })),
+      topic(wanted),
+    )?.name;
+
+  test("by its name, or another word for it", () => {
+    expect(found("Gaming", ["Music"], ["gaming "])).toBe("gaming ");
+    expect(found("Cooking", ["Food & recipes"])).toBe("Food & recipes");
+    expect(found("Music", ["Mi música"])).toBe("Mi música");
+    expect(found("Gaming", ["My games"], ["Gaming"])).toBe("Gaming");
+  });
+
+  test("by its icon when the name says nothing", () => {
+    expect(found("Cooking", ["Sunday", "cooking"])).toBe("Sunday");
+    expect(found("Aviation", ["Holidays", "travel"])).toBeUndefined();
+  });
+
+  test("not a group on part of the topic, or on two topics", () => {
+    expect(found("Sport", ["Football", "sport"])).toBeUndefined();
+    expect(found("Gaming", ["Minecraft"])).toBeUndefined();
+    expect(found("Cooking", ["Food and travel", "cooking"])).toBeUndefined();
+  });
+});

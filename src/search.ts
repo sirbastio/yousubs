@@ -1,7 +1,7 @@
 const ACCENTS = /[\u0300-\u036f\u064b-\u065f]/g;
 const PLAIN: Record<string, string> = { Ø: "O", Ł: "L", Đ: "D", "’": "'" };
 
-const simplify = (text: string): string =>
+export const simplify = (text: string): string =>
   text
     .normalize("NFKD")
     .replace(ACCENTS, "")

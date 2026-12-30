@@ -30,6 +30,7 @@ export interface Refresh {
 
 const AVATARS_KEY = "avatars";
 const LAST_UPLOADS_KEY = "lastUploads";
+const DESCRIPTIONS_KEY = "descriptions";
 const FEEDS_KEY = "feeds";
 const REFRESHES_KEY = "refreshes";
 const LATEST_KEY = "latest";
@@ -38,6 +39,7 @@ const SHOW_SHORTS_KEY = "showShorts";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 const SAVE_LENGTHS_AFTER = 5000;
+const LONGEST_DESCRIPTION = 200;
 
 const store = createStore(
   { get: () => chrome.storage.sync.get(null), set: (items) => chrome.storage.sync.set(items) },
@@ -169,6 +171,7 @@ export async function saveLibrary(change: (library: Library) => Library): Promis
   }
   if (Object.keys(state.avatars).some((id) => !isShown(id))) await changeAvatars({});
   if (Object.keys(state.lastUploads).some((id) => !isShown(id))) await rememberLastUploads({});
+  await rememberDescriptions([]);
   return { problem: null };
 }
 
@@ -190,6 +193,19 @@ export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
   const found = channels.filter(({ id, avatar }) => avatar && isShown(id) && state.avatars[id] !== avatar);
   if (found.length > 0) await changeAvatars(Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])));
 }
+
+export const loadDescriptions = () => loadLocal<string>(DESCRIPTIONS_KEY);
+
+// Only used to suggest a group, so a channel's description goes once it has one.
+export const rememberDescriptions = (found: PageChannel[]): Promise<void> =>
+  navigator.locks.request("yousubs-descriptions", async () => {
+    const saved = await loadDescriptions();
+    const read = found.map(({ id, description }) => [id, description?.slice(0, LONGEST_DESCRIPTION)]);
+    const all = Object.entries({ ...saved, ...Object.fromEntries(read) });
+    const kept = all.filter(([id, text]) => text && state.library.channels[id]?.groupIds.length === 0);
+    if (kept.length === Object.keys(saved).length && kept.every(([id, text]) => saved[id] === text)) return;
+    await chrome.storage.local.set({ [DESCRIPTIONS_KEY]: Object.fromEntries(kept) });
+  });
 
 export const rememberLastUploads = (found: Record<string, LastUpload>): Promise<void> =>
   navigator.locks.request("yousubs-last-uploads", async () => {
