@@ -194,5 +194,6 @@ export function channelsIn(library: Library, view: string): Channel[] {
   );
 }
 
-const byName = (channels: Channel[]): Channel[] =>
-  channels.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+// Much faster than localeCompare, which looks the language's rules up again for every pair of names.
+const alphabet = new Intl.Collator(undefined, { sensitivity: "base" });
+const byName = (channels: Channel[]): Channel[] => channels.sort((a, b) => alphabet.compare(a.name, b.name));
