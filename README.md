@@ -35,6 +35,7 @@ Chrome identifies a copy installed this way by its folder path. Groups only sync
 
 | Command | What it does |
 | --- | --- |
+| `npm run dev` | Builds a copy named YouSubs (local) into `dist`, again after every change |
 | `npm run check` | Type check, tests and build |
 | `npm run live` | Drives the built extension on live YouTube, signed out. Run `npx playwright-core install chromium` once first |
 | `npm run package` | Makes the zip for the Chrome Web Store in `release` |
@@ -42,6 +43,25 @@ Chrome identifies a copy installed this way by its folder path. Groups only sync
 `npm run live -- 3 7` runs only the scenarios whose names start with 3 or 7. Screenshots go to the folder it prints, or to `EVIDENCE_DIR`. Set `CHROMIUM_PATH` to use a Chromium you already have.
 
 The code runs in two places. `page.ts` runs inside YouTube's page, where it can read YouTube's own data and move between pages. `content.tsx` runs in the extension's separate world, where it draws the interface and saves groups. They talk through `bridge.ts`.
+
+### Try changes
+
+Your own computer is the staging version, so nothing waits for a review. Run `npm run dev` and load `dist` as above. After a change, press reload on YouSubs (local) in `chrome://extensions` and refresh YouTube. Turn off the store version meanwhile.
+
+### Release
+
+`main` is what's in the Chrome Web Store, or on its way there. Every pull request is checked. To release:
+
+1. If the store text or privacy answers in `docs/store/listing.md` changed, change them in the [developer dashboard](https://chrome.google.com/webstore/devconsole) too. Google's API can't.
+2. Raise the version with `npm version minor --no-git-tag-version` in the pull request, and merge it.
+
+GitHub then uploads it for Google's review, and it goes public once approved. If an earlier version is still under review, GitHub tries again each day. A merge that doesn't raise the version releases nothing.
+
+This needs one-time setup:
+
+1. In [Google Cloud](https://console.cloud.google.com), make a project, turn on the Chrome Web Store API, and create a service account with no roles. Create a JSON key for it.
+2. In the developer dashboard, add the service account's email under Account.
+3. In the repository's settings, under Secrets and variables, Actions, add the secret `CWS_SERVICE_ACCOUNT_KEY` (the whole JSON file) and the variables `CWS_PUBLISHER_ID` (from the dashboard's Account page) and `CWS_ITEM_ID` (the ID at the end of the store page's address). Then delete the downloaded key file.
 
 [Decisions](docs/decisions.md) · [Glossary](docs/glossary.md) · [Store listing](docs/store/listing.md)
 

@@ -1,0 +1,29 @@
+name: Release to the Chrome Web Store
+on:
+  push:
+    branches: [main]
+  # Sends a version that had to wait for the review before it.
+  schedule:
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: chrome-web-store
+jobs:
+  release:
+    # Does nothing until the store's settings are added. See the README.
+    if: github.ref == 'refs/heads/main' && vars.CWS_ITEM_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, package-manager-cache: false }
+      - run: npm ci
+      - run: npm run package
+      - run: node scripts/release.ts
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}

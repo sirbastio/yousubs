@@ -6,6 +6,7 @@ await cp("static", "dist", { recursive: true });
 
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 const manifest = JSON.parse(await readFile("static/manifest.json", "utf8"));
+if (process.argv.includes("--local")) manifest.name = "YouSubs (local)";
 await writeFile("dist/manifest.json", `${JSON.stringify({ ...manifest, version }, null, 2)}\n`);
 
 await build({
