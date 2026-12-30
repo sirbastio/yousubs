@@ -136,15 +136,18 @@ await saveSampleGroups();
 const view = page.locator("#yousubs-view");
 const sidebar = page.locator("#yousubs-sidebar");
 
-await open("/feed/subscriptions?yousubs=science", { width: 800, height: 800 });
-await view.locator(".video").nth(3).waitFor();
+await open("/feed/subscriptions?yousubs=science", { width: 700, height: 900 });
+await view.locator(".video").nth(1).waitFor();
 await compose("1-groups", {
   title: "A simple YouTube subscription manager",
   points: ["Feels native", "No bloat", "Free, open source"],
-  ui: [{ image: await photo({ x: 0, y: 56, width: 800, height: 690 }), x: 440, y: 104, width: 824 }],
+  ui: [
+    { image: await photo({ x: 240, y: 56, width: 460, height: 720 }), x: 820, y: 118, width: 452 },
+    { image: await photo({ x: 0, y: 172, width: 240, height: 424 }), x: 448, y: 118, width: 356 },
+  ],
   notes: [
-    { text: "Your groups", x: 452, y: 664, arrows: [[630, 666, 706, 620, 668, 548]] },
-    { text: "Search", x: 968, y: 28, arrows: [[1040, 90, 1050, 150, 1024, 192]] },
+    { text: "Your groups", x: 462, y: 30, arrows: [[692, 62, 800, 84, 780, 236]] },
+    { text: "Search", x: 1060, y: 30, arrows: [[1132, 92, 1140, 150, 1106, 200]] },
   ],
 });
 
@@ -176,12 +179,12 @@ await compose("3-toolbar-and-icons", {
   title: "One click away",
   points: ["Open from any tab", "Over 100 icons", "Synced by Chrome"],
   ui: [
-    { image: await photo({ x: 0, y: 0, width: 300, height: popup.height }), x: 452, y: 40, width: 404 },
-    { image: icons, x: 884, y: 176, width: 372 },
+    { image: await photo({ x: 0, y: 0, width: 300, height: popup.height - 54 }), x: 440, y: 28, width: 460 },
+    { image: icons, x: 918, y: 176, width: 350 },
   ],
   notes: [
-    { text: "New videos", x: 936, y: 52, arrows: [[940, 88, 880, 104, 830, 178]] },
-    { text: "Make it yours", x: 884, y: 690, arrows: [[1126, 722, 1190, 712, 1180, 598]] },
+    { text: "New videos", x: 964, y: 44, arrows: [[968, 80, 908, 94, 870, 184]] },
+    { text: "Make it yours", x: 918, y: 680, arrows: [[1160, 712, 1222, 702, 1212, 574]] },
   ],
 });
 
