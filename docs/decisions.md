@@ -12,7 +12,9 @@ The way out of Ungrouped is to join a group or be unsubscribed from, so it has n
 
 ## Groups are saved in Chrome's sync storage
 
-They follow the user's Chrome profile without an account or server. Chrome allows about 100 KB in total and 8 KB per item, so channels are spread over 64 items. A test covers 1,000 channels. All group names share one item, which holds roughly 125 to 275 groups depending on their length.
+They follow the user's Chrome profile without an account or server. Chrome allows about 100 KB in total and 8 KB per item, so channels are spread over 64 items. A test covers 1,000 grouped channels.
+
+Only channels in a group are synced. Subscriptions in no group are kept on each computer, which reads them from YouTube itself, so they take no room. Versions up to 0.2.0 synced them too. While one of those still runs on another computer it puts them back, and this version takes them out again. All group names share one item, which holds roughly 125 to 275 groups depending on their length.
 
 Two computers changing the same item at once keep only the later change. If that loses a group, its subscribed channels show in Ungrouped.
 

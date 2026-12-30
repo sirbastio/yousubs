@@ -3,7 +3,7 @@ import { type Latest, withSeen } from "./latest";
 import type { Video } from "./feed";
 import type { LastUpload } from "./inactive";
 import { type ChannelRef, type Library, emptyLibrary } from "./library";
-import { createStore } from "./store";
+import { UNGROUPED_KEY, createStore } from "./store";
 import { type Watched, neverRead } from "./watched";
 import type { PageChannel } from "./youtube-data";
 
@@ -38,10 +38,10 @@ const SHOW_SHORTS_KEY = "showShorts";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 
-const store = createStore({
-  get: () => chrome.storage.sync.get(null),
-  set: (items) => chrome.storage.sync.set(items),
-});
+const store = createStore(
+  { get: () => chrome.storage.sync.get(null), set: (items) => chrome.storage.sync.set(items) },
+  { get: () => chrome.storage.local.get(UNGROUPED_KEY), set: (items) => chrome.storage.local.set(items) },
+);
 
 let state: State = {
   library: emptyLibrary,
@@ -150,8 +150,8 @@ export async function start(): Promise<void> {
       showShorts: await isOn(SHOW_SHORTS_KEY),
       watched: await loadWatched(),
     });
-  chrome.storage.onChanged.addListener(async (_changes, area) => {
-    if (area === "sync") await refresh();
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area === "sync" || UNGROUPED_KEY in changes) await refresh();
     if (area === "local") await refreshLocal();
   });
   await refreshLocal();

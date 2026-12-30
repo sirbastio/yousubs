@@ -4,7 +4,8 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 
 **What it stores**
 
-- Your groups, and the names and IDs of the channels in YouSubs. For channels you subscribe to it also keeps a short code for the YouTube account they came from, made from the account's ID by one-way scrambling (SHA-256, cut to 8 characters). That stops YouSubs mixing up two accounts. This is kept in Chrome's sync storage. If Chrome sync is on, Google copies it between your own devices.
+- Your groups, and the names and IDs of the channels in them. For channels you subscribe to it also keeps a short code for the YouTube account they came from, made from the account's ID by one-way scrambling (SHA-256, cut to 8 characters). That stops YouSubs mixing up two accounts. This is kept in Chrome's sync storage. If Chrome sync is on, Google copies it between your own devices.
+- The same details of the channels you subscribe to that are in no group. These are kept only on this computer. Versions up to 0.2.0 kept them in Chrome's sync storage too.
 - The web addresses of those channels' pictures, when YouSubs last checked your subscriptions and whether that worked, any channels it still has to ask you about, whether the Groups list in the sidebar is open, whether Shorts are shown, and, if you've opened a list of channels, when each channel last uploaded (deleted when the channel leaves YouSubs). These are kept only on this computer.
 - The latest videos of the channels in groups you've opened (up to 30 each: ID, title, date, length, view count and whether it's a Short), to show when YouTube's feeds fail and to show lengths at once. Deleted when the channel leaves YouSubs. These are kept only on this computer.
 - For the dots that mark new videos: the video and channel IDs from your YouTube Subscriptions page as last read, and the IDs of the newest videos when you last opened each group. These are kept only on this computer.

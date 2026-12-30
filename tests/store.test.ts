@@ -1,6 +1,21 @@
 import { describe, expect, test } from "vitest";
-import { addSharedGroup, channelsIn, createGroup, emptyLibrary, importSubscriptions, setGroupIcon, setMembership } from "../src/library";
-import { type SyncArea, createStore } from "../src/store";
+import { type Library, addSharedGroup, addToGroup, channelsIn, createGroup, emptyLibrary, importSubscriptions, setGroupIcon, setMembership } from "../src/library";
+import { type Area, type Store, createStore as createStoreIn } from "../src/store";
+
+function fakeLocal(): Area {
+  let items: Record<string, unknown> = {};
+  return {
+    get: async () => structuredClone(items),
+    set: async (changes) => void (items = { ...items, ...structuredClone(changes) }),
+  };
+}
+
+// Each sync area belongs to one computer here, unless a test gives another local area.
+const computers = new WeakMap<Area, Area>();
+function createStore(sync: Area, local = computers.get(sync) ?? fakeLocal()) {
+  if (!computers.has(sync)) computers.set(sync, local);
+  return createStoreIn(sync, local);
+}
 
 const size = (key: string, value: unknown) => new TextEncoder().encode(key + JSON.stringify(value)).length;
 
@@ -8,7 +23,7 @@ function fakeSync(totalBytes = 102_400) {
   let items: Record<string, unknown> = {};
   let failure: string | null = null;
   const writes: string[][] = [];
-  const area: SyncArea = {
+  const area: Area = {
     get: async () => structuredClone(items),
     set: async (changes) => {
       if (failure) throw new Error(failure);
@@ -60,11 +75,14 @@ describe("saving", () => {
     expect((await area.get()).groups).toEqual([["old", "Old"], ["tech", "Tech", "from-a-newer-version"]]);
   });
 
-  test("a thousand channels fit in Chrome's limits", async () => {
+  test("a thousand grouped channels fit in Chrome's limits", async () => {
     const { area } = fakeSync();
     const store = createStore(area);
-    await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(1000), true));
-    expect(channelsIn(await store.load(), "ungrouped")).toHaveLength(1000);
+    await store.update((library) => {
+      const subscribed = importSubscriptions(library, "a1b2c3d4", manyChannels(1000), true);
+      return addToGroup(createGroup(subscribed, { id: "177c8b1b", name: "Tech" }), manyChannels(1000), "177c8b1b");
+    });
+    expect(channelsIn(await store.load(), "177c8b1b")).toHaveLength(1000);
   });
 
   test("removed channels stay removed", async () => {
@@ -75,15 +93,14 @@ describe("saving", () => {
     expect(await store.load()).toEqual(emptyLibrary);
   });
 
-  test("a channel an older version hid comes back with the next import", async () => {
+  test("a channel an older version hid is there again", async () => {
     const { area, put } = fakeSync();
     const store = createStore(area);
     const subscribed = manyChannels(2);
     await store.update((library) => importSubscriptions(library, "a1b2c3d4", subscribed, true));
     const items = await area.get();
-    const key = Object.keys(items).find((name) => subscribed[0]!.id in Object(items[name]))!;
-    put({ [key]: { ...(items[key] as object), [subscribed[0]!.id]: ["", "a1b2c3d4"] } });
-    expect(channelsIn(await store.load(), "ungrouped").map((c) => c.name)).toEqual(["Channel number 1"]);
+    expect(items).toEqual({});
+    put({ c0: { [subscribed[0]!.id]: ["", "a1b2c3d4"] } });
     await store.update((library) => importSubscriptions(library, "a1b2c3d4", subscribed, true));
     expect(channelsIn(await store.load(), "ungrouped")).toHaveLength(2);
   });
@@ -102,8 +119,8 @@ describe("saving", () => {
 test("only what changed is written, so other computers' changes aren't overwritten", async () => {
   const { area, writes } = fakeSync();
   const store = createStore(area);
-  await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(300), true));
-  await store.update((library) => createGroup(library, { id: "a", name: "A" }));
+  await store.update((library) => addToGroup(createGroup(library, { id: "a", name: "A" }), manyChannels(300), "a"));
+  await store.update((library) => createGroup(library, { id: "b", name: "B" }));
   await store.update((library) => library);
   expect(writes.slice(1)).toEqual([["groups"]]);
 });
@@ -124,11 +141,12 @@ describe("when saving fails", () => {
     const { area } = fakeSync(1500);
     const store = createStore(area);
     await store.update((library) => createGroup(library, { id: "tech", name: "Tech" }));
-    const tooMuch = store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(200), true));
+    await store.update((library) => importSubscriptions(library, "a1b2c3d4", manyChannels(200), true));
+    const tooMuch = store.update((library) => addToGroup(library, manyChannels(200), "tech"));
     await expect(tooMuch).rejects.toThrow(/storage is full/i);
     const library = await store.load();
-    expect(library.groups.map((g) => g.name)).toEqual(["Tech"]);
-    expect(channelsIn(library, "ungrouped")).toEqual([]);
+    expect(channelsIn(library, "tech")).toEqual([]);
+    expect(channelsIn(library, "ungrouped")).toHaveLength(200);
   });
 
   test("a shared group that doesn't fit is not added at all", async () => {
@@ -182,5 +200,48 @@ describe("loading data from another computer", () => {
     const library = await createStore(area).load();
     expect(library.groups).toEqual([{ id: "a", name: "A" }]);
     expect(Object.keys(library.channels)).toEqual(["UCx"]);
+  });
+});
+
+describe("subscriptions in no group", () => {
+  const subscribe = (count: number) => (library: Library) =>
+    importSubscriptions(library, "a1b2c3d4", manyChannels(count), true);
+  const names = async (store: Store, view: string) => channelsIn(await store.load(), view).map((c) => c.name);
+
+  test("stay on this computer, and a channel is synced only while it is in a group", async () => {
+    const { area, writes } = fakeSync();
+    const store = createStore(area);
+    await store.update(subscribe(200));
+    expect(writes).toEqual([]);
+    await store.update((library) => createGroup(library, { id: "a", name: "A" }));
+    await store.update((library) => setMembership(library, manyChannels(1)[0]!, "a", true));
+    expect(JSON.stringify(await area.get()).match(/Channel number/g)).toHaveLength(1);
+    expect(await names(store, "ungrouped")).toHaveLength(199);
+    await store.update((library) => setMembership(library, manyChannels(1)[0]!, "a", false));
+    expect(JSON.stringify(await area.get())).not.toContain("Channel number");
+    expect(await names(store, "ungrouped")).toHaveLength(200);
+  });
+
+  test("move here from where an older version synced them", async () => {
+    const { area, put } = fakeSync();
+    const [first, second] = manyChannels(2);
+    put({ groups: [["a", "A"]], c0: { [first!.id]: ["One", "a1b2c3d4"] }, c1: { [second!.id]: ["Two", "a1b2c3d4", "a"] } });
+    const store = createStore(area);
+    expect(await names(store, "ungrouped")).toEqual(["One"]);
+    await store.update((library) => library);
+    expect(JSON.stringify(await area.get())).not.toContain("One");
+    expect(await names(store, "ungrouped")).toEqual(["One"]);
+    expect(await names(store, "a")).toEqual(["Two"]);
+  });
+
+  test("a channel grouped on another computer is in that group here", async () => {
+    const { area } = fakeSync();
+    const here = createStoreIn(area, fakeLocal());
+    const there = createStoreIn(area, fakeLocal());
+    await here.update(subscribe(2));
+    await there.update(subscribe(2));
+    await there.update((library) => setMembership(createGroup(library, { id: "a", name: "A" }), manyChannels(1)[0]!, "a", true));
+    expect(await names(here, "a")).toEqual(["Channel number 0"]);
+    expect(await names(here, "ungrouped")).toEqual(["Channel number 1"]);
   });
 });

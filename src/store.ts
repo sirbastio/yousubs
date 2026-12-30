@@ -1,6 +1,6 @@
 import { type Channel, type Group, type Library } from "./library";
 
-export interface SyncArea {
+export interface Area {
   get(): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
 }
@@ -12,6 +12,7 @@ export interface Store {
 
 const LOCK = "yousubs-library";
 const GROUPS_KEY = "groups";
+export const UNGROUPED_KEY = "ungrouped";
 const BUCKET_COUNT = 64;
 const bucketKeys = Array.from({ length: BUCKET_COUNT }, (_, index) => `c${index}`);
 
@@ -27,31 +28,37 @@ const isSavedGroup = (value: unknown): value is [string, string, unknown?] =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function decode(items: Record<string, unknown>): Library {
+function readChannels(saved: unknown): Record<string, Channel> {
+  if (!isRecord(saved)) return {};
+  const channels: Record<string, Channel> = {};
+  for (const [id, entry] of Object.entries(saved)) {
+    if (!Array.isArray(entry) || typeof entry[0] !== "string" || !entry[0]) continue;
+    const [name, accounts, ...groupIds] = entry;
+    const subscribedBy = typeof accounts === "string" && accounts ? accounts.split(",") : [];
+    channels[id] = { id, name, subscribedBy, groupIds };
+  }
+  return channels;
+}
+
+function decode(items: Record<string, unknown>, ungrouped: unknown): Library {
   const savedGroups = Array.isArray(items[GROUPS_KEY]) ? items[GROUPS_KEY] : [];
   const groups: Group[] = savedGroups
     .filter(isSavedGroup)
     .map(([id, name, icon]) => (typeof icon === "string" && icon ? { id, name, icon } : { id, name }));
-  const channels: Record<string, Channel> = {};
-  for (const key of bucketKeys) {
-    const bucket = items[key];
-    if (!isRecord(bucket)) continue;
-    for (const [id, saved] of Object.entries(bucket)) {
-      if (!Array.isArray(saved) || typeof saved[0] !== "string" || !saved[0]) continue;
-      const [name, accounts, ...groupIds] = saved;
-      const subscribedBy = typeof accounts === "string" && accounts ? accounts.split(",") : [];
-      channels[id] = { id, name, subscribedBy, groupIds };
-    }
-  }
+  // Another computer may have grouped a channel that is still ungrouped here, so what is synced wins.
+  const channels = Object.assign(readChannels(ungrouped), ...bucketKeys.map((key) => readChannels(items[key])));
   return { groups, channels };
 }
 
-function encode(library: Library): Record<string, unknown> {
+function encode(library: Library): { synced: Record<string, unknown>; ungrouped: Record<string, unknown> } {
   const buckets: Record<string, Record<string, unknown>> = Object.fromEntries(bucketKeys.map((key) => [key, {}]));
+  const ungrouped: Record<string, unknown> = {};
   for (const { id, name, subscribedBy, groupIds } of Object.values(library.channels)) {
-    buckets[bucketOf(id)]![id] = [name, subscribedBy.join(","), ...groupIds];
+    const place = groupIds.length > 0 ? buckets[bucketOf(id)]! : ungrouped;
+    place[id] = [name, subscribedBy.join(","), ...groupIds];
   }
-  return { [GROUPS_KEY]: library.groups.map(({ id, name, icon }) => (icon ? [id, name, icon] : [id, name])), ...buckets };
+  const groups = library.groups.map(({ id, name, icon }) => (icon ? [id, name, icon] : [id, name]));
+  return { synced: { [GROUPS_KEY]: groups, ...buckets }, ungrouped };
 }
 
 function explain(error: unknown): Error {
@@ -70,19 +77,27 @@ function explain(error: unknown): Error {
   return new Error("Couldn't save that change. Try again.", { cause: error });
 }
 
-export function createStore(area: SyncArea): Store {
-  const load = async () => decode(await area.get());
+const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+// Sync storage is small, so it only holds what other computers can't find out: groups and the channels in them. Each
+// computer reads the other subscriptions from YouTube.
+export function createStore(sync: Area, local: Area): Store {
+  const load = async () => decode(await sync.get(), (await local.get())[UNGROUPED_KEY]);
   return {
     load,
     update: (change) =>
       navigator.locks.request(LOCK, async () => {
         try {
-          const saved = await area.get();
-          const next = change(decode(saved));
-          const changed = Object.entries(encode(next)).filter(
-            ([key, value]) => JSON.stringify(value) !== JSON.stringify(saved[key] ?? (key === GROUPS_KEY ? [] : {})),
+          const saved = await sync.get();
+          const savedHere = (await local.get())[UNGROUPED_KEY] ?? {};
+          const next = change(decode(saved, savedHere));
+          const { synced, ungrouped } = encode(next);
+          const changed = Object.entries(synced).filter(
+            ([key, value]) => !isSame(value, saved[key] ?? (key === GROUPS_KEY ? [] : {})),
           );
-          if (changed.length > 0) await area.set(Object.fromEntries(changed));
+          // Synced first: if there is no room there, nothing changes here either.
+          if (changed.length > 0) await sync.set(Object.fromEntries(changed));
+          if (!isSame(ungrouped, savedHere)) await local.set({ [UNGROUPED_KEY]: ungrouped });
           return next;
         } catch (error) {
           throw explain(error);
