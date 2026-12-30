@@ -1,6 +1,6 @@
 # YouSubs
 
-A simple YouTube subscription manager with no bloat. It's a Chrome extension that sorts your channels into groups, right inside YouTube.
+A simple YouTube subscription manager with no bloat. It's a free Chrome extension that organizes your subscriptions into groups, like folders, right in YouTube's sidebar.
 
 ![A YouSubs group open inside YouTube](docs/store/1-groups.png)
 
