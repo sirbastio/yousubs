@@ -131,6 +131,14 @@ async function compose(name, { dark = false, title, points, ui, notes }) {
   await sheet.close();
 }
 
+// The small tile the store shows beside other extensions.
+const tile = await context.newPage();
+await tile.setViewportSize({ width: 440, height: 280 });
+await tile.setContent(`<!doctype html><style>${fonts} body { margin: 0; height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Roboto; background: #ffe9ec; color: #16080b; } div { display: flex; align-items: center; gap: 18px; font-size: 72px; line-height: 80px; font-weight: 800; letter-spacing: -2.5px; } img { width: 92px; } p { margin: 22px 0 0; padding: 10px 24px; border-radius: 16px; background: #ff0033; color: #fff; font-size: 34px; line-height: 40px; font-weight: 700; }</style><div><img src="${icon}" alt="">YouSubs</div><p>Free. No bloat.</p>`);
+await tile.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode())]));
+await tile.screenshot({ path: `${PICTURES}/tile.png`, scale: "css" });
+await tile.close();
+
 await readChannels();
 await saveSampleGroups();
 const view = page.locator("#yousubs-view");
@@ -151,7 +159,7 @@ await compose("1-groups", {
   ],
 });
 
-await open(`/channel/${channels[0].id}`, { width: 1100, height: 900 });
+await open(`/channel/${channels[0].id}`, { width: 1400, height: 800 });
 await page.addStyleTag({ content: "ytd-channel-video-player-renderer { display: none !important; }" });
 await page.waitForTimeout(3000);
 await page.locator("#yousubs-button button").first().click();
@@ -159,8 +167,8 @@ const button = await page.locator("#yousubs-button").boundingBox();
 await compose("2-add-to-group", {
   title: "Add any channel",
   points: ["Two clicks", "Shorts too"],
-  ui: [{ image: await photo({ x: button.x - 320, y: button.y - 150, width: 600, height: 545 }), x: 452, y: 36, width: 800 }],
-  notes: [{ text: "Just one button", x: 976, y: 52, arrows: [[1140, 112, 1136, 232, 1034, 260]] }],
+  ui: [{ image: await photo({ x: button.x - 302, y: button.y - 153, width: 600, height: 537 }), x: 452, y: 112, width: 768 }],
+  notes: [{ text: "Just one button", x: 976, y: 28, arrows: [[1236, 92, 1270, 330, 990, 334]] }],
 });
 
 await open("/feed/subscriptions?yousubs=science", { width: 800, height: 800 });

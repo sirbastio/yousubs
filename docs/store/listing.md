@@ -74,4 +74,4 @@
 
 Then tick the three statements below them: no selling, no unrelated use, and no use for credit checks.
 
-**Images:** `static/icons/128.png` for the icon, and the numbered screenshots in this folder (1280 × 800).
+**Images:** `static/icons/128.png` for the icon, `tile.png` for the small promo tile (440 × 280), and the numbered screenshots in this folder (1280 × 800).
