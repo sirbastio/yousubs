@@ -59,10 +59,11 @@ async function readChannels() {
   );
 }
 
+// Chrome names an unpacked extension after its folder.
+const letters = [...createHash("sha256").update(extension).digest("hex").slice(0, 32)];
+const id = letters.map((digit) => String.fromCharCode(97 + Number.parseInt(digit, 16))).join("");
+
 async function saveSampleGroups() {
-  // Chrome names an unpacked extension after its folder.
-  const letters = [...createHash("sha256").update(extension).digest("hex").slice(0, 32)];
-  const id = letters.map((digit) => String.fromCharCode(97 + Number.parseInt(digit, 16))).join("");
   await page.goto(`chrome-extension://${id}/manifest.json`);
   const account = createHash("sha256").update(ACCOUNT).digest("hex").slice(0, 8);
   const buckets = {};
@@ -162,22 +163,26 @@ await compose("2-add-to-group", {
 
 await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
 await view.locator(".video").first().waitFor();
-const list = await photo({ x: 0, y: 56, width: 240, height: 546 });
 await view.getByRole("button", { name: "Edit Science" }).click();
 await view.getByRole("button", { name: "Change icon" }).click();
 await view.locator(".icon-choices").waitFor();
 await page.mouse.move(400, 700);
 const box = await view.locator(".popover:popover-open").boundingBox();
-await compose("3-sidebar-and-icons", {
-  title: "Feels native",
-  points: ["Right in the sidebar", "Over 100 icons", "Drag to reorder"],
+const icons = await photo({ x: box.x, y: box.y, width: box.width, height: box.height });
+await page.setViewportSize({ width: 300, height: 560 });
+await page.goto(`chrome-extension://${id}/popup.html`);
+await page.addStyleTag({ content: fonts });
+const popup = await page.locator(".popup").boundingBox();
+await compose("3-toolbar-and-icons", {
+  title: "One click away",
+  points: ["Open from any tab", "Over 100 icons", "Synced by Chrome"],
   ui: [
-    { image: await photo({ x: box.x, y: box.y, width: box.width, height: box.height }), x: 856, y: 214, width: 372 },
-    { image: list, x: 478, y: 36, width: 320 },
+    { image: await photo({ x: 0, y: 0, width: 300, height: popup.height }), x: 470, y: 48, width: 384 },
+    { image: icons, x: 896, y: 214, width: 340 },
   ],
   notes: [
-    { text: "New videos", x: 872, y: 104, arrows: [[892, 142, 832, 340, 754, 382]] },
-    { text: "Make it yours", x: 900, y: 672, arrows: [[1030, 692, 1092, 686, 1084, 632]] },
+    { text: "New videos", x: 916, y: 88, arrows: [[916, 112, 868, 120, 826, 180]] },
+    { text: "Make it yours", x: 930, y: 660, arrows: [[1060, 680, 1122, 674, 1114, 598]] },
   ],
 });
 

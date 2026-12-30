@@ -14,17 +14,18 @@
 
 > Organize your YouTube subscriptions into groups, with no bloat.
 >
-> YouSubs is a simple subscription manager that feels native, as if YouTube had made it part of the site. Your groups sit in the sidebar like folders. Open one for a feed of just those channels, newest videos first.
+> A simple subscription manager that feels native. Your groups sit in the sidebar like folders, and each opens a feed of just its channels.
 >
 > What you get:
 > - Add channels from their page, a video or a Short
 > - Sort many channels at once
 > - Hide watched videos and Shorts
 > - Search inside a group
+> - Jump to any group from the toolbar
 > - Share a group with a link
 > - Sync between computers with Chrome
 >
-> What you don't get: accounts, ads, tracking or paid plans. YouSubs is free and open source.
+> What you don't get: accounts, ads, tracking or paid plans. Free and open source.
 >
 > Not affiliated with YouTube or Google.
 
