@@ -10,6 +10,7 @@ import { spaceUsed } from "./wording";
 
 const YOUTUBE = "https://www.youtube.com";
 const SYNC_SETTINGS = "chrome://settings/syncSetup";
+const STORE_PAGE = `https://chromewebstore.google.com/detail/${chrome.runtime.id}`;
 
 async function openTab(url: string): Promise<void> {
   await chrome.tabs.create({ url });
@@ -90,6 +91,14 @@ function Popup() {
         </button>
       )}
       <Sync />
+      <footer class="popup-links">
+        <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/reviews`)}>
+          Leave a review
+        </button>
+        <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/support`)}>
+          Send feedback
+        </button>
+      </footer>
     </main>
   );
 }

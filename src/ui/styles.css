@@ -184,3 +184,4 @@ header + .channels { margin-top: 12px; }
 .popup-space span { display: block; height: 100%; background: var(--yousubs-accent); }
 .popup-space .nearly-full { background: var(--yousubs-problem); }
 .popup-sync .text-button { margin: 4px 0 0 -12px; }
+.popup-links { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--yousubs-line); font-size: 12px; color: var(--yousubs-quiet); }
