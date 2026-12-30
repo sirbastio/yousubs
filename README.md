@@ -2,7 +2,7 @@
 
 A Chrome extension that sorts YouTube channels into your own groups and lets you browse them without leaving YouTube.
 
-![A YouSubs group open inside YouTube](docs/store/2-group-videos.png)
+![A YouSubs group open inside YouTube](docs/store/1-groups.png)
 
 - **Add to group** sits next to Subscribe on every channel page, video and Short. On a video by several creators it asks which one. A channel can be in several groups, subscribed or not.
 - **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first. Their Shorts have a shelf of their own, which you can turn off.
@@ -38,6 +38,7 @@ Chrome identifies a copy installed this way by its folder path. Groups only sync
 | `npm run dev` | Builds a copy named YouSubs (local) into `dist`, again after every change |
 | `npm run check` | Type check, tests and build |
 | `npm run live` | Drives the built extension on live YouTube, signed out. Run `npx playwright-core install chromium` once first |
+| `npm run pictures` | Makes the store pictures in `docs/store` from the real extension, on a stand-in page with invented channels |
 | `npm run package` | Makes the zip for the Chrome Web Store in `release` |
 
 `npm run live -- 3 7` runs only the scenarios whose names start with 3 or 7. Screenshots go to the folder it prints, or to `EVIDENCE_DIR`. Set `CHROMIUM_PATH` to use a Chromium you already have.
