@@ -21,7 +21,7 @@ Sort your channels into groups, right in YouTube's sidebar.
 
 | | |
 | --- | --- |
-| **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves. Suggest groups sorts them by topic, for you to check and add. Add to group puts the ones that fit a channel first. |
+| **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves. Suggest groups sorts them by topic, for you to check and add. Add to group puts the ones that fit a channel first, or offers to create one. |
 | **Watch** | Open a group for its latest videos, newest first, with Shorts on a shelf of their own. Hold the mouse over a video to preview it. |
 | **Hide** | Leave out videos you've already watched, and turn Shorts off. |
 | **Find** | Search inside a group. A blue dot marks groups with new videos, and a moon marks channels with nothing new in six months. |
