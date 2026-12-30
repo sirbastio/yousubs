@@ -3,18 +3,33 @@ import { readHistoryWhileOpen } from "../history";
 import { UNGROUPED, channelsIn } from "../library";
 import { markSeen, setHideWatched, setShowShorts, useYouSubs } from "../state";
 import { Channels } from "./channels";
+import { focusFirst } from "./focus";
 import { GroupMenu } from "./group-menu";
+import { OptionsIcon } from "./icons";
 import { Popover } from "./popover";
 import { SearchBox } from "./search-box";
 import { Videos } from "./videos";
 
 type Tab = "videos" | "channels";
 
-function Switch({ text, on, onChange }: { text: string; on: boolean; onChange: (on: boolean) => void }) {
+interface SwitchProps {
+  text: string;
+  on: boolean;
+  first?: boolean;
+  onChange: (on: boolean) => void;
+}
+
+function Switch({ text, on, first, onChange }: SwitchProps) {
   return (
     <label class="switch">
       <span>{text}</span>
-      <input type="checkbox" role="switch" checked={on} onChange={(event) => onChange(event.currentTarget.checked)} />
+      <input
+        ref={first ? focusFirst : undefined}
+        type="checkbox"
+        role="switch"
+        checked={on}
+        onChange={(event) => onChange(event.currentTarget.checked)}
+      />
     </label>
   );
 }
@@ -76,12 +91,21 @@ export function GroupView({ view }: { view: string }) {
             />
           )}
           {tab === "videos" && (
-            <div class="switches push-right">
-              {account && (
-                <Switch text="Hide watched" on={hideWatched} onChange={(hide) => void setHideWatched(account, hide)} />
+            <Popover label="Options" class="options push-right" button={<OptionsIcon />}>
+              {() => (
+                <>
+                  {account && (
+                    <Switch
+                      text="Hide watched"
+                      on={hideWatched}
+                      first
+                      onChange={(hide) => void setHideWatched(account, hide)}
+                    />
+                  )}
+                  <Switch text="Show Shorts" on={showShorts} first={!account} onChange={(show) => void setShowShorts(show)} />
+                </>
               )}
-              <Switch text="Show Shorts" on={showShorts} onChange={(show) => void setShowShorts(show)} />
-            </div>
+            </Popover>
           )}
         </div>
         <div role="tabpanel">

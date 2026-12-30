@@ -5,13 +5,13 @@ A simple, native-feeling YouTube subscription manager with no bloat. It's a free
 ![A YouSubs group open inside YouTube](docs/store/1-groups.png)
 
 - **Add to group** sits next to Subscribe on every channel page, video and Short. On a video by several creators it asks which one. A channel can be in several groups, subscribed or not.
-- **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first. Their Shorts have a shelf of their own, which you can turn off.
+- **Your groups** are in YouTube's sidebar, in a **Groups** list under Subscriptions. Open one to see its channels' latest videos, newest first. Their Shorts have a shelf of their own, which you can turn off in the options menu.
 - **Your subscriptions** appear in Ungrouped by themselves, ready to sort. When you subscribe to a channel on YouTube it follows within seconds. Subscriptions made elsewhere, such as on your phone, are there when you next open YouTube or come back to its tab.
 - **See what's new**: a small blue dot marks a group when channels you subscribe to in it have posted since you last opened it.
 - **Your order, your icons**: drag groups up or down in the sidebar, or use Move up and Move down in a group's menu. Search over 100 icons to pick one for each.
 - **Preview a video**: hold the mouse over it and it plays right there, as on YouTube. Older videos show a short moving picture instead. A red bar shows how far you got in a video you started.
 - **Search a group**: type part of a channel's name or a video's title to narrow the page. In Ungrouped, ticks stay while you search for more channels.
-- **Hide watched** leaves out the videos you've already seen, in every group. Turn it off to see everything.
+- **Hide watched** leaves out the videos you've already seen, in every group. Turn it off in the options menu to see everything.
 - **Spot inactive channels**: in the Channels list, a small moon marks the ones with nothing new in six months. Point at it to see when they last posted.
 - **Share a group**: choose Copy link in its menu. Anyone with YouSubs can open the link, see the channels and add the group as their own.
 - **Sort several at once**: tick channels in Ungrouped and add them all to a group together.

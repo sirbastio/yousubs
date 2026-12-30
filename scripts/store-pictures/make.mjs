@@ -136,7 +136,7 @@ await compose("1-groups", {
   ui: [{ image: await photo({ x: 0, y: 56, width: 980, height: 744 }), x: 440, y: 118, width: 800 }],
   notes: [
     { text: "Your groups", x: 462, y: 566 },
-    { text: "Search and switches", x: 868, y: 92 },
+    { text: "Search and options", x: 868, y: 92 },
     { text: "Only this group's videos", x: 806, y: 704 },
   ],
 });
@@ -174,9 +174,10 @@ await compose("3-sidebar-and-icons", {
 await open("/feed/subscriptions?yousubs=science", { width: 980, height: 1500 });
 await view.locator(".short").first().waitFor();
 const shelf = await view.locator(".shorts").boundingBox();
+await view.getByRole("button", { name: "Options" }).click();
 await compose("4-hide-watched-and-shorts", {
   title: "Skip what you've seen",
-  text: "Every group has its own search and simple switches.",
+  text: "Two switches in a small menu. That's all the settings there are.",
   points: ["Hide watched videos", "Shorts on their own shelf, or off", "See how far you got"],
   ui: [
     { image: await photo({ x: 240, y: 72, width: 740, height: 398 }), x: 452, y: 28, width: 772 },
