@@ -12,7 +12,7 @@ const FORMAT = "deflate-raw";
 // All of Chrome's sync storage, so no real group is bigger.
 const MAX_SIZE = 102_400;
 const MAX_CHANNELS = 2000;
-const MAX_CHANNEL_NAME = 100;
+export const MAX_CHANNEL_NAME = 100;
 const PIECE = 1024;
 const IDS = /^(?:[\w-]{22})+$/;
 const UNSAFE = /[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
@@ -57,7 +57,7 @@ async function unpack(packed: Uint8Array<ArrayBuffer>): Promise<string> {
   return decoder.decode(await new Response(unpacked as ReadableStream<Uint8Array<ArrayBuffer>>).arrayBuffer());
 }
 
-function readName(value: unknown, longest: number): string | null {
+export function readName(value: unknown, longest: number): string | null {
   if (typeof value !== "string" || value.length > longest) return null;
   const name = value.replace(UNSAFE, "").trim();
   return VISIBLE.test(name) ? name : null;

@@ -14,6 +14,7 @@ A simple, native-feeling YouTube subscription manager with no bloat. It's a free
 - **Hide watched** leaves out the videos you've already seen, in every group. Turn it off in the options menu to see everything.
 - **Spot inactive channels**: in the Channels list, a small moon marks the ones with nothing new in six months. Point at it to see when they last posted.
 - **Share a group**: choose Copy link in its menu. Anyone with YouSubs can open the link, see the channels and add the group as their own.
+- **Back up your groups**: Export groups in the toolbar popup saves them all to a file. Import groups adds them back, on this computer or another, and never removes anything.
 - **Sort several at once**: tick channels in Ungrouped and add them all to a group together.
 - **Unsubscribe** from a channel right there in Ungrouped, after a quick check that you meant it.
 - **Unsubscribed on YouTube?** An ungrouped channel goes too. If you'd put it in a group, a small note under Groups asks whether to keep it.
@@ -74,7 +75,7 @@ This needs one-time setup:
 - YouTube's subscriptions page may stop at 200 channels. When it lists exactly 200, YouSubs adds them but doesn't look for ones you've unsubscribed from.
 - If you sort YouTube's All subscriptions page A-Z, it only sends 100 channels at first. Choose Most relevant there to bring in the rest.
 - YouTube can change its pages at any time, which may hide the button or sidebar until YouSubs is updated.
-- Uninstalling may delete your groups.
+- Uninstalling may delete your groups. Export them first if you want them back.
 
 ## Licence
 

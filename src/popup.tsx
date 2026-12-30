@@ -4,6 +4,7 @@ import { addressOf } from "./addresses";
 import { lastAccount } from "./latest";
 import { UNGROUPED, channelsIn } from "./library";
 import { start, useYouSubs } from "./state";
+import { BackupButtons, IMPORT_PAGE, ImportPage } from "./ui/backup";
 import { GroupCount } from "./ui/group-count";
 import { GroupIcon } from "./ui/group-icon";
 import styles from "./ui/styles.css";
@@ -86,6 +87,7 @@ function Popup() {
       )}
       <Sync />
       <footer class="popup-links">
+        <BackupButtons openTab={(url) => void openTab(url)} />
         <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/reviews`)}>
           Leave a review
         </button>
@@ -106,7 +108,7 @@ async function run(): Promise<void> {
   sheet.replaceSync(styles);
   root.adoptedStyleSheets = [sheet];
   document.body.append(host);
-  render(<Popup />, root);
+  render(location.hash === IMPORT_PAGE ? <ImportPage /> : <Popup />, root);
 }
 
 void run();

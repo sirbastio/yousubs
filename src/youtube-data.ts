@@ -6,7 +6,7 @@ export interface PageChannel extends ChannelRef {
   avatar: string | null;
 }
 
-const CHANNEL_ID = /^UC[\w-]{22}$/;
+export const CHANNEL_ID = /^UC[\w-]{22}$/;
 
 function at(value: unknown, ...path: (string | number)[]): unknown {
   let current = value;

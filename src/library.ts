@@ -44,7 +44,7 @@ export function groupNameProblem(library: Library, name: string, renamingId?: st
   return isTaken(library, name, renamingId) ? "That name is already used" : null;
 }
 
-function freeGroupName(library: Library, wanted: string): string {
+export function freeGroupName(library: Library, wanted: string): string {
   let name = wanted;
   for (let number = 2; isTaken(library, name); number++) {
     const ending = ` ${number}`;
