@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type FeedResult, type Video, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds } from "../feed";
-import type { Channel } from "../library";
+import type { Channel, ChannelRef } from "../library";
 import { askYouTube } from "../bridge";
 import { searchFor } from "../search";
 import { fetchPublicPage } from "../public-pages";
@@ -33,10 +33,18 @@ async function fetchFeed(list: string): Promise<string | null> {
 
 export const readFeed = createFeedReader(fetchFeed);
 
+const fetchPlaylist = (kind: "UU" | "UUSH", { id }: ChannelRef) =>
+  fetchPublicPage(`/playlist?list=${id.replace(/^UC/, kind)}`);
+
+// Enough for the lengths, and half of what telling the Shorts apart takes.
+const readUploads = createPageReader(async (channel) =>
+  uploadsFromPage(await fetchPlaylist("UU", channel), [], channel, Date.now()),
+);
+
 const readPage = createPageReader(async (channel) => {
-  const playlists = ["UU", "UUSH"].map((kind) => fetchPublicPage(`/playlist?list=${channel.id.replace(/^UC/, kind)}`));
-  const [uploads, shorts] = await Promise.all(playlists);
-  return uploadsFromPage(uploads, shortsFromPage(shorts), channel, Date.now());
+  const [uploads, page] = await Promise.all([readUploads(channel), fetchPlaylist("UUSH", channel)]);
+  const shorts = shortsFromPage(page);
+  return uploads.map((video) => ({ ...video, isShort: shorts.includes(video.id) }));
 });
 
 function MoreWhenNear({ onNear }: { onNear: () => void }) {
@@ -114,7 +122,7 @@ function useLengths(videos: Video[], listed: Map<string, ListedCard>, ready: boo
   useEffect(() => {
     if (!key) return;
     for (const { id } of next) asked.current.add(id);
-    const read = next.map((channel) => readPage(channel).catch(() => []));
+    const read = next.map((channel) => readUploads(channel).catch(() => []));
     void Promise.all(read).then((pages) => {
       const found = pages.flat().flatMap(({ id, length }) => (length ? [[id, length]] : []));
       setLengths((before) => ({ ...before, ...Object.fromEntries(found) }));
