@@ -107,21 +107,20 @@ function arrow([x1, y1, cx, cy, x2, y2]) {
 }
 
 // `ui` and `notes` are placed on a 1280 × 800 picture. A note's `arrows` run from its label to what it names.
-async function compose(name, { dark = false, title, text, points = [], ui, notes = [] }) {
+async function compose(name, { dark = false, title, points, ui, notes }) {
   const sheet = await context.newPage();
   await sheet.setViewportSize({ width: 1280, height: 800 });
   await sheet.setContent(`<!doctype html><style>${fonts}
     body { margin: 0; width: 1280px; height: 800px; overflow: hidden; position: relative; font-family: Roboto; -webkit-font-smoothing: antialiased; background: ${dark ? "#1b1b1d" : "#ffe9ec"}; color: ${dark ? "#fff" : "#16080b"}; }
     .words { position: absolute; left: 56px; top: 0; bottom: 0; width: 352px; display: flex; flex-direction: column; justify-content: center; }
     .brand { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 700; } .brand img { width: 40px; }
-    h1 { margin: 0; font-size: 50px; line-height: 54px; font-weight: 800; letter-spacing: -1.2px; text-wrap: balance; }
-    p { margin: 20px 0 0; font-size: 22px; line-height: 31px; color: ${dark ? "#c9c9ce" : "#5a3d43"}; }
-    ul { margin: 24px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 12px; padding: 7px 0; font-size: 20px; line-height: 27px; font-weight: 500; } li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 9px; border-radius: 50%; background: #ff0033; }
+    h1 { margin: 0; font-size: 54px; line-height: 58px; font-weight: 800; letter-spacing: -1.2px; text-wrap: balance; }
+    ul { margin: 28px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 12px; padding: 7px 0; font-size: 22px; line-height: 29px; font-weight: 500; } li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 10px; border-radius: 50%; background: #ff0033; }
     .ui { position: absolute; border-radius: 18px; box-shadow: 0 24px 70px rgb(${dark ? "0 0 0 / .55" : "90 0 20 / .2"}); }
     .arrows { position: absolute; left: 0; top: 0; } .arrows path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .halo { stroke: ${dark ? "#0f0f0f" : "#fff"}; stroke-width: 11; } .line { stroke: #ff0033; stroke-width: 5; }
     .note { position: absolute; padding: 9px 15px; border-radius: 10px; background: #ff0033; color: #fff; font-size: 19px; line-height: 24px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
   </style><div class="brand"><img src="${icon}" alt="">YouSubs</div>
-  <div class="words"><h1>${title}</h1><p>${text}</p>${points.length ? `<ul>${points.map((point) => `<li>${point}</li>`).join("")}</ul>` : ""}</div>
+  <div class="words"><h1>${title}</h1><ul>${points.map((point) => `<li>${point}</li>`).join("")}</ul></div>
   ${ui.map(({ image, x, y, width }) => `<img class="ui" src="${image}" style="left:${x}px;top:${y}px;width:${width}px">`).join("")}
   <svg class="arrows" width="1280" height="800" viewBox="0 0 1280 800">${["halo", "line"].map((kind) => notes.flatMap(({ arrows = [] }) => arrows).map((points) => `<path class="${kind}" d="${arrow(points)}"/>`).join("")).join("")}</svg>
   ${notes.map(({ text, x, y }) => `<div class="note" style="left:${x}px;top:${y}px">${text}</div>`).join("")}`);
@@ -140,8 +139,7 @@ await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
 await view.locator(".video").nth(3).waitFor();
 await compose("1-groups", {
   title: "A simple YouTube subscription manager",
-  text: "Feels native. No bloat. Just your channels, sorted into groups.",
-  points: ["No account", "No ads or tracking", "Free and open source"],
+  points: ["Feels native", "No bloat", "Free, open source"],
   ui: [{ image: await photo({ x: 0, y: 56, width: 980, height: 744 }), x: 440, y: 118, width: 800 }],
   notes: [
     { text: "Your groups", x: 462, y: 612, arrows: [[590, 626, 650, 590, 616, 480]] },
@@ -156,9 +154,8 @@ await page.waitForTimeout(3000);
 await page.locator("#yousubs-button button").first().click();
 const button = await page.locator("#yousubs-button").boundingBox();
 await compose("2-add-to-group", {
-  title: "Add any channel in two clicks",
-  text: "The button sits next to Subscribe on channels, videos and Shorts.",
-  points: ["A channel can be in several groups", "Make a new group on the spot"],
+  title: "Add any channel",
+  points: ["Two clicks", "As many groups as you like"],
   ui: [{ image: await photo({ x: button.x - 340, y: button.y - 160, width: 700, height: 560 }), x: 452, y: 84, width: 790 }],
   notes: [{ text: "Just one button", x: 1048, y: 232, arrows: [[1072, 268, 1040, 296, 966, 289]] }],
 });
@@ -172,9 +169,8 @@ await view.locator(".icon-choices").waitFor();
 await page.mouse.move(400, 700);
 const box = await view.locator(".popover:popover-open").boundingBox();
 await compose("3-sidebar-and-icons", {
-  title: "Feels native to YouTube",
-  text: "Your groups sit in the sidebar, in YouTube's own style.",
-  points: ["A blue dot means new videos", "Pick from over 100 icons", "Drag groups into any order"],
+  title: "Feels native",
+  points: ["Right in the sidebar", "Over 100 icons", "Drag to reorder"],
   ui: [
     { image: await photo({ x: box.x, y: box.y, width: box.width, height: box.height }), x: 856, y: 214, width: 372 },
     { image: list, x: 478, y: 36, width: 320 },
@@ -191,8 +187,7 @@ const shelf = await view.locator(".shorts").boundingBox();
 await view.getByRole("button", { name: "Options" }).click();
 await compose("4-hide-watched-and-shorts", {
   title: "Skip what you've seen",
-  text: "Two switches in a small menu. That's all the settings there are.",
-  points: ["Hide watched videos", "Shorts on their own shelf, or off", "See how far you got"],
+  points: ["Hide watched videos", "Shorts on or off"],
   ui: [
     { image: await photo({ x: 240, y: 72, width: 740, height: 398 }), x: 452, y: 28, width: 772 },
     { image: await photo({ x: 240, y: shelf.y - 6, width: 740, height: 480 }), x: 452, y: 466, width: 772 },
@@ -207,9 +202,8 @@ for (const name of ["CrashCourse", "TED", "Vsauce"]) await view.getByRole("check
 await view.getByRole("button", { name: "Add selected channels to a group" }).click();
 await compose("5-sort-many", {
   dark: true,
-  title: "Sort many channels at once",
-  text: "Your subscriptions are already in Ungrouped, ready to sort.",
-  points: ["Tick channels, pick a group", "Works in dark theme too"],
+  title: "Sort many at once",
+  points: ["Tick, pick, done", "Dark theme too"],
   ui: [{ image: await photo({ x: 240, y: 56, width: 660, height: 640 }), x: 452, y: 62, width: 790 }],
   notes: [
     { text: "Tick some", x: 768, y: 326, arrows: [[780, 362, 752, 386, 712, 384]] },
