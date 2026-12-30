@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -16,11 +16,14 @@ const MKBHD = { handle: "@mkbhd", id: "UCBJycsmduvYEL83R_U4JriQ", name: "Marques
 const VERITASIUM = { handle: "@veritasium", id: "UCHnyfMqiRRG1u-2MsSQLbXA", name: "Veritasium" };
 const KURZGESAGT = { handle: "@kurzgesagt", id: "UCsXVk37bltHxD1rDPwtNM8Q", name: "Kurzgesagt – In a Nutshell" };
 
+// Chrome names the extension's world after the extension.
+const NAME = JSON.parse(readFileSync("dist/manifest.json", "utf8")).name;
+
 async function extensionWorld(page) {
   const session = await page.context().newCDPSession(page);
   const found = new Promise((resolve) =>
     session.on("Runtime.executionContextCreated", ({ context }) => {
-      if (context.name === "YouSubs") resolve(context.id);
+      if (context.name === NAME) resolve(context.id);
     }),
   );
   await session.send("Runtime.enable");
