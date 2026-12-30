@@ -552,7 +552,7 @@ const scenarios = {
     assert.deepEqual(await on.names("channels"), [MKBHD.name]);
   },
 
-  async "a dot marks the group with new videos until it is opened"({ page, on, shot }) {
+  async "a number marks the group with new videos until it is opened"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
     await run(saved([[MKBHD, FIRST, "g1"], [VERITASIUM, FIRST, "g2"]], [["g1", "Tech"], ["g2", "Science"]]));
@@ -570,18 +570,18 @@ const scenarios = {
       await read;
       await page.waitForTimeout(500);
     };
-    const dots = on.sidebar.getByRole("img", { name: "New videos" });
+    const numbers = on.sidebar.getByRole("img", { name: /new videos?$/ });
     await readAgain(earlier);
-    assert.equal(await dots.count(), 0);
-    await readAgain([["new", MKBHD], ...earlier]);
-    await on.sidebar.getByRole("link", { name: "Tech New videos" }).waitFor();
-    assert.equal(await dots.count(), 1);
-    await shot("dot");
+    assert.equal(await numbers.count(), 0);
+    await readAgain([["new-2", MKBHD], ["new-1", MKBHD], ...earlier]);
+    await on.sidebar.getByRole("link", { name: "Tech 2 new videos" }).waitFor();
+    assert.equal(await numbers.count(), 1);
+    await shot("number");
     await on.openGroup("Tech");
-    await dots.waitFor({ state: "detached" });
+    await numbers.waitFor({ state: "detached" });
     await on.openGroup("Science");
     await page.waitForTimeout(500);
-    assert.equal(await dots.count(), 0);
+    assert.equal(await numbers.count(), 0);
   },
 
   async "several ticked channels join a group together, from anywhere in a long list"({ page, on, shot }) {

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Video } from "../src/feed";
-import { nothingToShow, relativeTime, spaceUsed, viewCount } from "../src/wording";
+import { newCount, nothingToShow, relativeTime, spaceUsed, viewCount } from "../src/wording";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 
@@ -51,4 +51,12 @@ test("an empty page says why it is empty", () => {
   expect(nothingToShow([], [], "cats")).toBe("No videos match “cats”.");
   expect(nothingToShow([regular], [], "cats")).toBe("You've watched everything that matches “cats”.");
   expect(nothingToShow([short], [short], "cats")).toMatch(/^Only Shorts match “cats”/);
+});
+
+test("the number of new videos stays short, and says when there may be more", () => {
+  expect(newCount({ count: 3, atLeast: false })).toBe("3");
+  expect(newCount({ count: 12, atLeast: true })).toBe("12+");
+  expect(newCount({ count: 99, atLeast: false })).toBe("99");
+  expect(newCount({ count: 100, atLeast: false })).toBe("99+");
+  expect(newCount({ count: 104, atLeast: true })).toBe("99+");
 });

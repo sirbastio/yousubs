@@ -26,13 +26,17 @@ They are outline icons in the weight YouTube's sidebar uses, so a group looks li
 
 The whole row is the handle, so there is no extra icon. A drag is saved once, when the group is dropped. It is saved as "before these groups" rather than as a position, so a group added, deleted or moved on another computer in the meantime isn't lost or misplaced. Touch scrolls the sidebar instead of dragging, so the group's menu has Move up and Move down, which also serve keyboards and screen readers.
 
-## A dot marks groups with new videos
+## A number marks groups with new videos
 
 One read of YouTube's Subscriptions page lists the latest videos from every subscription, so YouSubs doesn't have to ask each channel. It reads the page at most every ten minutes, only when signed in and only if there is a group. After a failed read it waits an hour and says nothing.
 
 The page gives dates as translated text, so YouSubs goes by order instead. Opening a group saves the IDs of the newest videos, and anything listed above them later is new. Several IDs are kept in case one of those videos is deleted, or stays on top because it is live. The Most relevant shelf above the list is skipped, because it isn't in order. A new group starts with nothing new.
 
-The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they never light the dot.
+The number takes the place of the grey channel count and is filled in, so the two differ by more than colour. It stops at 99+. The page lists only about the last 110 videos, so after a few days nothing the user has seen may be left on it. YouSubs then can't know how many it missed and shows what the list holds with a plus, such as 12+.
+
+The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they are never counted.
+
+When several YouTube accounts share a Chrome profile, the sidebar shows the numbers of the one signed in. The toolbar popup can't see that, so it uses the account whose subscriptions were read last, which is the one last used on YouTube. Adding the accounts together would show videos the user can't find or clear without switching.
 
 ## Searching never loses a tick
 

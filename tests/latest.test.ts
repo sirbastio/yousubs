@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type Latest, hasNewVideos, withFailure, withList, withSeen } from "../src/latest";
+import { type Latest, lastAccount, newVideosIn, withFailure, withList, withSeen } from "../src/latest";
 import { type Library, addToGroup, createGroup, emptyLibrary } from "../src/library";
 
 const channel = (id: string) => ({ id, name: id });
@@ -16,7 +16,7 @@ const library: Library = addToGroup(
   "g2",
 );
 const lit = (latest: Latest | undefined, inLibrary = library) =>
-  inLibrary.groups.filter(({ id }) => hasNewVideos(latest, inLibrary, id)).map(({ id }) => id);
+  inLibrary.groups.filter(({ id }) => newVideosIn(latest, inLibrary, [id]).count > 0).map(({ id }) => id);
 const first = withList(undefined, groups, older, 1);
 
 describe("which groups have new videos", () => {
@@ -71,6 +71,51 @@ describe("which groups have new videos", () => {
     expect(lit(withList(opened, groups, [video("early"), ...older], 2))).toEqual([]);
     expect(lit(withList(opened, groups, [video("later"), video("early"), ...older], 2))).toEqual(["g1"]);
   });
+});
+
+describe("how many new videos", () => {
+  const added = [video("a"), video("b", "music"), video("c")];
+  const count = (latest: Latest | undefined, groupIds: string[], inLibrary = library) =>
+    newVideosIn(latest, inLibrary, groupIds);
+
+  test("each group counts its own channels, and opening it clears only its own", () => {
+    const next = withList(first, groups, [...added, ...older], 2);
+    expect(count(next, ["g1"])).toEqual({ count: 2, atLeast: false });
+    expect(count(next, ["g2"])).toEqual({ count: 1, atLeast: false });
+    const opened = withSeen(next, "g1", []);
+    expect(count(opened, ["g1"])).toEqual({ count: 0, atLeast: false });
+    expect(count(opened, ["g1", "g2"])).toEqual({ count: 1, atLeast: false });
+  });
+
+  test("a video in two groups counts once in the total, until both are opened", () => {
+    const shared = addToGroup(library, [channel("tech")], "g2");
+    const next = withList(first, groups, [...added, ...older], 2);
+    expect(count(next, ["g2"], shared).count).toBe(3);
+    expect(count(next, ["g1", "g2"], shared).count).toBe(3);
+    expect(count(withSeen(next, "g2", []), ["g1", "g2"], shared).count).toBe(2);
+  });
+
+  test("a live video on top and a deleted one don't change the number", () => {
+    const pinned = withSeen(withList(undefined, groups, [video("live"), ...older], 1), "g1", []);
+    const next = withList(pinned, groups, [video("live"), ...added, ...older.slice(3)], 2);
+    expect(count(next, ["g1"])).toEqual({ count: 2, atLeast: false });
+  });
+
+  test("is only a minimum when nothing seen is left in the list", () => {
+    const next = withList(first, groups, added, 2);
+    expect(count(next, ["g1"])).toEqual({ count: 2, atLeast: true });
+    expect(count(withSeen(next, "g1", []), ["g1"])).toEqual({ count: 0, atLeast: false });
+    expect(count(withSeen(next, "g1", []), ["g1", "g2"])).toEqual({ count: 1, atLeast: true });
+  });
+
+  test("Ungrouped has none", () => {
+    expect(count(withList(first, groups, added, 2), ["ungrouped"])).toEqual({ count: 0, atLeast: false });
+  });
+});
+
+test("the last account is the one whose subscriptions were read last", () => {
+  expect(lastAccount({})).toBe("");
+  expect(lastAccount({ a: { read: 1 }, b: { read: 3 }, c: { read: 2 } })).toBe("b");
 });
 
 describe("keeping the list", () => {
