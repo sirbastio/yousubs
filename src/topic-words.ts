@@ -15,7 +15,7 @@ export const topics: Topic[] = [
     aka: "games gamers videogames juegos videojuegos jogos jeux spiele giochi oyun игры ゲーム 게임 游戏",
     icon: "gaming",
     strong:
-      "rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
+      "grand_theft_auto free_fire csgo pubg standoff_2 standoff2 splatoon crusader_kings europa_universalis fighting_game* rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр стандофф* ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
     weak: "game steam twitch rpg dlc boss mods modded fifa lore streamer* juego jogo jeu spiel zocken gamer*",
   },
   {
@@ -24,7 +24,7 @@ export const topics: Topic[] = [
     icon: "music",
     strong:
       "music musician* song songs album albums official_video official_audio official_mv lyric lyrics lyrical guitar* bassist drummer drums piano hip_hop lofi dj_set orchestra symphony concert* rapper vevo musica cancion* musique chanson* musik lieder sarki* muzik музыка песни موسيقى اغاني गाने संगीत 音楽 歌ってみた 음악 노래 音乐 歌曲",
-    weak: "records band bands bass beats remix live singer singing sing jazz rock metal rap techno house playlist visualizer mv dj track tracks tour melody chords ost video_oficial clip_officiel",
+    weak: "cover covers tribute_band* feat audio visualiser records band bands bass beats remix live singer singing sing jazz rock metal rap techno house playlist visualizer mv dj track tracks tour melody chords ost video_oficial clip_officiel",
   },
   {
     name: "Films",
@@ -62,7 +62,7 @@ export const topics: Topic[] = [
     aka: "programming developers dev programacion programacao programmation programmieren プログラミング",
     icon: "coding",
     strong:
-      "coding coder programming programmer* javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
+      "wordpress coding coder programming programmer* javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
     weak: "code software developers web api database framework* rust java docker full_stack github computer_science hacking tutorial* crash_course",
   },
   {
@@ -79,7 +79,7 @@ export const topics: Topic[] = [
     icon: "learning",
     strong:
       "education educational academy courses lectures university lessons_for homework exam_prep educacion educacao aprender bildung nachhilfe egitim образование تعليم शिक्षा 勉強 교육 教育",
-    weak: "learn learning lesson* course school student* study teacher* teach explained tutoring sat grammar biology economics introduction_to crash_course",
+    weak: "quiz quizzes trivia learn learning lesson* course school student* study teacher* teach explained tutoring sat grammar biology economics introduction_to crash_course",
   },
   {
     name: "News",
@@ -94,14 +94,14 @@ export const topics: Topic[] = [
     aka: "sports deportes esportes spor спорт スポーツ 스포츠 体育",
     icon: "sport",
     strong:
-      "sport sports football soccer basketball nba nfl mlb nhl ufc mma boxing tennis golf cricket baseball rugby hockey premier_league champions_league wrestling wwe volleyball badminton athletics olympic* futbol futebol fussball bundesliga calcio спорт футбол رياضة كرة_القدم क्रिकेट スポーツ サッカー 野球 스포츠 축구 야구 体育 足球",
+      "disc_golf track_and_field trackandfield sport sports football soccer basketball nba nfl mlb nhl ufc mma boxing tennis golf cricket baseball rugby hockey premier_league champions_league wrestling wwe volleyball badminton athletics olympic* futbol futebol fussball bundesliga calcio спорт футбол رياضة كرة_القدم क्रिकेट スポーツ 陸上 サッカー 野球 스포츠 축구 야구 体育 足球",
     weak: "highlights goal goals match matches league playoffs finals quarterback coach team teams fc real_madrid barcelona liverpool arsenal fight fights knockout gol goles partido trick_shot* tactics super_bowl",
   },
   {
     name: "Motorsport",
     aka: "motorsports racing",
     icon: "motorsport",
-    strong: "motorsport* formula_1 f1 formula_one nascar motogp indycar wrc le_mans grand_prix karting sim_racing racing_driver формула_1",
+    strong: "racing_team bathurst motorsport* formula_1 f1 formula_one nascar motogp indycar wrc le_mans grand_prix karting sim_racing racing_driver формула_1",
     weak: "racing race lap laps circuit qualifying ferrari red_bull drift paddock pole_position rally",
   },
   {
@@ -155,7 +155,7 @@ export const topics: Topic[] = [
     aka: "finance finances investing finanzas financas finanzen финансы 投資",
     icon: "money",
     strong:
-      "investing investor* finance finances financial stock_market stocks real_estate crypto* bitcoin ethereum altcoin* budgeting etf etfs dividend* passive_income personal_finance wealth inversion* finanzas financas investir investimento* finanzen aktien geldanlage borsa инвестици* финанс* استثمار निवेश 投資 株 재테크 주식 理财 股票",
+      "economics make_money side_hustle* investing investor* finance finances financial stock_market stocks real_estate crypto* bitcoin ethereum altcoin* budgeting etf etfs dividend* passive_income personal_finance wealth inversion* finanzas financas investir investimento* finanzen aktien geldanlage borsa инвестици* финанс* استثمار निवेश 投資 株 재테크 주식 理财 股票",
     weak: "money market markets debt invest budget millionaire* economy economics trading trader* mortgage retire* dinero dinheiro geld rich",
   },
   {
@@ -169,14 +169,14 @@ export const topics: Topic[] = [
     name: "Comedy",
     aka: "funny humour humor comedia お笑い 코미디",
     icon: "comedy",
-    strong: "comedy comedian* stand-up_comedy standup sketch_comedy comedy_sketch* parody parodies funny_videos humor humour comedia kabarett komedi юмор كوميديا कॉमेडी お笑い コント 코미디 개그 喜剧",
+    strong: "comedy comedian* stand-up_comedy standup sketch_comedy comedy_sketch* parody parodies funny_videos humor humour comedia kabarett komedi юмор كوميديا कॉमेडी お笑い 漫才 芸人 コント 코미디 개그 喜剧",
     weak: "funny hilarious sketch sketches jokes joke laugh pranks prank skit skits satire improv",
   },
   {
     name: "Art",
     aka: "drawing arte kunst sanat 絵 그림",
     icon: "art",
-    strong: "art_tutorial* fine_art acrylic_paint* oil_paint* drawing drawings draw painting paintings watercolor* watercolour* sketchbook illustrat* procreate digital_art how_to_draw dibujo dibujar desenho dessin zeichnen malen resim рисова* رسم イラスト 그림 绘画",
+    strong: "graffiti street_art mural* art_tutorial* fine_art acrylic_paint* oil_paint* drawing drawings draw painting paintings watercolor* watercolour* sketchbook illustrat* procreate digital_art how_to_draw dibujo dibujar desenho dessin zeichnen malen resim рисова* رسم イラスト 그림 绘画",
     weak: "paint sketch sketching anatomy portrait* canvas pencil* animation animator creative color ink art artist* arte painter",
   },
   {
@@ -211,7 +211,7 @@ export const topics: Topic[] = [
     name: "Kids",
     aka: "children ninos criancas enfants kinder cocuk дети キッズ 키즈",
     icon: "kids",
-    strong: "kids nursery_rhyme* for_children toddler* preschool* cartoons_for abc_song infantil infantiles kinderlieder comptines cocuk* для_детей мультик* أطفال बच्चों 子供 キッズ 어린이 키즈 동요 儿童",
+    strong: "lullab* kids nursery_rhyme* for_children toddler* preschool* cartoons_for abc_song infantil infantiles kinderlieder comptines cocuk* для_детей мультик* أطفال बच्चों 子供 キッズ 어린이 키즈 동요 儿童",
     weak: "children toys toy baby rhymes pretend_play colors cartoon* family phonics ninos criancas enfants kinder",
   },
   {
@@ -260,8 +260,8 @@ export const topics: Topic[] = [
     name: "Health",
     aka: "medicine medical salud saude sante gesundheit saglik здоровье 健康 건강",
     icon: "health",
-    strong: "medical_doctor real_doctor medical medicine mental_health physician* nurse cardiolog* psychiatr* therapist* health healthy_living salud saude sante gesundheit saglik здоровь* врач* صحة स्वास्थ्य 健康 건강",
-    weak: "disease* anxiety adhd depression therapy hospital sleep heart diet nutrition wellness symptoms brain surgery dr doctor doctors",
+    strong: "meditation* mindfulness medical_doctor real_doctor medical medicine mental_health physician* nurse cardiolog* psychiatr* therapist* health healthy_living salud saude bienestar sante gesundheit saglik здоровь* врач* صحة स्वास्थ्य 健康 건강",
+    weak: "hypnosis affirmations disease* anxiety adhd depression therapy hospital sleep heart diet nutrition wellness symptoms brain surgery dr doctor doctors",
   },
   {
     name: "Faith",
