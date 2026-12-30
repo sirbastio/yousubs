@@ -60,8 +60,8 @@ GitHub then uploads it for Google's review, and it goes public once approved. If
 This needs one-time setup:
 
 1. In [Google Cloud](https://console.cloud.google.com), make a project, turn on the Chrome Web Store API, and create a service account with no roles. Create a JSON key for it.
-2. In the developer dashboard, leave any open item, choose Account in the left menu and add the service account's email.
-3. In the repository's settings, under Secrets and variables, Actions, add the secret `CWS_SERVICE_ACCOUNT_KEY` (the whole JSON file) and the variables `CWS_PUBLISHER_ID` (from the dashboard's Publisher, Settings page) and `CWS_ITEM_ID` (the ID at the end of the store page's address). Then delete the downloaded key file.
+2. In the developer dashboard, open Settings under Publisher and add the service account's email.
+3. In the repository's settings, under Secrets and variables, Actions, add the secret `CWS_SERVICE_ACCOUNT_KEY` (the whole JSON file) and the variables `CWS_PUBLISHER_ID` (from the same page) and `CWS_ITEM_ID` (the ID at the end of the store page's address). Then delete the downloaded key file.
 
 [Decisions](docs/decisions.md) · [Glossary](docs/glossary.md) · [Store listing](docs/store/listing.md)
 
