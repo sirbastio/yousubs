@@ -1,4 +1,4 @@
-import { type ComponentChild, render } from "preact";
+import { type VNode, render } from "preact";
 import { sharedAt, viewAt } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
@@ -33,7 +33,14 @@ function createHost(id: string) {
   for (const type of ["keydown", "keypress", "keyup"]) {
     element.addEventListener(type, (event) => event.stopPropagation());
   }
-  return { element, show: (content: ComponentChild) => render(content, root) };
+  let shown = "";
+  // YouTube changes its page many times a second. What is shown redraws itself when something is saved.
+  const show = (content: VNode | null) => {
+    const next = JSON.stringify([content?.key, content?.props]);
+    if (next !== shown) render(content, root);
+    shown = next;
+  };
+  return { element, show };
 }
 
 const button = createHost("yousubs-button");
