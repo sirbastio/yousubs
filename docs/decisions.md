@@ -58,6 +58,21 @@ Anyone can make a link, so YouSubs treats it as untrusted. It limits the size be
 
 The `1.` at the start is the format's version. Change it if the format changes, so that older copies of YouSubs refuse the link and don't misread it.
 
+## A backup file only ever adds
+
+Export groups writes every group in order, with its ID, name, icon and channels, as readable JSON. Subscriptions, account codes and everything YouSubs remembers from YouTube are left out, because they come back by themselves.
+
+Importing never removes, renames or reorders anything, and the same file twice adds nothing the second time:
+
+- A group with the same ID is the same group, even if it has been renamed since. Otherwise one with the same name is, ignoring capitals. It keeps its name, icon and place, and gains the channels it lacks.
+- Two groups in the file never become one. If a name is already used by another of them, the new group gets a number.
+- Any other group is added after the existing ones, with the ID it had.
+- A channel YouSubs knows keeps its name. One the user doesn't subscribe to joins its group and isn't subscribed to.
+
+The file is as untrusted as a shared link. Its size, version and every ID, name and icon are checked, and one fault refuses the whole file. An icon this version doesn't know is kept, as it is in storage. All groups and their channels are saved in one write, so if storage is full nothing changes. Raise the version in the file if the format changes, so that older copies of YouSubs refuse it.
+
+On some systems Chrome closes the popup when a file dialog opens, which would lose the import. Import groups therefore opens the popup's own page in a tab, where the file is chosen and the result shown. Exporting works from the popup itself: the download finishes even if the popup closes at once.
+
 ## Videos come from YouTube's public feeds, not its API
 
 The YouTube Data API would give complete subscription lists and video lengths. It would also need every user to sign in with Google, and all users would share one daily quota. The public feeds need neither, but stop at 15 uploads per channel.
@@ -112,7 +127,7 @@ YouTube's subscriptions page may stop at 200 channels. When the list has exactly
 
 ## The toolbar popup is a shortcut, not a second home
 
-It lists the groups, opens one on YouTube, and shows how full sync storage is. Making and changing groups stays on YouTube. Chrome doesn't tell extensions whether sync is on, so the popup says what sync needs and links to Chrome's own setting. It needs no permission: a YouTube tab in front is asked to open the group by message, and anything else gets a new tab.
+It lists the groups, opens one on YouTube, and shows how full sync storage is. Making and changing groups stays on YouTube, except for importing a backup. Chrome doesn't tell extensions whether sync is on, so the popup says what sync needs and links to Chrome's own setting. It needs no permission: a YouTube tab in front is asked to open the group by message, and anything else gets a new tab.
 
 ## Staging is local, and main is production
 

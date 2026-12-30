@@ -23,6 +23,8 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 - A channel's public page of videos, without your YouTube sign-in, when you hold the mouse over one of its older videos, for the moving picture.
 - A shared group's link, when you open one. YouSubs saves nothing from it unless you press Add group. The group is then kept with your others.
 
+If you choose Export groups, YouSubs makes a file on your computer with the names, icons and IDs of your groups and the names and IDs of the channels in them. It says nothing about your YouTube account, which channels you subscribe to or what you've watched. The file goes nowhere unless you send it yourself. If you choose Import groups, YouSubs reads the file you pick on your computer and keeps its groups with your others.
+
 If you choose Copy link, YouSubs puts a link on your clipboard that contains the group's name, icon and channels. It doesn't say which channels you subscribe to, or anything about your account. Anyone who has the link can read what's in it. That part of the link isn't sent when the page is requested, but YouTube's own page can see the address while it's open.
 
 When you hold the mouse over a recent video, YouSubs has YouTube's own preview player play it, with the command YouTube made for that. YouTube then learns about it as it does on its own pages. If you turned off Inline playback in YouTube's settings, nothing plays.
