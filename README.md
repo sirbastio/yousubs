@@ -39,7 +39,7 @@ Chrome identifies a copy installed this way by its folder path. Groups only sync
 | `npm run dev` | Builds a copy named YouSubs (local) into `dist`, again after every change |
 | `npm run check` | Type check, tests and build |
 | `npm run live` | Drives the built extension on live YouTube, signed out. Run `npx playwright-core install chromium` once first |
-| `npm run pictures` | Makes the store pictures in `docs/store` from the real extension, on a stand-in page with invented channels |
+| `npm run pictures` | Makes the store pictures in `docs/store` from the real extension, with real channels from YouTube |
 | `npm run package` | Makes the zip for the Chrome Web Store in `release` |
 
 `npm run live -- 3 7` runs only the scenarios whose names start with 3 or 7. Screenshots go to the folder it prints, or to `EVIDENCE_DIR`. Set `CHROMIUM_PATH` to use a Chromium you already have.

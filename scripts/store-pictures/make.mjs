@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
-import { channels, videos } from "./sample.mjs";
+import { channels } from "./sample.mjs";
 import { ACCOUNT, answerAsYouTube, savedGroups } from "./youtube.mjs";
 
 const PICTURES = "docs/store";
@@ -16,7 +16,7 @@ const fonts = [400, 500, 700, 800]
   .join("");
 
 const extension = resolve("dist");
-const look = { dark: false };
+const look = { dark: false, avatars: {}, videos: [] };
 const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "yousubs-pictures-")), {
   channel: "chromium",
   executablePath: process.env.CHROMIUM_PATH,
@@ -27,6 +27,37 @@ const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir()
 });
 await answerAsYouTube(context, look);
 const page = await context.newPage();
+page.setDefaultTimeout(15_000);
+
+// Reads the avatars and newest videos from inside a YouTube page, as the extension does.
+async function readChannels() {
+  await page.goto("https://www.youtube.com/feed/subscriptions");
+  const read = await page.evaluate(async (ids) => {
+    const text = async (address) => {
+      for (let tries = 0; tries < 12; tries++) {
+        const response = await fetch(address, { headers: { "Accept-Language": "en" } });
+        if (response.ok) return response.text();
+        await new Promise((done) => setTimeout(done, 1500));
+      }
+      throw new Error(`YouTube didn't answer for ${address}`);
+    };
+    const one = async (id) => {
+      const about = await text(`/channel/${id}`);
+      const avatar = /"avatar":\{"thumbnails":\[\{"url":"([^"]+)"/.exec(about)?.[1];
+      const uploads = await text(`/playlist?list=${id.replace(/^UC/, "UULF")}`);
+      const videos = [...new Set([...uploads.matchAll(/"contentId":"([\w-]{11})"/g)].map(([, video]) => video))];
+      return { id, avatar, videos: videos.slice(0, 5) };
+    };
+    const found = [];
+    for (let at = 0; at < ids.length; at += 5) found.push(...(await Promise.all(ids.slice(at, at + 5).map(one))));
+    return found;
+  }, channels.map(({ id }) => id));
+  look.avatars = Object.fromEntries(read.map(({ id, avatar }) => [id, avatar]));
+  const watched = { "UC6107grRI4m0o2-emgoDnAA": 62, "UCsXVk37bltHxD1rDPwtNM8Q": 35 };
+  look.videos = read.flatMap(({ id, videos }) =>
+    videos.map((video, at) => ({ id: video, channel: id, percent: at === 0 ? watched[id] : 0 })),
+  );
+}
 
 async function saveSampleGroups() {
   // Chrome names an unpacked extension after its folder.
@@ -40,15 +71,15 @@ async function saveSampleGroups() {
     for (const character of channel.id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
     (buckets[`c${hash % 64}`] ??= {})[channel.id] = [channel.name, account, channel.group];
   }
-  const listed = videos.filter(({ isShort }) => !isShort).map(({ id, channel }) => ({ id, channel }));
+  const listed = look.videos;
   const ids = listed.map(({ id }) => id);
-  const seen = Object.fromEntries(savedGroups().map(([id]) => [id, ["science", "music"].includes(id) ? ["older"] : ids]));
+  const seen = Object.fromEntries(savedGroups().map(([id]) => [id, ["tech", "music"].includes(id) ? ["older"] : ids]));
   await page.evaluate(
     async ([sync, local]) => {
       await chrome.storage.sync.set(sync);
       await chrome.storage.local.set(local);
     },
-    [{ groups: savedGroups(), ...buckets }, { latest: { [account]: { read: Date.now(), failed: false, videos: listed, seen } } }],
+    [{ groups: savedGroups(), ...buckets }, { avatars: look.avatars, latest: { [account]: { read: Date.now(), failed: false, videos: listed, seen } } }],
   );
 }
 
@@ -56,11 +87,12 @@ async function open(address, size) {
   await page.setViewportSize(size);
   await page.goto(`https://www.youtube.com${address}`);
   await page.addStyleTag({ content: fonts });
-  await page.locator("#yousubs-sidebar .side-link").first().waitFor();
+  await page.locator("#yousubs-sidebar .side-link, #yousubs-button button").first().waitFor();
 }
 
 async function photo(clip) {
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(500);
   return dataUrl("image/png", await page.screenshot({ clip }));
 }
@@ -90,11 +122,12 @@ async function compose(name, { dark = false, title, text, points = [], ui, notes
   await sheet.close();
 }
 
+await readChannels();
 await saveSampleGroups();
 const view = page.locator("#yousubs-view");
 const sidebar = page.locator("#yousubs-sidebar");
 
-await open("/feed/subscriptions?yousubs=cooking", { width: 980, height: 800 });
+await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
 await view.locator(".video").nth(3).waitFor();
 await compose("1-groups", {
   title: "A simple YouTube subscription manager",
@@ -108,20 +141,22 @@ await compose("1-groups", {
   ],
 });
 
-const cook = channels[1].id;
-await open(`/channel/${cook}`, { width: 900, height: 700 });
+await open(`/channel/${channels[0].id}`, { width: 1100, height: 900 });
+await page.addStyleTag({ content: "ytd-channel-video-player-renderer { display: none !important; }" });
+await page.waitForTimeout(3000);
 await page.locator("#yousubs-button button").first().click();
+const button = await page.locator("#yousubs-button").boundingBox();
 await compose("2-add-to-group", {
   title: "Add any channel in two clicks",
   text: "The button sits next to Subscribe on channels, videos and Shorts.",
   points: ["A channel can be in several groups", "Make a new group on the spot"],
-  ui: [{ image: await photo({ x: 240, y: 190, width: 560, height: 500 }), x: 452, y: 62, width: 790 }],
+  ui: [{ image: await photo({ x: button.x - 340, y: button.y - 160, width: 700, height: 560 }), x: 452, y: 84, width: 790 }],
 });
 
-await open("/feed/subscriptions?yousubs=cooking", { width: 980, height: 800 });
+await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
 await view.locator(".video").first().waitFor();
 const list = await photo({ x: 0, y: 56, width: 240, height: 546 });
-await view.getByRole("button", { name: "Edit Cooking" }).click();
+await view.getByRole("button", { name: "Edit Science" }).click();
 await view.getByRole("button", { name: "Change icon" }).click();
 await view.locator(".icon-choices").waitFor();
 await page.mouse.move(400, 700);
@@ -136,7 +171,7 @@ await compose("3-sidebar-and-icons", {
   ],
 });
 
-await open("/feed/subscriptions?yousubs=cooking", { width: 980, height: 1500 });
+await open("/feed/subscriptions?yousubs=science", { width: 980, height: 1500 });
 await view.locator(".short").first().waitFor();
 const shelf = await view.locator(".shorts").boundingBox();
 await compose("4-hide-watched-and-shorts", {
@@ -152,7 +187,7 @@ await compose("4-hide-watched-and-shorts", {
 look.dark = true;
 await open("/feed/subscriptions?yousubs=ungrouped", { width: 900, height: 760 });
 await view.locator(".channel").first().waitFor();
-for (const name of ["Quiet Trails", "City on Foot", "Long Way Home"]) await view.getByRole("checkbox", { name }).check();
+for (const name of ["CrashCourse", "TED", "Vsauce"]) await view.getByRole("checkbox", { name: `Select ${name}` }).check();
 await view.getByRole("button", { name: "Add selected channels to a group" }).click();
 await compose("5-sort-many", {
   dark: true,
