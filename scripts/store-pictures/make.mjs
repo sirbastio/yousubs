@@ -116,7 +116,7 @@ async function compose(name, { dark = false, title, points, ui, notes }) {
     .words { position: absolute; left: 44px; top: 40px; bottom: 0; width: 384px; display: flex; flex-direction: column; justify-content: center; }
     .brand { position: absolute; left: 44px; top: 44px; display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 700; } .brand img { width: 52px; }
     h1 { margin: 0; font-size: 66px; line-height: 68px; font-weight: 800; letter-spacing: -2px; text-wrap: balance; }
-    ul { margin: 28px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 14px; padding: 7px 0; font-size: 32px; line-height: 40px; font-weight: 500; } li::before { content: ""; flex: none; width: 14px; height: 14px; margin-top: 13px; border-radius: 50%; background: #ff0033; }
+    ul { margin: 28px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 16px; padding: 9px 0; font-size: 39px; line-height: 46px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap; } li::before { content: ""; flex: none; width: 16px; height: 16px; margin-top: 15px; border-radius: 50%; background: #ff0033; }
     .ui { position: absolute; border-radius: 18px; box-shadow: 0 24px 70px rgb(${dark ? "0 0 0 / .55" : "90 0 20 / .2"}); }
     .arrows { position: absolute; left: 0; top: 0; } .arrows path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .halo { stroke: ${dark ? "#0f0f0f" : "#fff"}; stroke-width: 14; } .line { stroke: #ff0033; stroke-width: 7; }
     .note { position: absolute; padding: 11px 22px; border-radius: 16px; background: #ff0033; color: #fff; font-size: 32px; line-height: 40px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
@@ -191,7 +191,7 @@ const shelf = await view.locator(".shorts").boundingBox();
 await view.getByRole("button", { name: "Options" }).click();
 await compose("4-hide-watched-and-shorts", {
   title: "Skip what you've seen",
-  points: ["Hide watched videos", "Shorts on or off"],
+  points: ["Hide watched", "Shorts on or off"],
   ui: [
     { image: await photo({ x: 240, y: 72, width: 560, height: 275 }), x: 452, y: 28, width: 800 },
     { image: await photo({ x: 240, y: shelf.y - 6, width: 560, height: 280 }), x: 452, y: 446, width: 800 },
