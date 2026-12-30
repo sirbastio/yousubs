@@ -131,7 +131,7 @@ await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
 await view.locator(".video").nth(3).waitFor();
 await compose("1-groups", {
   title: "A simple YouTube subscription manager",
-  text: "Sort your channels into groups, right inside YouTube. No bloat.",
+  text: "Feels native. No bloat. Just your channels, sorted into groups.",
   points: ["No account", "No ads or tracking", "Free and open source"],
   ui: [{ image: await photo({ x: 0, y: 56, width: 980, height: 744 }), x: 440, y: 118, width: 800 }],
   notes: [
@@ -162,8 +162,8 @@ await view.locator(".icon-choices").waitFor();
 await page.mouse.move(400, 700);
 const box = await view.locator(".popover:popover-open").boundingBox();
 await compose("3-sidebar-and-icons", {
-  title: "Right in YouTube's sidebar",
-  text: "Your groups look like they were always there.",
+  title: "Feels native to YouTube",
+  text: "Your groups sit in the sidebar, in YouTube's own style.",
   points: ["A blue dot means new videos", "Pick from over 100 icons", "Drag groups into any order"],
   ui: [
     { image: await photo({ x: box.x, y: box.y, width: box.width, height: box.height }), x: 856, y: 214, width: 372 },

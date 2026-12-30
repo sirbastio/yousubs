@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "YouSubs: Subscription Manager for YouTube",
   "short_name": "YouSubs",
-  "description": "Organize YouTube subscriptions into groups, right in your sidebar. A simple subscription manager with no bloat.",
+  "description": "Organize YouTube subscriptions into groups that feel native to YouTube. A simple subscription manager with no bloat.",
   "minimum_chrome_version": "120",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "YouSubs", "default_popup": "popup.html" },

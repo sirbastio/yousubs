@@ -2,7 +2,7 @@
 
 **Name:** YouSubs: Subscription Manager for YouTube
 
-**Summary:** Organize YouTube subscriptions into groups, right in your sidebar. A simple subscription manager with no bloat.
+**Summary:** Organize YouTube subscriptions into groups that feel native to YouTube. A simple subscription manager with no bloat.
 
 **Category:** Entertainment
 
@@ -14,7 +14,7 @@
 
 > Organize your YouTube subscriptions into groups, with no bloat.
 >
-> YouSubs is a simple subscription manager that feels like part of YouTube. Your groups sit in the sidebar like folders. Open one for a feed of just those channels, newest videos first.
+> YouSubs is a simple subscription manager that feels native, as if YouTube had made it part of the site. Your groups sit in the sidebar like folders. Open one for a feed of just those channels, newest videos first.
 >
 > What you get:
 > - Add channels from their page, a video or a Short
