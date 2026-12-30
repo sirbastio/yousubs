@@ -103,7 +103,7 @@ const icon = dataUrl("image/svg+xml", readFileSync("docs/store/icon.svg"));
 // A curve from one point to another, bent towards the middle point, with a head that follows its end.
 function arrow([x1, y1, cx, cy, x2, y2]) {
   const angle = Math.atan2(y2 - cy, x2 - cx);
-  const side = (turn) => `${x2 - 17 * Math.cos(angle + turn)} ${y2 - 17 * Math.sin(angle + turn)}`;
+  const side = (turn) => `${x2 - 24 * Math.cos(angle + turn)} ${y2 - 24 * Math.sin(angle + turn)}`;
   return `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}M${side(0.55)}L${x2} ${y2}L${side(-0.55)}`;
 }
 
@@ -113,13 +113,13 @@ async function compose(name, { dark = false, title, points, ui, notes }) {
   await sheet.setViewportSize({ width: 1280, height: 800 });
   await sheet.setContent(`<!doctype html><style>${fonts}
     body { margin: 0; width: 1280px; height: 800px; overflow: hidden; position: relative; font-family: Roboto; -webkit-font-smoothing: antialiased; background: ${dark ? "#1b1b1d" : "#ffe9ec"}; color: ${dark ? "#fff" : "#16080b"}; }
-    .words { position: absolute; left: 56px; top: 0; bottom: 0; width: 352px; display: flex; flex-direction: column; justify-content: center; }
-    .brand { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 700; } .brand img { width: 40px; }
-    h1 { margin: 0; font-size: 54px; line-height: 58px; font-weight: 800; letter-spacing: -1.2px; text-wrap: balance; }
-    ul { margin: 28px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 12px; padding: 7px 0; font-size: 22px; line-height: 29px; font-weight: 500; } li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 10px; border-radius: 50%; background: #ff0033; }
+    .words { position: absolute; left: 44px; top: 40px; bottom: 0; width: 384px; display: flex; flex-direction: column; justify-content: center; }
+    .brand { position: absolute; left: 44px; top: 44px; display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 700; } .brand img { width: 52px; }
+    h1 { margin: 0; font-size: 66px; line-height: 68px; font-weight: 800; letter-spacing: -2px; text-wrap: balance; }
+    ul { margin: 28px 0 0; padding: 0; list-style: none; } li { display: flex; gap: 14px; padding: 7px 0; font-size: 32px; line-height: 40px; font-weight: 500; } li::before { content: ""; flex: none; width: 14px; height: 14px; margin-top: 13px; border-radius: 50%; background: #ff0033; }
     .ui { position: absolute; border-radius: 18px; box-shadow: 0 24px 70px rgb(${dark ? "0 0 0 / .55" : "90 0 20 / .2"}); }
-    .arrows { position: absolute; left: 0; top: 0; } .arrows path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .halo { stroke: ${dark ? "#0f0f0f" : "#fff"}; stroke-width: 11; } .line { stroke: #ff0033; stroke-width: 5; }
-    .note { position: absolute; padding: 10px 18px; border-radius: 13px; background: #ff0033; color: #fff; font-size: 26px; line-height: 34px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
+    .arrows { position: absolute; left: 0; top: 0; } .arrows path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .halo { stroke: ${dark ? "#0f0f0f" : "#fff"}; stroke-width: 14; } .line { stroke: #ff0033; stroke-width: 7; }
+    .note { position: absolute; padding: 11px 22px; border-radius: 16px; background: #ff0033; color: #fff; font-size: 32px; line-height: 40px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
   </style><div class="brand"><img src="${icon}" alt="">YouSubs</div>
   <div class="words"><h1>${title}</h1><ul>${points.map((point) => `<li>${point}</li>`).join("")}</ul></div>
   ${ui.map(({ image, x, y, width }) => `<img class="ui" src="${image}" style="left:${x}px;top:${y}px;width:${width}px">`).join("")}
@@ -136,16 +136,15 @@ await saveSampleGroups();
 const view = page.locator("#yousubs-view");
 const sidebar = page.locator("#yousubs-sidebar");
 
-await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
+await open("/feed/subscriptions?yousubs=science", { width: 800, height: 800 });
 await view.locator(".video").nth(3).waitFor();
 await compose("1-groups", {
   title: "A simple YouTube subscription manager",
   points: ["Feels native", "No bloat", "Free, open source"],
-  ui: [{ image: await photo({ x: 0, y: 56, width: 980, height: 744 }), x: 440, y: 118, width: 800 }],
+  ui: [{ image: await photo({ x: 0, y: 56, width: 800, height: 690 }), x: 440, y: 104, width: 824 }],
   notes: [
-    { text: "Your groups", x: 458, y: 610, arrows: [[600, 612, 648, 560, 616, 480]] },
-    { text: "Search and options", x: 846, y: 30, arrows: [[898, 82, 878, 130, 884, 186], [1030, 82, 1044, 206, 1186, 206]] },
-    { text: "Only this group's videos", x: 790, y: 738, arrows: [[794, 766, 716, 768, 712, 700]] },
+    { text: "Your groups", x: 452, y: 664, arrows: [[630, 666, 706, 620, 668, 548]] },
+    { text: "Search", x: 968, y: 28, arrows: [[1040, 90, 1050, 150, 1024, 192]] },
   ],
 });
 
@@ -156,12 +155,12 @@ await page.locator("#yousubs-button button").first().click();
 const button = await page.locator("#yousubs-button").boundingBox();
 await compose("2-add-to-group", {
   title: "Add any channel",
-  points: ["Two clicks", "As many groups as you like"],
-  ui: [{ image: await photo({ x: button.x - 340, y: button.y - 160, width: 700, height: 560 }), x: 452, y: 84, width: 790 }],
-  notes: [{ text: "Just one button", x: 1004, y: 219, arrows: [[1046, 270, 1026, 296, 966, 289]] }],
+  points: ["Two clicks", "Shorts too"],
+  ui: [{ image: await photo({ x: button.x - 320, y: button.y - 150, width: 600, height: 545 }), x: 452, y: 36, width: 800 }],
+  notes: [{ text: "Just one button", x: 976, y: 52, arrows: [[1140, 112, 1136, 232, 1034, 260]] }],
 });
 
-await open("/feed/subscriptions?yousubs=science", { width: 980, height: 800 });
+await open("/feed/subscriptions?yousubs=science", { width: 800, height: 800 });
 await view.locator(".video").first().waitFor();
 await view.getByRole("button", { name: "Edit Science" }).click();
 await view.getByRole("button", { name: "Change icon" }).click();
@@ -177,16 +176,16 @@ await compose("3-toolbar-and-icons", {
   title: "One click away",
   points: ["Open from any tab", "Over 100 icons", "Synced by Chrome"],
   ui: [
-    { image: await photo({ x: 0, y: 0, width: 300, height: popup.height }), x: 470, y: 48, width: 384 },
-    { image: icons, x: 896, y: 214, width: 340 },
+    { image: await photo({ x: 0, y: 0, width: 300, height: popup.height }), x: 452, y: 40, width: 404 },
+    { image: icons, x: 884, y: 176, width: 372 },
   ],
   notes: [
-    { text: "New videos", x: 900, y: 76, arrows: [[904, 106, 862, 116, 826, 180]] },
-    { text: "Make it yours", x: 904, y: 654, arrows: [[1096, 682, 1150, 678, 1142, 598]] },
+    { text: "New videos", x: 936, y: 52, arrows: [[940, 88, 880, 104, 830, 178]] },
+    { text: "Make it yours", x: 884, y: 690, arrows: [[1126, 722, 1190, 712, 1180, 598]] },
   ],
 });
 
-await open("/feed/subscriptions?yousubs=science", { width: 980, height: 1500 });
+await open("/feed/subscriptions?yousubs=science", { width: 800, height: 1500 });
 await view.locator(".short").first().waitFor();
 const shelf = await view.locator(".shorts").boundingBox();
 await view.getByRole("button", { name: "Options" }).click();
@@ -194,14 +193,14 @@ await compose("4-hide-watched-and-shorts", {
   title: "Skip what you've seen",
   points: ["Hide watched videos", "Shorts on or off"],
   ui: [
-    { image: await photo({ x: 240, y: 72, width: 740, height: 398 }), x: 452, y: 28, width: 772 },
-    { image: await photo({ x: 240, y: shelf.y - 6, width: 740, height: 480 }), x: 452, y: 466, width: 772 },
+    { image: await photo({ x: 240, y: 72, width: 560, height: 275 }), x: 452, y: 28, width: 800 },
+    { image: await photo({ x: 240, y: shelf.y - 6, width: 560, height: 280 }), x: 452, y: 446, width: 800 },
   ],
-  notes: [{ text: "Options", x: 942, y: 90, arrows: [[1068, 118, 1112, 108, 1154, 123]] }],
+  notes: [{ text: "Options", x: 862, y: 52, arrows: [[1018, 82, 1100, 90, 1166, 142]] }],
 });
 
 look.dark = true;
-await open("/feed/subscriptions?yousubs=ungrouped", { width: 900, height: 760 });
+await open("/feed/subscriptions?yousubs=ungrouped", { width: 830, height: 760 });
 await view.locator(".channel").first().waitFor();
 for (const name of ["CrashCourse", "TED", "Vsauce"]) await view.getByRole("checkbox", { name: `Select ${name}` }).check();
 await view.getByRole("button", { name: "Add selected channels to a group" }).click();
@@ -209,10 +208,10 @@ await compose("5-sort-many", {
   dark: true,
   title: "Sort many at once",
   points: ["Tick, pick, done", "Dark theme too"],
-  ui: [{ image: await photo({ x: 240, y: 56, width: 660, height: 640 }), x: 452, y: 62, width: 790 }],
+  ui: [{ image: await photo({ x: 240, y: 72, width: 590, height: 560 }), x: 452, y: 40, width: 800 }],
   notes: [
-    { text: "Tick some", x: 752, y: 302, arrows: [[782, 354, 760, 388, 712, 384]] },
-    { text: "Pick a group", x: 666, y: 424, arrows: [[848, 448, 886, 438, 916, 406]] },
+    { text: "Tick some", x: 672, y: 428, arrows: [[790, 430, 806, 384, 744, 381]] },
+    { text: "Pick a group", x: 1030, y: 516, arrows: [[1124, 518, 1106, 424, 1014, 407]] },
   ],
 });
 
