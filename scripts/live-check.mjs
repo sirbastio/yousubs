@@ -339,12 +339,79 @@ const scenarios = {
     await card(started).waitFor();
     await card(finished).waitFor({ state: "detached" });
     assert.equal(await hide.isChecked(), true);
+    assert.equal(await on.view.getByRole("img", { name: "40% watched" }).count(), 1);
     assert.deepEqual((await kept())[FIRST].ids, [finished.id]);
     await shot("hidden");
     await hide.uncheck();
     await card(finished).waitFor();
     assert.deepEqual((await kept())[FIRST], { ids: [], read: 0, failed: false, off: true });
     assert.equal(asked.length, 1);
+  },
+
+  async "hovering over a video shows YouTube's moving picture, and videos say how long they are"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    await (await extensionWorld(page))(saved([[MKBHD, "", "g1"]], [["g1", "Tech"]]));
+    await on.openGroup("Tech");
+    await on.allLoaded();
+    const card = on.view.locator(".video").first();
+    await card.locator(".length").waitFor({ timeout: 30_000 });
+    assert.match(await card.locator(".length").innerText(), /^\d+(:\d\d)+$/);
+    await card.locator(".thumbnail").hover();
+    const picture = card.locator("img.moving");
+    await picture.waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(PAGE_FADE);
+    assert.ok(await picture.evaluate((image) => image.naturalWidth > 200));
+    await shot("moving");
+    await on.view.getByRole("heading", { level: 1 }).hover();
+    await picture.waitFor({ state: "detached" });
+  },
+
+  // Signed out, YouTube's Subscriptions page is empty. Its search has the same command for playing a video on its card.
+  async "hovering over a video plays it in YouTube's own player"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    await (await extensionWorld(page))(saved([[MKBHD, "", "g1"]], [["g1", "Tech"]]));
+    await on.openGroup("Tech");
+    await on.allLoaded();
+    const card = on.view.locator(".video").first();
+    const id = new URL(await card.locator(".thumbnail").evaluate((link) => link.href)).searchParams.get("v");
+    const title = await card.locator("h3").innerText();
+    const command = await page.evaluate(
+      async ([id, title]) => {
+        const html = await (await fetch(`/results?search_query=${encodeURIComponent(`Marques Brownlee ${title}`)}`)).text();
+        const found = (value) => {
+          if (typeof value !== "object" || value === null) return undefined;
+          if (value.inlinePlaybackEndpoint?.watchEndpoint?.videoId === id) return value.inlinePlaybackEndpoint;
+          for (const inner of Object.values(value)) {
+            const command = found(inner);
+            if (command) return command;
+          }
+        };
+        const command = found(JSON.parse(/var ytInitialData = (.*?);<\/script>/s.exec(html)[1]));
+        const inlinePlayerData = {
+          onVisible: { innertubeCommand: command },
+          onSelect: { innertubeCommand: { ...command, watchEndpoint: { videoId: id } } },
+        };
+        const lockupViewModel = {
+          contentId: id,
+          contentType: "LOCKUP_CONTENT_TYPE_VIDEO",
+          itemPlayback: { inlinePlayerData },
+        };
+        document.querySelector("ytd-page-manager > ytd-browse:not([hidden])").data.fromSearch = { lockupViewModel };
+        return command;
+      },
+      [id, title],
+    );
+    assert.ok(command, "YouTube's search didn't have the video");
+    await card.locator(".thumbnail").hover();
+    const player = page.locator("ytd-video-preview");
+    await page.waitForFunction(() => document.querySelector("ytd-video-preview video")?.currentTime > 1, null, {
+      timeout: 30_000,
+    });
+    const [over, under] = await Promise.all([player.boundingBox(), card.locator(".thumbnail").boundingBox()]);
+    for (const side of ["x", "y", "width", "height"]) assert.ok(Math.abs(over[side] - under[side]) < 2, side);
+    await shot("playing");
+    await on.view.getByRole("heading", { level: 1 }).hover();
+    await page.waitForFunction(() => !document.querySelector("ytd-video-preview video")?.checkVisibility());
   },
 
   async "4 deleting a subscription's only group sends it to Ungrouped"({ page, on, shot }) {

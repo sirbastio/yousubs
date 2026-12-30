@@ -218,5 +218,14 @@ export const rememberFeeds = (found: Record<string, Video[]>): Promise<void> =>
     await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(all.filter(([id]) => isShown(id))) });
   });
 
+export const rememberLengths = (lengths: Record<string, string>): Promise<void> =>
+  navigator.locks.request("yousubs-feeds", async () => {
+    const feeds = Object.entries(await loadLocal<RememberedVideo[]>(FEEDS_KEY)).map(([id, videos]) => [
+      id,
+      videos.map((video) => (lengths[video.id] ? { ...video, length: lengths[video.id] } : video)),
+    ]);
+    await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(feeds) });
+  });
+
 export const currentLibrary = (): Library => state.library;
 export const newGroupId = (): string => crypto.randomUUID().slice(0, 8);

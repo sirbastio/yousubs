@@ -1,8 +1,16 @@
 import { UNSUBSCRIBE, addressOf, droppedAddress } from "./addresses";
 import { type Destination, answerQuestions } from "./bridge";
-import { channelFromBrowse, channelsFromShort, channelsFromWatch, sidebarSubscriptions } from "./youtube-data";
+import {
+  channelFromBrowse,
+  channelsFromShort,
+  channelsFromWatch,
+  listedCards,
+  playbackFromPage,
+  sidebarSubscriptions,
+} from "./youtube-data";
 
 type YouTubeElement = HTMLElement & { data?: unknown };
+type YouTubeApp = HTMLElement & { polymerController?: YouTubeApp; getState?(): { ui?: Record<string, unknown> } };
 type SidebarRow = HTMLElement & { active?: boolean; polymerController?: { active?: boolean } };
 
 const find = (selector: string) => document.querySelector<YouTubeElement>(selector);
@@ -27,6 +35,27 @@ const pageTypes: Record<Destination["kind"], string> = {
   channel: "WEB_PAGE_TYPE_CHANNEL",
   video: "WEB_PAGE_TYPE_WATCH",
   short: "WEB_PAGE_TYPE_SHORTS",
+};
+
+function act(app: HTMLElement, actionName: string, args: unknown[]): void {
+  const detail = { actionName, args, optionalAction: true, returnValue: [] };
+  app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
+}
+
+function previewsAreOff(app: YouTubeApp): boolean {
+  const controller = app.polymerController ?? app;
+  return controller.getState?.().ui?.inlinePreviewIsEnabled === false;
+}
+
+// As YouTube's own cards ask for it.
+const videoPreview = { showPlayerControls: true, thumbnailSize: "large" };
+const shortPreview = {
+  showPlayerControls: false,
+  videoPreviewDurationMs: 5000,
+  forceCaptionsOff: true,
+  forceMutedVolume: true,
+  roundedCornersSize: 2,
+  centerCrop: true,
 };
 
 let opened = location.href;
@@ -92,5 +121,37 @@ answerQuestions({
     const detail = { actionName: "yt-service-request", args: [app, command], optionalAction: false, returnValue: [] };
     app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
     return true;
+  },
+  listed: () => listedCards(openBrowsePage()?.data),
+  play: ({ id, isShort }) => {
+    const app = find("ytd-app");
+    const place = find("#yousubs-view > [slot=preview]");
+    if (app && previewsAreOff(app)) return "off";
+    // YouTube counts any other command as watching the video: it would show ads and add it to the history.
+    const playback = playbackFromPage(openBrowsePage()?.data, id, isShort);
+    if (!app || !place || !playback) return "unknown";
+    const { title, inline, open } = playback;
+    act(app, "yt-open-video-preview-action", [
+      {
+        mediaRenderer: place.parentElement,
+        thumbnail: place,
+        videoPreviewData: {
+          thumbnailOverlays: [],
+          topRightControlButtons: [],
+          isAd: false,
+          accessibilityText: title,
+          inlinePlaybackEndpoint: inline,
+          navigationEndpoint: open,
+        },
+        isAutoplay: false,
+        ...(isShort ? shortPreview : videoPreview),
+      },
+    ]);
+    return "playing";
+  },
+  stop: () => {
+    const app = find("ytd-app");
+    if (app) act(app, "yt-terminate-video-preview-action", []);
+    return null;
   },
 });

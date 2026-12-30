@@ -95,16 +95,18 @@ export function subscriptionsFromPage(data: unknown): { rows: number; more: bool
 }
 
 // Shelves such as Most relevant sit above the newest-first list and repeat some of its videos.
-function lockups(value: unknown, kind = "lockupViewModel"): unknown[] {
+function lockups(value: unknown, kind = "lockupViewModel", withShelves = false): unknown[] {
   if (typeof value !== "object" || value === null) return [];
   return Object.entries(value).flatMap(([key, inner]) => {
-    if (key === "richShelfRenderer") return [];
-    return key === kind ? [inner] : lockups(inner, kind);
+    if (key === "richShelfRenderer" && !withShelves) return [];
+    return key === kind ? [inner] : lockups(inner, kind, withShelves);
   });
 }
 
-const videoCards = (data: unknown): unknown[] =>
-  lockups(data).filter((lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO");
+const videoCards = (data: unknown, withShelves = false): unknown[] =>
+  lockups(data, "lockupViewModel", withShelves).filter(
+    (lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO",
+  );
 
 export function videosFromPage(data: unknown): ListedVideo[] {
   const link = ["innertubeCommand", "browseEndpoint", "browseId"];
@@ -134,13 +136,27 @@ const LENGTHS: Record<string, number> = {
   year: 365 * DAY,
 };
 const AGE = /(\d+) (second|minute|hour|day|week|month|year)s? ago/;
+const LENGTH = /^\d+(:\d\d)+$/;
 const VIEWS = /^([\d.,]+) ?(thousand|million|billion)? views?$/;
 const SIZES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
 
+const shortId = (card: unknown): unknown => at(card, "onTap", "innertubeCommand", "reelWatchEndpoint", "videoId");
+
 export const shortsFromPage = (data: unknown): string[] =>
   lockups(data, "shortsLockupViewModel")
-    .map((card) => at(card, "onTap", "innertubeCommand", "reelWatchEndpoint", "videoId"))
+    .map(shortId)
     .filter((id): id is string => typeof id === "string");
+
+const overlays = (card: unknown): unknown[] => list(at(card, "contentImage", "thumbnailViewModel", "overlays"));
+
+// Empty for a live or coming video, which has a word there instead.
+function lengthOf(card: unknown): { length?: string } {
+  const length = overlays(card)
+    .flatMap((overlay) => list(at(overlay, "thumbnailBottomOverlayViewModel", "badges")))
+    .map((badge) => at(badge, "thumbnailBadgeViewModel", "text"))
+    .find((text): text is string => typeof text === "string" && LENGTH.test(text));
+  return length ? { length } : {};
+}
 
 // The playlist of a channel's uploads, in English. It says how long ago each one came out, not when, and doesn't say
 // which are Shorts.
@@ -162,26 +178,61 @@ export function uploadsFromPage(data: unknown, shorts: string[], channel: Channe
         published: now - Number(age[1]) * LENGTHS[age[2]!]!,
         views: views ? Math.round(Number(views[1]!.replaceAll(",", "")) * (SIZES[views[2] ?? ""] ?? 1)) : 0,
         isShort: shorts.includes(id),
+        ...lengthOf(card),
         channel,
       },
     ];
   });
 }
 
-const WATCHED_FROM = 90;
+export const WATCHED_FROM = 90;
 
 function percentWatched(card: unknown): number {
-  const bar = list(at(card, "contentImage", "thumbnailViewModel", "overlays"))
+  const bar = overlays(card)
     .map((overlay) => at(overlay, "thumbnailBottomOverlayViewModel", "progressBar"))
     .find((found) => found !== undefined);
   return Number(at(bar, "thumbnailOverlayProgressBarViewModel", "startPercent") ?? 0);
 }
 
-export const watchedFromPage = (data: unknown): string[] =>
-  videoCards(data)
-    .filter((card) => percentWatched(card) >= WATCHED_FROM)
-    .map((card) => at(card, "contentId"))
-    .filter((id): id is string => typeof id === "string" && id !== "");
+export interface ListedCard {
+  id: string;
+  percent: number;
+  length?: string;
+}
+
+export const listedCards = (data: unknown): ListedCard[] =>
+  videoCards(data, true).flatMap((card) => {
+    const id = at(card, "contentId");
+    return typeof id === "string" && id ? [{ id, percent: percentWatched(card), ...lengthOf(card) }] : [];
+  });
+
+// The moving picture YouTube shows when the mouse is over a video on its channel's page.
+export function movingPictures(data: unknown): Record<string, string> {
+  const pictures = videoCards(data).map((card) => {
+    const moving = overlays(card).map((overlay) => at(overlay, "animatedThumbnailOverlayViewModel", "thumbnail"));
+    return [at(card, "contentId"), moving.map((found) => at(found, "sources", 0, "url")).find(Boolean)];
+  });
+  return Object.fromEntries(pictures.filter(([, url]) => typeof url === "string"));
+}
+
+export interface Playback {
+  title: unknown;
+  inline: unknown;
+  open: unknown;
+}
+
+export function playbackFromPage(data: unknown, id: string, isShort: boolean): Playback | null {
+  if (isShort) {
+    const short = lockups(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
+    const inline = at(short, "inlinePlayerData", "onVisible", "innertubeCommand");
+    return inline ? { title: at(short, "accessibilityText"), inline, open: at(short, "onTap", "innertubeCommand") } : null;
+  }
+  const video = videoCards(data, true).find((card) => at(card, "contentId") === id);
+  const player = at(video, "itemPlayback", "inlinePlayerData");
+  const inline = at(player, "onVisible", "innertubeCommand");
+  const title = at(video, "metadata", "lockupMetadataViewModel", "title", "content");
+  return inline ? { title, inline, open: at(player, "onSelect", "innertubeCommand") } : null;
+}
 
 const linkedPage = (entry: unknown): unknown =>
   at(entry, "guideEntryRenderer", "navigationEndpoint", "browseEndpoint", "browseId");

@@ -1,7 +1,8 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { Video } from "../feed";
 import { viewCount } from "../wording";
 import { useColumns } from "./columns";
+import { HoverPreview } from "./hover-preview";
 import { ChevronIcon, ShortsIcon } from "./icons";
 import { Link } from "./link";
 import { Thumbnail } from "./thumbnail";
@@ -10,10 +11,12 @@ const MORE_ROWS = 3;
 
 function Short({ short }: { short: Video }) {
   const to = { kind: "short", id: short.id } as const;
+  const card = useRef<HTMLLIElement>(null);
   return (
-    <li class="short">
+    <li ref={card} class="short">
       <Link to={to} class="thumbnail" label={short.title}>
         <Thumbnail id={short.id} isShort />
+        <HoverPreview video={short} card={card} />
       </Link>
       <h3>
         <Link to={to}>{short.title}</Link>

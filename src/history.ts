@@ -5,11 +5,11 @@ import { neverRead, readHistory, waitToRead, withLatest } from "./watched";
 
 const LOCK = "yousubs-history";
 
-async function fetchWatched(account: string): Promise<string[] | null> {
+async function fetchWatched(account: string) {
   try {
     const response = await fetch("/feed/history");
     const history = response.ok ? readHistory(await response.text()) : null;
-    return history && (await accountCode(history.account)) === account ? history.ids : null;
+    return history && (await accountCode(history.account)) === account ? history : null;
   } catch {
     return null;
   }
@@ -27,7 +27,7 @@ const readWhenAllowed = (account: string): Promise<number> =>
     await changeWatched((watched) => {
       const known = watched[account] ?? neverRead;
       if (known.off) return watched;
-      return { ...watched, [account]: { ids: withLatest(known.ids, latest ?? []), read, failed: latest === null } };
+      return { ...watched, [account]: { ...withLatest(known, latest ?? { ids: [] }), read, failed: latest === null } };
     });
     return 0;
   });

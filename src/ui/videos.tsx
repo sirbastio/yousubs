@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type FeedResult, type Video, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds } from "../feed";
 import type { Channel } from "../library";
+import { askYouTube } from "../bridge";
 import { searchFor } from "../search";
-import { rememberFeeds, rememberedFeeds } from "../state";
-import { pageData } from "../subscriptions";
+import { fetchPublicPage } from "../public-pages";
+import { rememberFeeds, rememberLengths, rememberedFeeds } from "../state";
+import type { Watched } from "../watched";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
-import { shortsFromPage, uploadsFromPage } from "../youtube-data";
+import { type ListedCard, WATCHED_FROM, shortsFromPage, uploadsFromPage } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { useColumns } from "./columns";
+import { HoverPreview } from "./hover-preview";
 import { ViewsIcon } from "./icons";
 import { Link } from "./link";
 import { NotLoaded, SHOW_EVERY, StillLoading } from "./loading";
@@ -18,6 +21,8 @@ const PAGE_SIZE = 60;
 // As on YouTube's homepage: two rows, or three videos when there is one column.
 const videosAboveShorts = (columns: number): number => (columns === 1 ? 3 : columns * 2);
 const LOAD_AHEAD = "1000px";
+const PAGES_AT_ONCE = 4;
+const MOST_LENGTH_PAGES = 60;
 
 async function fetchFeed(list: string): Promise<string | null> {
   const response = await fetch(`/feeds/videos.xml?${list}`);
@@ -28,15 +33,8 @@ async function fetchFeed(list: string): Promise<string | null> {
 
 export const readFeed = createFeedReader(fetchFeed);
 
-// Signed out, YouTube answers in the language asked for, and dates can only be read in one.
-async function fetchPlaylist(id: string): Promise<unknown> {
-  const response = await fetch(`/playlist?list=${id}`, { credentials: "omit", headers: { "Accept-Language": "en" } });
-  if (!response.ok) throw new Error(`YouTube answered ${response.status}`);
-  return pageData(await response.text());
-}
-
 const readPage = createPageReader(async (channel) => {
-  const playlists = ["UU", "UUSH"].map((kind) => fetchPlaylist(channel.id.replace(/^UC/, kind)));
+  const playlists = ["UU", "UUSH"].map((kind) => fetchPublicPage(`/playlist?list=${channel.id.replace(/^UC/, kind)}`));
   const [uploads, shorts] = await Promise.all(playlists);
   return uploadsFromPage(uploads, shortsFromPage(shorts), channel, Date.now());
 });
@@ -51,12 +49,20 @@ function MoreWhenNear({ onNear }: { onNear: () => void }) {
   return <div ref={end} />;
 }
 
-function VideoCard({ video }: { video: Video }) {
+function VideoCard({ video, length, percent }: { video: Video; length?: string | undefined; percent: number }) {
   const to = { kind: "video", id: video.id } as const;
+  const card = useRef<HTMLLIElement>(null);
   return (
-    <li class="video">
-      <Link to={to} class="thumbnail" label={video.title}>
+    <li ref={card} class="video">
+      <Link to={to} class="thumbnail" label={[video.title, length].filter(Boolean).join(", ")}>
         <Thumbnail id={video.id} isShort={false} />
+        <HoverPreview video={video} card={card} />
+        {length && <span class="length">{length}</span>}
+        {percent > 0 && (
+          <span class="progress" role="img" aria-label={`${percent}% watched`}>
+            <span style={{ width: `${percent}%` }} />
+          </span>
+        )}
       </Link>
       <div class="video-about">
         <Link to={{ kind: "channel", id: video.channel.id }} label={video.channel.name}>
@@ -79,15 +85,55 @@ function VideoCard({ video }: { video: Video }) {
   );
 }
 
+// YouTube loads its own Subscriptions page underneath, with the length and the red bar of its newest videos.
+function useListed(): Map<string, ListedCard> {
+  const [listed, setListed] = useState(new Map<string, ListedCard>());
+  useEffect(() => {
+    const read = () => setListed(new Map(askYouTube("listed", null)?.map((card) => [card.id, card])));
+    const events = ["yt-page-data-updated", "yt-navigate-finish"];
+    for (const event of events) document.addEventListener(event, read);
+    read();
+    return () => {
+      for (const event of events) document.removeEventListener(event, read);
+    };
+  }, []);
+  return listed;
+}
+
+const isLengthKnown = (video: Video, listed: Map<string, ListedCard>, lengths: Record<string, string>): boolean =>
+  Boolean(video.length ?? listed.get(video.id)?.length ?? lengths[video.id]);
+
+// A live or coming video has no length, so every channel is only asked once.
+function useLengths(videos: Video[], listed: Map<string, ListedCard>, ready: boolean): Record<string, string> {
+  const [lengths, setLengths] = useState<Record<string, string>>({});
+  const asked = useRef(new Set<string>());
+  const wanted = ready ? videos.filter((video) => !isLengthKnown(video, listed, lengths)) : [];
+  const channels = new Map(wanted.map(({ channel }) => [channel.id, channel]));
+  const next = [...channels.values()].filter(({ id }) => !asked.current.has(id)).slice(0, PAGES_AT_ONCE);
+  const key = asked.current.size < MOST_LENGTH_PAGES ? next.map(({ id }) => id).join() : "";
+  useEffect(() => {
+    if (!key) return;
+    for (const { id } of next) asked.current.add(id);
+    const read = next.map((channel) => readPage(channel).catch(() => []));
+    void Promise.all(read).then((pages) => {
+      const found = pages.flat().flatMap(({ id, length }) => (length ? [[id, length]] : []));
+      setLengths((before) => ({ ...before, ...Object.fromEntries(found) }));
+      if (found.length > 0) void rememberLengths(Object.fromEntries(found)).catch(() => {});
+    });
+  }, [key]);
+  return lengths;
+}
+
 interface Props {
   channels: Channel[];
   showShorts: boolean;
-  watched: Set<string>;
+  hideWatched: boolean;
+  watched: Watched | undefined;
   search: string;
   onLoaded: (videos: Video[]) => void;
 }
 
-export function Videos({ channels, showShorts, watched, search, onLoaded }: Props) {
+export function Videos({ channels, showShorts, hideWatched, watched, search, onLoaded }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [columns, list] = useColumns();
@@ -125,12 +171,24 @@ export function Videos({ channels, showShorts, watched, search, onLoaded }: Prop
     return result?.videos.filter(({ title, channel }) => matches(`${title}\n${channel.name}`)) ?? [];
   }, [result, search]);
 
-  if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
-  const unwatched = found.filter((video) => !watched.has(video.id));
+  const listed = useListed();
+  const seen = useMemo(() => new Set(watched?.ids), [watched]);
+  const percentOf = (id: string) => (seen.has(id) ? 100 : (watched?.partly?.[id] ?? listed.get(id)?.percent ?? 0));
+  const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
   const videos = latestVideos(unwatched);
+  const lengths = useLengths(videos.slice(0, shown), listed, result?.waiting === 0);
+
+  if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
   const shorts = showShorts ? latestShorts(unwatched) : [];
   const nothing = videos.length === 0 && shorts.length === 0;
-  const cards = videos.slice(0, shown).map((video) => <VideoCard key={video.id} video={video} />);
+  const cards = videos.slice(0, shown).map((video) => (
+    <VideoCard
+      key={video.id}
+      video={video}
+      length={video.length ?? listed.get(video.id)?.length ?? lengths[video.id]}
+      percent={percentOf(video.id)}
+    />
+  ));
   if (shorts.length > 0) cards.splice(videosAboveShorts(columns), 0, <ShortsShelf key="shorts" shorts={shorts} />);
   if (!result || (result.waiting > 0 && nothing)) {
     return (

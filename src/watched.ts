@@ -1,26 +1,41 @@
 import { accountPage } from "./subscriptions";
-import { watchedFromPage } from "./youtube-data";
+import { WATCHED_FROM, listedCards } from "./youtube-data";
 
 export interface Watched {
   ids: string[];
+  // How much was watched of the videos that were started, in percent.
+  partly?: Record<string, number>;
   read: number;
   failed: boolean;
   off?: boolean;
 }
 
 const MOST_IDS = 2000;
+const MOST_PARTLY = 500;
 const MINUTE = 60_000;
 const AFTER_FAILING = 10 * MINUTE;
 
 export const neverRead: Watched = { ids: [], read: 0, failed: false };
 
-export function readHistory(html: string): { account: string; ids: string[] } | null {
+type Kept = Pick<Watched, "ids" | "partly">;
+
+export function readHistory(html: string): (Required<Kept> & { account: string }) | null {
   const page = accountPage(html);
-  return page && { account: page.account, ids: watchedFromPage(page.data) };
+  if (!page) return null;
+  const cards = listedCards(page.data);
+  const partly = cards.filter(({ percent }) => percent > 0 && percent < WATCHED_FROM);
+  return {
+    account: page.account,
+    ids: cards.filter(({ percent }) => percent >= WATCHED_FROM).map(({ id }) => id),
+    partly: Object.fromEntries(partly.map(({ id, percent }) => [id, percent])),
+  };
 }
 
-export const withLatest = (known: string[], latest: string[]): string[] =>
-  [...new Set([...latest, ...known])].slice(0, MOST_IDS);
+export function withLatest(known: Kept, latest: Kept): Required<Kept> {
+  const ids = new Set([...latest.ids, ...known.ids].filter((id) => !(id in (latest.partly ?? {}))));
+  const partly = Object.entries({ ...latest.partly, ...known.partly, ...latest.partly }).filter(([id]) => !ids.has(id));
+  return { ids: [...ids].slice(0, MOST_IDS), partly: Object.fromEntries(partly.slice(0, MOST_PARTLY)) };
+}
 
 export const waitToRead = ({ read, failed }: Watched, now: number): number =>
   Math.max(0, read + (failed ? AFTER_FAILING : MINUTE) - now);
