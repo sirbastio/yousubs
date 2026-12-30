@@ -22,6 +22,8 @@ A simple, native-feeling YouTube subscription manager with no bloat. It's a free
 
 YouSubs is an independent project, not affiliated with or endorsed by YouTube or Google.
 
+**[Add to Chrome, it's free](https://chromewebstore.google.com/detail/yousubs/klilmdjnbbkaabpcmaamfmagnmjieocn)**
+
 ## Install from source
 
 You need Node 26 or later and Chrome 120 or later.
@@ -59,7 +61,9 @@ Your own computer is the staging version, so nothing waits for a review. Run `np
 
 GitHub then uploads it for Google's review, and it goes public once approved. If an earlier version is still under review, GitHub tries again each day. A merge that doesn't raise the version releases nothing.
 
-This needs one-time setup:
+The landing page in `site` goes online with each merge to `main` that changes it, once GitHub Pages is on: in the repository's settings, under Pages, choose **GitHub Actions** as the source.
+
+Releasing to the store needs one-time setup:
 
 1. In [Google Cloud](https://console.cloud.google.com), make a project, turn on the Chrome Web Store API, and create a service account with no roles. Create a JSON key for it.
 2. In the developer dashboard, open Settings under Publisher and add the service account's email.
