@@ -97,8 +97,9 @@ const sidebar = page.locator("#yousubs-sidebar");
 await open("/feed/subscriptions?yousubs=cooking", { width: 980, height: 800 });
 await view.locator(".video").nth(3).waitFor();
 await compose("1-groups", {
-  title: "Your YouTube,<br>sorted into<br>groups",
-  text: "Open a group to see only its channels, newest videos first.",
+  title: "A simple YouTube subscription manager",
+  text: "Sort your channels into groups, right inside YouTube. No bloat.",
+  points: ["No account", "No ads or tracking", "Free and open source"],
   ui: [{ image: await photo({ x: 0, y: 56, width: 980, height: 744 }), x: 440, y: 118, width: 800 }],
   notes: [
     { text: "Your groups", x: 462, y: 566 },

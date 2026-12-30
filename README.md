@@ -1,6 +1,6 @@
 # YouSubs
 
-A Chrome extension that sorts YouTube channels into your own groups and lets you browse them without leaving YouTube.
+A simple YouTube subscription manager with no bloat. It's a Chrome extension that sorts your channels into groups, right inside YouTube.
 
 ![A YouSubs group open inside YouTube](docs/store/1-groups.png)
 
