@@ -37,23 +37,6 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   return (
     <div class="picker">
       <p class="picker-title">Add {channel.name} to</p>
-      {missing && (
-        <button
-          ref={focusFirst}
-          type="button"
-          class="picker-new"
-          onClick={async () => {
-            if (adding.current) return;
-            adding.current = true;
-            await createAndAdd(missing.name, missing.icon);
-            adding.current = false;
-          }}
-        >
-          <GroupIcon icon={missing.icon} />
-          <span>Create “{missing.name}”</span>
-          <span class="suggested-mark quiet">Suggested</span>
-        </button>
-      )}
       {library.groups.length > 0 && (
         <ul class="picker-groups">
           {[...first, ...library.groups.filter((group) => !first.includes(group))].map((group) => (
@@ -77,6 +60,23 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
             </li>
           ))}
         </ul>
+      )}
+      {missing && (
+        <button
+          ref={focusFirst}
+          type="button"
+          class="picker-new"
+          onClick={async () => {
+            if (adding.current) return;
+            adding.current = true;
+            await createAndAdd(missing.name, missing.icon);
+            adding.current = false;
+          }}
+        >
+          <GroupIcon icon={missing.icon} />
+          <span>Create “{missing.name}”</span>
+          <span class="suggested-mark quiet">Suggested</span>
+        </button>
       )}
       {isNaming ? (
         <GroupNameForm action="Create" onSave={(name) => createAndAdd(name)} onDone={() => setNaming(false)} />
