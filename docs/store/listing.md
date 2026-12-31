@@ -52,17 +52,18 @@
 
 **Host permission justification:**
 
-> YouSubs runs on www.youtube.com (no server) for its sidebar, Add to group, group/shared views, hover previews, navigation, and user-confirmed unsubscribes.
+> YouSubs runs on www.youtube.com (no server) for its sidebar, Add to group, group/shared views, hover previews, YouTube's video menus, navigation and user-confirmed unsubscribes.
 >
 > On open pages, it reads:
-> - Channel/watch/Shorts/browse: channel IDs, names, avatars (incl. collaborators), video IDs/watch %, preview titles/endpoints.
+> - Channel/watch/Shorts/browse: channel IDs, names, avatars (incl. collaborators), video IDs/watch %, preview/menu commands.
 > - Page config (LOGGED_IN, DATASYNC_ID hashed locally), inline-preview setting, sidebar subscribed channel IDs.
-> - Subscription-change resource timing (refresh subscriptions, confirm unsubscribes).
+> - Subscription-change request timing.
 >
 > It fetches:
-> - /feed/channels (subscription IDs, names, avatars, descriptions); /feed/subscriptions with groups (recent video/channel IDs for new-video counts); signed-in default.
-> - /feed/history (watch history: video IDs/watch %, 70%+ & partly) on open group Videos tabs for progress/hiding watched; signed-in default, off via Hide watched.
-> - Public /feeds/videos.xml & signed-out /playlist upload/Shorts (videos, lengths, upload dates) & /channel/*/videos on hover (animated thumbnails).
+> - /feed/channels (subscription IDs, names, avatars, descriptions); /feed/subscriptions with groups (video/channel IDs for new-video counts); signed-in.
+> - /feed/history (watch history: video IDs/watch %) on open group Videos tabs for progress/hiding watched; signed-in, off via Hide watched.
+> - Public /feeds/videos.xml & signed-out /playlist upload/Shorts (videos, lengths, dates) & /channel/*/videos on hover (animated thumbnails).
+> - Signed-in /playlist uploads/Shorts when ⋯ is pressed (video menu).
 
 **Remote code:** none.
 

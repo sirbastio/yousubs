@@ -4,6 +4,7 @@ import {
   channelsFromShort,
   channelsFromWatch,
   listedCards,
+  menuFromPage,
   movingPictures,
   playbackFromPage,
   shortsFromPage,
@@ -274,6 +275,53 @@ describe("the videos on YouTube's own Subscriptions page", () => {
     const page = { richShelfRenderer: { contents: [{ shortsLockupViewModel: short }] } };
     expect(playbackFromPage(page, "s", true)).toEqual({ title: "A Short", inline, open });
     expect(playbackFromPage(page, "other", true)).toBeNull();
+  });
+});
+
+describe("the menu of a card on a YouTube page", () => {
+  const item = (content: string, innertubeCommand: object) => ({
+    listItemViewModel: { title: { content }, rendererContext: { commandContext: { onTap: { innertubeCommand } } } },
+  });
+  const queue = item("Add to queue", { signalServiceEndpoint: {} });
+  const download = { downloadListItemViewModel: {} };
+  const hide = item("Hide", { feedbackEndpoint: { feedbackToken: "token" } });
+  const command = (...listItems: object[]) => ({
+    showSheetCommand: {
+      panelLoadingStrategy: { inlineContent: { sheetViewModel: { content: { listViewModel: { listItems } } } } },
+    },
+  });
+  const video = (contentId: string, innertubeCommand?: object) => ({
+    lockupViewModel: {
+      contentId,
+      contentType: "LOCKUP_CONTENT_TYPE_VIDEO",
+      metadata: { lockupMetadataViewModel: { menuButton: { buttonViewModel: { onTap: { innertubeCommand } } } } },
+    },
+  });
+  const short = (videoId: string, innertubeCommand: object) => ({
+    shortsLockupViewModel: {
+      onTap: { innertubeCommand: { reelWatchEndpoint: { videoId } } },
+      menuOnTap: { innertubeCommand },
+    },
+  });
+
+  test("is YouTube's own, without Hide", () => {
+    const page = [video("a", command(queue, download, hide)), video("b", command(queue))];
+    const before = structuredClone(page);
+    expect(menuFromPage(page, "a")).toEqual(command(queue, download));
+    expect(menuFromPage(page, "b")).toEqual(command(queue));
+    expect(page).toEqual(before);
+  });
+
+  test("is found for Shorts and on shelves", () => {
+    const page = { richShelfRenderer: { contents: [short("s", command(queue, hide)), video("a", command(queue))] } };
+    expect(menuFromPage(page, "s")).toEqual(command(queue));
+    expect(menuFromPage(page, "a")).toEqual(command(queue));
+  });
+
+  test("is missing when the page has none", () => {
+    const page = [video("a"), video("b", command(hide)), video("c", { somethingNew: {} })];
+    for (const id of ["a", "b", "c", "d"]) expect(menuFromPage(page, id)).toBeNull();
+    expect(menuFromPage(undefined, "a")).toBeNull();
   });
 });
 

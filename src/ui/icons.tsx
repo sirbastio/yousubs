@@ -30,6 +30,9 @@ export const PlusIcon = icon("M20 12.75h-7.25V20h-1.5v-7.25H4v-1.5h7.25V4h1.5v7.
 export const MoreIcon = icon(
   "M12 16.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z",
 );
+export const VideoMenuIcon = icon(
+  "M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+);
 export const InfoIcon = icon(
   "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 1.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM11.25 11h1.5v6h-1.5v-6Zm0-4h1.5v1.5h-1.5V7Z",
 );

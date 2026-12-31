@@ -25,6 +25,7 @@ import { Link } from "./link";
 import { NotLoaded, SHOW_EVERY, StillLoading } from "./loading";
 import { ShortsShelf } from "./shorts-shelf";
 import { Thumbnail } from "./thumbnail";
+import { VideoMenuButton } from "./video-menu";
 
 const PAGE_SIZE = 60;
 // As on YouTube's homepage: two rows, or three videos when there is one column.
@@ -97,6 +98,7 @@ function VideoCard({ video, length, percent }: { video: Video; length?: string |
             <span>{relativeTime(video.published, Date.now())}</span>
           </p>
         </div>
+        <VideoMenuButton video={video} />
       </div>
     </li>
   );
