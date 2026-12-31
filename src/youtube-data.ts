@@ -208,26 +208,55 @@ function percentWatched(card: unknown): number {
   return Number(at(bar, "thumbnailOverlayProgressBarViewModel", "startPercent") ?? 0);
 }
 
+export interface CardColours {
+  glow: string;
+  text: string;
+  quiet: string;
+}
+
+// YouTube writes a colour as one number, with how solid it is first. CSS has that last.
+export function cssColour(value: unknown): string | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 0xffffffff) return null;
+  const argb = value.toString(16).padStart(8, "0");
+  return `#${argb.slice(2)}${argb.slice(0, 2)}`;
+}
+
+function coloursOf(card: unknown): { colours?: CardColours } {
+  const pair = (name: string): string | null => {
+    const [light, dark] = ["light", "dark"].map((theme) => cssColour(at(card, "themedPalette", `${theme}ThemePalette`, name)));
+    return light && dark ? `light-dark(${light}, ${dark})` : null;
+  };
+  const [glow, text, quiet] = [pair("additiveBackground"), pair("textPrimary"), pair("textSecondary")];
+  return glow && text && quiet ? { colours: { glow, text, quiet } } : {};
+}
+
 export interface ListedCard {
   id: string;
   percent: number;
   length?: string;
   isLive?: true;
+  colours?: CardColours;
 }
 
 export const listedCards = (data: unknown): ListedCard[] =>
   videoCards(data, true).flatMap((card) => {
     const id = at(card, "contentId");
-    return typeof id === "string" && id ? [{ id, percent: percentWatched(card), ...lengthOf(card) }] : [];
+    return typeof id === "string" && id ? [{ id, percent: percentWatched(card), ...lengthOf(card), ...coloursOf(card) }] : [];
   });
 
-// The moving picture YouTube shows when the mouse is over a video on its channel's page.
-export function movingPictures(data: unknown): Record<string, string> {
-  const pictures = videoCards(data).map((card) => {
-    const moving = overlays(card).map((overlay) => at(overlay, "animatedThumbnailOverlayViewModel", "thumbnail"));
-    return [at(card, "contentId"), moving.map((found) => at(found, "sources", 0, "url")).find(Boolean)];
+export interface HoverLook {
+  moving?: string;
+  colours?: CardColours;
+}
+
+// The moving picture and colours YouTube shows when the mouse is over a video on its channel's page.
+export function hoverLooks(data: unknown): Record<string, HoverLook> {
+  const looks = videoCards(data).map((card) => {
+    const pictures = overlays(card).map((overlay) => at(overlay, "animatedThumbnailOverlayViewModel", "thumbnail"));
+    const moving = pictures.map((found) => at(found, "sources", 0, "url")).find(Boolean);
+    return [at(card, "contentId"), { ...(typeof moving === "string" && { moving }), ...coloursOf(card) }];
   });
-  return Object.fromEntries(pictures.filter(([, url]) => typeof url === "string"));
+  return Object.fromEntries(looks);
 }
 
 export interface Playback {

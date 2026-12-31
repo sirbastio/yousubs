@@ -3,9 +3,10 @@ import {
   channelFromBrowse,
   channelsFromShort,
   channelsFromWatch,
+  cssColour,
+  hoverLooks,
   listedCards,
   menuFromPage,
-  movingPictures,
   playbackFromPage,
   shortsFromPage,
   sidebarSubscriptions,
@@ -253,6 +254,24 @@ describe("the videos on YouTube's own Subscriptions page", () => {
     ]);
   });
 
+  const palette = { additiveBackground: 0x2b45c95e, textPrimary: 0xffe0fbe5, textSecondary: 0xffa7e1b2 };
+  const themedPalette = { lightThemePalette: { ...palette, additiveBackground: 0x2145c95e }, darkThemePalette: palette };
+  const coloursIn = (themedPalette: unknown) => listedCards([card("a", "1:00", 0, { themedPalette })])[0]!.colours;
+
+  test("bring YouTube's colours for both themes", () => {
+    expect(coloursIn(themedPalette)).toEqual({
+      glow: "light-dark(#45c95e21, #45c95e2b)",
+      text: "light-dark(#e0fbe5ff, #e0fbe5ff)",
+      quiet: "light-dark(#a7e1b2ff, #a7e1b2ff)",
+    });
+  });
+
+  test("have no colours when YouTube gives none, or some that can't be read", () => {
+    expect(coloursIn(undefined)).toBeUndefined();
+    expect(coloursIn({ darkThemePalette: palette })).toBeUndefined();
+    expect(coloursIn({ ...themedPalette, lightThemePalette: { ...palette, textPrimary: "red" } })).toBeUndefined();
+  });
+
   test("come with YouTube's own command for playing them on the card", () => {
     const inline = { watchEndpoint: { videoId: "a", playerParams: "from YouTube" } };
     const open = { watchEndpoint: { videoId: "a" } };
@@ -331,5 +350,11 @@ test("a channel's page has a moving picture for each video", () => {
   });
   const url = "https://i.ytimg.com/an_webp/a/mqdefault_6s.webp?du=3000";
   const moving = { animatedThumbnailOverlayViewModel: { thumbnail: { sources: [{ url }] } } };
-  expect(movingPictures([card("a", [{}, moving]), card("b", [{}])])).toEqual({ a: url });
+  expect(hoverLooks([card("a", [{}, moving]), card("b", [{}])])).toEqual({ a: { moving: url }, b: {} });
+});
+
+test("a colour from YouTube becomes one for CSS", () => {
+  expect(cssColour(0x2b45c95e)).toBe("#45c95e2b");
+  expect(cssColour(0x000a0b0c)).toBe("#0a0b0c00");
+  for (const wrong of [undefined, null, "4278190080", -1, 1.5, NaN, 2 ** 32]) expect(cssColour(wrong)).toBeNull();
 });

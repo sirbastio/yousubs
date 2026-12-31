@@ -149,6 +149,8 @@ Colours and the basic text style come from the variables YouTube publishes to it
 
 Buttons and tabs carry the class names of YouTube's own (`ytSpecButtonShapeNext…`, `ytChipShape…`), and YouSubs reads YouTube's rules for those from the page into its own part of it. YouTube's components themselves can't be used, because they only work with YouTube's data and code around them. If YouTube renames the classes, a plain look in a CSS layer takes over. The toolbar popup always has that look.
 
+A card lights up under the mouse or the keyboard as YouTube's do, in the colours YouTube picked for that video. They come with each card on the Subscriptions page underneath, so about the newest 110 videos have them at once. The channel page that is read for the moving picture has them for its latest 30, so an older video starts neutral and gets its colours about when it starts to move. The playlists have none, and YouSubs asks for nothing just for colours, so the rest stay neutral. YouTube gives Shorts no colours either, only a grey glow. Colours aren't remembered, because the page that brings them is read again anyway.
+
 The public feeds have no video lengths. They come from YouTube's own Subscriptions page, which is loaded underneath a group anyway, and for older videos from the channel's playlist page, once. Live videos have none.
 
 ## Hovering uses YouTube's own player, with YouTube's own command
