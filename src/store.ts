@@ -1,4 +1,5 @@
 import { type Channel, type Group, type Library } from "./library";
+import { WAS_UPDATED } from "./wording";
 
 export interface Area {
   get(): Promise<Record<string, unknown>>;
@@ -72,7 +73,7 @@ function explain(error: unknown): Error {
     });
   }
   if (/context invalidated/i.test(message)) {
-    return new Error("YouSubs was updated. Reload this page to keep using it.", { cause: error });
+    return new Error(WAS_UPDATED, { cause: error });
   }
   return new Error("Couldn't save that change. Try again.", { cause: error });
 }

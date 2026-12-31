@@ -62,3 +62,5 @@ export const viewCount = (views: number): string => compact.format(views);
 
 export const newCount = ({ count, atLeast }: NewVideos): string =>
   count > 99 ? "99+" : `${count}${atLeast ? "+" : ""}`;
+
+export const WAS_UPDATED = "YouSubs was updated. Reload this page to keep using it.";

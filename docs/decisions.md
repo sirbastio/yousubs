@@ -121,6 +121,10 @@ YouTube keeps still while it reads a page, runs a red bar along the top, and the
 
 The videos remembered from last time show at once when most of a group's channels have some. Otherwise grey boxes stand in, for at most 6 seconds. Fresh videos replace either in one go, once every channel has been asked. Channels that failed are asked again without the bar, and what they bring shows at the end. 12 feeds are read at a time.
 
+## Tabs opened before an update ask to be reloaded
+
+When YouSubs updates, Chrome leaves the old copy running in tabs that are already open but stops it from reading or saving anything. A group would load forever there. So a group, the Groups page or a shared group shows a message and a Reload button instead, and the same page opens again after it.
+
 ## Shorts have a shelf of their own
 
 Shorts sit on one shelf below the second row of videos, or the third video when there is one column, so they never mix with the videos. That is where YouTube's homepage has them. The shelf copies YouTube's icon, sizes and columns, and shows one row until the user asks for more. A Short opens in YouTube's Shorts player. Show Shorts is on at first, and YouSubs remembers it when it's turned off.
