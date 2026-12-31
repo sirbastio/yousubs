@@ -218,8 +218,24 @@ export const latestShorts = (videos: Video[]): Video[] => newestFirst(videos.fil
 
 const DAY = 24 * 60 * 60 * SECOND;
 
-// Views a day, so an old video with many views doesn't stay on top. A video's first day counts as a whole one.
-const pace = ({ views, published }: Video, now: number): number => views / Math.max(1, (now - published) / DAY);
+const FIRST_DAYS = 3;
 
-export const trendingFirst = (videos: Video[], now: number): Video[] =>
-  [...videos].sort((a, b) => pace(b, now) - pace(a, now));
+// The middle one of the channel's views. Shorts and videos draw such different numbers that each has its own.
+function usualViews(videos: Video[]): (video: Video) => number {
+  const kind = ({ channel, isShort }: Video) => `${channel.id} ${isShort}`;
+  const views = new Map<string, number[]>();
+  for (const video of videos) if (video.views > 0) views.set(kind(video), [...(views.get(kind(video)) ?? []), video.views]);
+  for (const each of views.values()) each.sort((a, b) => a - b);
+  return (video) => {
+    const each = views.get(kind(video)) ?? [];
+    return each[Math.floor(each.length / 2)] ?? 1;
+  };
+}
+
+// How a video does for its channel, falling with age. Its first days count the same, so a new one gets time to grow.
+export function trendingFirst(videos: Video[], all: Video[], now: number): Video[] {
+  const usual = usualViews(all);
+  const score = (video: Video) => video.views / usual(video) / Math.max(FIRST_DAYS, (now - video.published) / DAY);
+  const scores = new Map(videos.map((video) => [video, score(video)]));
+  return [...videos].sort((a, b) => scores.get(b)! - scores.get(a)!);
+}

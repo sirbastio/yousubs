@@ -286,16 +286,34 @@ test("only feeds that differ from the remembered ones are saved again", () => {
   });
 });
 
-test("trending videos are the ones with the most views a day, and a first day counts as a whole one", () => {
+describe("trending videos", () => {
   const now = Date.parse("2026-12-31T12:00:00Z");
-  const video = (id: string, daysAgo: number, views: number) => ({
+  const video = (id: string, daysAgo: number, views: number, channel = a, isShort = false) => ({
     id,
     title: id,
     published: now - daysAgo * 24 * 60 * 60_000,
     views,
-    isShort: false,
-    channel: a,
+    isShort,
+    channel,
   });
-  const videos = [video("hour", 1 / 24, 900), video("old hit", 300, 60_000), video("week", 7, 14_000), video("day", 1, 1000)];
-  expect(trendingFirst(videos, now).map(({ id }) => id)).toEqual(["week", "day", "hour", "old hit"]);
+  const ranked = (videos: ReturnType<typeof video>[], all = videos) => trendingFirst(videos, all, now).map(({ id }) => id);
+  const usual = (views: number, channel = a, isShort = false) =>
+    [20, 30, 40, 50, 60].map((days) => video(`${channel.id}${days}`, days, views, channel, isShort));
+
+  test("do well for their own channel, however big it is", () => {
+    const small = video("small hit", 2, 5000, a);
+    const big = video("big as usual", 2, 1_000_000, b);
+    expect(ranked([big, small], [big, small, ...usual(1000, a), ...usual(1_000_000, b)])).toEqual(["small hit", "big as usual"]);
+  });
+
+  test("fall with age, but not in their first three days", () => {
+    const videos = [video("old hit", 300, 20_000), video("week", 7, 3000), video("two days", 2, 2000), video("today", 0.5, 1500)];
+    expect(ranked(videos, [...videos, ...usual(1000)])).toEqual(["two days", "today", "week", "old hit"]);
+  });
+
+  test("compare Shorts with Shorts, and cope with no views at all", () => {
+    const regular = video("regular", 1, 3000);
+    expect(ranked([video("none", 1, 0), regular], [regular, ...usual(1000), ...usual(900_000, a, true)])).toEqual(["regular", "none"]);
+    expect(ranked([video("none", 1, 0)])).toEqual(["none"]);
+  });
 });
