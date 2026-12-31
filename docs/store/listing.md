@@ -42,7 +42,7 @@
 >
 > chrome.storage.local (on-device only) saves:
 > - Subscriptions in no group: same details.
-> - Short descriptions of subscriptions.
+> - Short descriptions.
 > - Channel avatar URLs.
 > - Recent videos per channel (ID, title, publish time, views, length, Shorts flag).
 > - Last-upload/check timestamps (inactive markers).
