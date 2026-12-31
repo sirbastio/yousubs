@@ -26,6 +26,7 @@ import { Link } from "./link";
 import { NotLoaded, SHOW_EVERY, StillLoading } from "./loading";
 import { ShortsShelf } from "./shorts-shelf";
 import { Thumbnail } from "./thumbnail";
+import { VideoMenuButton } from "./video-menu";
 
 const PAGE_SIZE = 60;
 const MOST_TRENDING = 50;
@@ -107,6 +108,7 @@ function VideoCard({ video, length, percent, rank }: CardProps) {
             <span>{relativeTime(video.published, Date.now())}</span>
           </p>
         </div>
+        <VideoMenuButton video={video} />
       </div>
     </li>
   );
