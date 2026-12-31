@@ -22,7 +22,7 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 - The lengths and red bars on the Subscriptions page YouTube loads underneath a group, while the group is open. Red bars from it are not kept.
 - YouTube's public video feeds for the channels in a group or in Ungrouped, when you open its Videos or Channels tab, for ungrouped channels when you press Suggest groups, and for a channel in no group when you press Add to group on it and nothing else shows what it's about. When a feed fails on the Videos tab, YouSubs reads that channel's public playlists of videos and Shorts instead, without your YouTube sign-in. It also reads them once for the lengths of videos it doesn't know yet.
 - The names, descriptions and video titles above, to guess what each channel is about. This happens in your browser. The guesses are not saved or sent anywhere.
-- A channel's public page of videos, without your YouTube sign-in, when you hold the mouse over one of its older videos, for the moving picture.
+- A channel's public page of videos, without your YouTube sign-in, when you hold the mouse over one of its older videos, for the moving picture and the card's colours.
 - YouTube's own menu for a video, when you press ⋯ on it. If the Subscriptions page underneath doesn't have it, YouSubs reads the channel's playlist of videos or Shorts with your YouTube sign-in, because the menu depends on your account. Nothing from it is saved.
 - A shared group's link, when you open one. YouSubs saves nothing from it unless you press Add group. The group is then kept with your others.
 
