@@ -1,5 +1,7 @@
 export interface Topic {
   name: string;
+  // The wider topic it belongs to. A channel is about both.
+  partOf?: string;
   aka: string;
   icon: string;
   strong: string;
@@ -15,7 +17,7 @@ export const topics: Topic[] = [
     aka: "games gamers videogames juegos videojuegos jogos jeux spiele giochi oyun игры ゲーム 게임 游戏",
     icon: "gaming",
     strong:
-      "grand_theft_auto counter_strike mario_party dark_souls free_fire csgo pubg standoff_2 standoff2 splatoon crusader_kings europa_universalis fighting_game* rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр стандофф* ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
+      "grand_theft_auto counter_strike gears_of_war mario_party dark_souls free_fire csgo pubg standoff_2 standoff2 splatoon crusader_kings europa_universalis fighting_game* rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр стандофф* ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
     weak: "game steam twitch rpg dlc boss mods modded fifa lore streamer* juego jogo jeu spiel zocken gamer*",
   },
   {
@@ -47,7 +49,7 @@ export const topics: Topic[] = [
     icon: "ai",
     strong:
       "anthropic deepseek qwen grok hugging_face stable_diffusion ai_agent* agentic claude_code opencode vibe_coding inteligencia_artificial ai artificial_intelligence machine_learning deep_learning chatgpt openai llm llms gpt gpt-4 gpt-5 neural_network* generative_ai midjourney intelligence_artificielle kunstliche_intelligenz 人工知能 인공지능 人工智能",
-    weak: "agent kimi llama sora opus sonnet fable copilot claude gemini prompt* agents robots automation",
+    weak: "tokens bots nvidia agent kimi llama sora opus sonnet fable copilot claude gemini prompt* agents robots automation",
   },
   {
     name: "Tech",
@@ -62,8 +64,8 @@ export const topics: Topic[] = [
     aka: "programming developers dev programacion programacao programmation programmieren プログラミング",
     icon: "coding",
     strong:
-      "wordpress coding coder codesmith* learn_to_code learning_to_code programming programmer* javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
-    weak: "code software developers web api database framework* rust java docker full_stack github computer_science hacking tutorial* crash_course",
+      "open_source open-source source_code vs_code vercel wordpress coding coder codesmith* learn_to_code learning_to_code programming programmer* javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
+    weak: "production bug bugs hackers code software developers web api database framework* rust java docker full_stack github computer_science hacking tutorial* crash_course",
   },
   {
     name: "Science",
@@ -109,16 +111,16 @@ export const topics: Topic[] = [
     aka: "workout workouts gym exercise",
     icon: "fitness",
     strong:
-      "fitness workout* gym bodybuild* yoga pilates calisthenics crossfit strength_training weightlifting powerlifting personal_trainer marathon running_shoes hiit exercise* musculacion musculacao musculation ganzkorper antrenman тренировк* फिटनेस 筋トレ ヨガ 헬스 운동 健身 瑜伽",
-    weak: "muscle* abs lifting lifter* training running runner* run fat_loss lose_fat lose_weight protein stretch* cardio bodyweight squat* nutrition six_pack entrenamiento treino",
+      "bench_press working_out weight_loss fitness workout* gym bodybuild* yoga pilates calisthenics crossfit strength_training weightlifting powerlifting personal_trainer marathon running_shoes hiit exercise* musculacion musculacao musculation ganzkorper antrenman тренировк* फिटनेस 筋トレ ヨガ 헬스 운동 健身 瑜伽",
+    weak: "diet muscle* abs lifting lifter* training running runner* run fat_loss lose_fat lose_weight protein stretch* cardio bodyweight squat* nutrition six_pack entrenamiento treino",
   },
   {
     name: "Cooking",
     aka: "food foods recipes cocina comida cozinha cuisine kochen cucina yemek кулинария 料理 요리 美食",
     icon: "cooking",
     strong:
-      "baking_recipes cooking recipe recipes chef kitchen baking food foods foodie street_food cuisine bread pizza pasta sourdough bbq grill* dessert* cake cakes coffee espresso cocina recetas receta receitas culinaria cozinha recette recettes rezept* kochen backen ricetta ricette cucina yemek tarif* рецепт* готовим кулинар* وصفات طبخ रेसिपी खाना レシピ 料理 キッチン 요리 레시피 美食 食谱 食譜",
-    weak: "eat eating delicious restaurant* steak chicken meal* dinner taste tasting flavor vegan burger sauce cheese chocolate cookie* spicy fried noodles rice curry tea cocktail* beer wine comida cook",
+      "cooked masterchef gordon_ramsay cookoff cook-off seafood learn_to_cook baking_recipes cooking recipe recipes chef kitchen baking food foods foodie street_food cuisine bread pizza pasta sourdough bbq grill* dessert* cake cakes coffee espresso cocina recetas receta receitas culinaria cozinha recette recettes rezept* kochen backen ricetta ricette cucina yemek tarif* рецепт* готовим кулинар* وصفات طبخ रेसिपी खाना レシピ 料理 キッチン 요리 레시피 美食 食谱 食譜",
+    weak: "ate breakfast lunch snack* sandwich* grilling mukbang eat eating delicious restaurant* steak chicken meal* dinner taste tasting flavor vegan burger sauce cheese chocolate cookie* spicy fried noodles rice curry tea cocktail* beer wine comida cook",
   },
   {
     name: "Travel",
@@ -302,8 +304,8 @@ export const topics: Topic[] = [
     name: "Outdoors",
     aka: "outdoor camping hiking",
     icon: "camping",
-    strong: "camping hiking hike bushcraft backpacking fishing thru-hik* mountaineering climbing survival_skills angler* overlanding pesca senderismo randonnee wandern angeln kamp balik_avi рыбалка поход* تخييم صيد キャンプ 釣り 登山 캠핑 낚시 등산 露营 钓鱼",
-    weak: "outdoor outdoors survival tent wilderness trail trails mountains adventure* shelter lake river alaska hunting",
+    strong: "catch_and_cook catch_n_cook camping hiking hike bushcraft backpacking fishing thru-hik* mountaineering climbing survival_skills angler* overlanding pesca senderismo randonnee wandern angeln kamp balik_avi рыбалка поход* تخييم صيد キャンプ 釣り 登山 캠핑 낚시 등산 露营 钓鱼",
+    weak: "catch bait fish outdoor outdoors survival tent wilderness trail trails mountains adventure* shelter lake river alaska hunting",
   },
   {
     name: "Cycling",
@@ -444,5 +446,60 @@ export const topics: Topic[] = [
     icon: "toys",
     strong: "lego hot_wheels action_figure* funko",
     weak: "toy toys minifigure* bricks collectible*",
+  },
+  {
+    name: "Basketball",
+    partOf: "Sport",
+    aka: "nba baloncesto basquete",
+    icon: "basketball",
+    strong: "basketball nba wnba hoops hooping dunk dunks lebron baloncesto basquete バスケ 농구 篮球",
+    weak: "1v1 2v2 lakers celtics hooper* pointer",
+  },
+  {
+    name: "Football",
+    partOf: "Sport",
+    aka: "soccer futbol futebol fussball calcio",
+    icon: "sport",
+    strong: "football soccer premier_league champions_league futbol futebol fussball bundesliga calcio футбол サッカー 축구 足球",
+    weak: "goal goals fc striker goalkeeper messi ronaldo real_madrid barcelona liverpool arsenal",
+  },
+  {
+    name: "American football",
+    partOf: "Sport",
+    aka: "nfl",
+    icon: "american-football",
+    strong: "nfl american_football super_bowl quarterback* touchdown*",
+    weak: "playoffs draft",
+  },
+  {
+    name: "Fighting",
+    partOf: "Sport",
+    aka: "boxing mma ufc wrestling martial_arts",
+    icon: "fighting",
+    strong: "ufc mma boxing kickboxing wrestling wwe jiu-jitsu bjj muay_thai martial_arts karate",
+    weak: "fight fights fighter* knockout* sparring",
+  },
+  {
+    name: "Golf",
+    partOf: "Sport",
+    aka: "golf_videos",
+    icon: "golf",
+    strong: "golf golfer* pga",
+    weak: "birdie putting fairway bogey",
+  },
+  {
+    name: "Tennis",
+    partOf: "Sport",
+    aka: "tennis_videos",
+    icon: "tennis",
+    strong: "tennis wimbledon atp wta",
+    weak: "racket serve",
+  },
+  {
+    name: "Entertainment",
+    aka: "entertaining variety",
+    icon: "star",
+    strong: "entertainment challenge challenges prank pranks last_to_leave game_show* gameshow* funny_videos celebrity",
+    weak: "reacting reacts reaction survived surviving guess extreme mukbang win wins ranking ranked vs funny",
   },
 ];

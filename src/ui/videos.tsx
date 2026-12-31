@@ -17,7 +17,15 @@ import { fetchPublicPage } from "../public-pages";
 import { rememberFeeds, rememberLengths, rememberedFeeds } from "../state";
 import type { Watched } from "../watched";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
-import { type CardColours, type ListedCard, WATCHED_FROM, shortsFromPage, uploadsFromPage } from "../youtube-data";
+import {
+  type CardColours,
+  type ListedCard,
+  WATCHED_FROM,
+  channelFromBrowse,
+  shortsFromPage,
+  uploadsFromPage,
+} from "../youtube-data";
+import type { Evidence } from "../topics";
 import { ChannelAvatar } from "./channel-avatar";
 import { useColumns } from "./columns";
 import { HoverPreview } from "./hover-preview";
@@ -51,7 +59,7 @@ const fetchPlaylist = (kind: "UU" | "UUSH", { id }: ChannelRef) =>
   fetchPublicPage(`/playlist?list=${id.replace(/^UC/, kind)}`);
 
 // Enough for the lengths, and half of what telling the Shorts apart takes.
-export const readUploads = createPageReader(async (channel) =>
+const readUploads = createPageReader(async (channel) =>
   uploadsFromPage(await fetchPlaylist("UU", channel), [], channel, Date.now()),
 );
 
@@ -60,6 +68,20 @@ export const readPage = createPageReader(async (channel) => {
   const shorts = shortsFromPage(page);
   return uploads.filter(({ isLive }) => !isLive).map((video) => ({ ...video, isShort: shorts.includes(video.id) }));
 });
+
+// Its page of videos also says how a channel describes itself. The feed only has titles, and often fails.
+export async function readAbout(channel: ChannelRef): Promise<Omit<Evidence, "name">> {
+  try {
+    const page = await fetchPublicPage(`/channel/${channel.id}/videos`);
+    const titles = uploadsFromPage(page, [], channel, Date.now()).map(({ title }) => title);
+    const about = channelFromBrowse(page);
+    if (!about) throw new Error(`No page for ${channel.name}`);
+    return { titles, description: about.description, tags: about.tags };
+  } catch {
+    const { videos } = await readFeed(channel, true);
+    return { titles: videos.map(({ title }) => title) };
+  }
+}
 
 export function MoreWhenNear({ onNear, ahead = LOAD_AHEAD }: { onNear: () => void; ahead?: string }) {
   const end = useRef<HTMLDivElement>(null);

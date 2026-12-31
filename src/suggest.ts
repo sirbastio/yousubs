@@ -2,7 +2,7 @@ import { type Feed, type FeedResult, type Video, loadFeeds } from "./feed";
 import { type ChannelRef, type Library, channelsIn } from "./library";
 import { LONGEST_DESCRIPTION, loadDescriptions, rememberFeeds, rememberedFeeds } from "./state";
 import type { Topic } from "./topic-words";
-import { ANY_SURE, LIKELY, type Learned, guessTopics, saysNoTopic } from "./topics";
+import { type Evidence, LIKELY, type Learned, guessTopics, saysNoTopic } from "./topics";
 import type { PageChannel } from "./youtube-data";
 
 export interface TopicChannels {
@@ -41,36 +41,22 @@ export async function learnGroups(library: Library, share: number): Promise<Lear
   );
 }
 
-export interface LikelyTopics {
-  sure: Topic[];
-  // Also has less certain ones.
-  likely: Topic[];
-}
-
 const LONGEST_PAUSE = 2500;
 
 // For the menu of one channel, which stays empty until this is done.
 export async function likelyTopics(
-  { id, name, description }: PageChannel,
-  read: (channel: ChannelRef) => Promise<Feed>,
-  readPage: (channel: ChannelRef) => Promise<Video[]>,
-): Promise<LikelyTopics> {
+  { id, name, description, tags }: PageChannel,
+  read: (channel: ChannelRef) => Promise<Omit<Evidence, "name">>,
+): Promise<Topic[]> {
   const [descriptions, feeds] = await Promise.all([loadDescriptions(), rememberedFeeds([{ id, name }])]);
-  const guess = (videos: { title: string }[] = []): LikelyTopics => {
-    const about = description?.slice(0, LONGEST_DESCRIPTION) ?? descriptions[id];
-    const evidence = { name, description: about, titles: videos.map(({ title }) => title) };
-    return { sure: guessTopics(evidence, ANY_SURE), likely: guessTopics(evidence, LIKELY) };
-  };
-  const topics = guess(feeds[id]);
-  if (topics.sure.length > 0 || feeds[id]) return topics;
+  const titles = (feeds[id] ?? []).map(({ title }) => title);
+  const known = { name, description: description?.slice(0, LONGEST_DESCRIPTION) ?? descriptions[id], tags, titles };
+  if (guessTopics(known).length > 0) return guessTopics(known, LIKELY);
   const tooLong = new Promise<null>((resolve) => setTimeout(() => resolve(null), LONGEST_PAUSE));
-  // YouTube's feeds can fail for days. The channel's own page has the titles too.
-  const latest = read({ id, name })
-    .then(({ videos }) => videos)
-    .catch(() => readPage({ id, name }))
-    .catch(() => null);
-  const videos = await Promise.race([latest, tooLong]);
-  return videos ? guess(videos) : topics;
+  const found = await Promise.race([read({ id, name }).catch(() => null), tooLong]);
+  const about = found?.description?.slice(0, LONGEST_DESCRIPTION);
+  const evidence = found ? { name, description: about ?? known.description, tags: found.tags ?? tags, titles: found.titles } : known;
+  return guessTopics(evidence, LIKELY);
 }
 
 export function byTopic(channels: ChannelRef[], guess: (channel: ChannelRef) => Topic[]): TopicChannels[] {

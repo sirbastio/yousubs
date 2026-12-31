@@ -2,7 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { type ChannelRef, type Group, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
 import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state";
 import type { Topic } from "../topic-words";
-import { groupOn, groupsOn } from "../topics";
+import { groupOn, groupsOn, isRelated } from "../topics";
 import { nameOrCount } from "../wording";
 import type { PageChannel } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
@@ -14,7 +14,7 @@ import { useLikelyTopics } from "./likely-topics";
 import { PILL, PILL_SMALL, PILL_SMALL_FILLED } from "./looks";
 import { Popover } from "./popover";
 
-const MOST_NEW_GROUPS = 3;
+const MOST_SUGGESTED = 4;
 
 // Unlike focusFirst this scrolls, because a new group goes to the end of a list that may be long.
 const focusMade = (element: HTMLElement | null): void => element?.focus();
@@ -25,19 +25,25 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   const [made, setMade] = useState<string>();
   const adding = useRef(false);
   const memberOf = groupsOf(library, channel.id).map((group) => group.id);
-  const topics = useLikelyTopics(library, channel);
+  const fitting = useLikelyTopics(library, channel);
   const [madeFor, setMadeFor] = useState<Record<string, string>>({});
   // Another group made here joins the list where new ones go, unmarked.
   const [before] = useState(library.groups);
-  if (topics === undefined) return null;
+  if (fitting === undefined) return null;
   // Likeliest first: the groups on a topic, or a new one for it.
-  let offers = MOST_NEW_GROUPS;
+  const offered: Topic[] = [];
   const suggested = new Set(
-    [...new Set([...topics.likely, ...topics.sure])].flatMap((topic): (Group | Topic)[] => {
+    fitting.topics.flatMap((topic): (Group | Topic)[] => {
       const madeForIt = library.groups.filter(({ id }) => id === madeFor[topic.name]);
-      const groups = madeForIt.length > 0 ? madeForIt : groupsOn(before, topic, topics.learned);
-      if (groups.length > 0) return library.groups.filter(({ id }) => groups.some((group) => group.id === id));
-      return topics.sure.includes(topic) && !groupOn(library.groups, topic) && offers-- > 0 ? [topic] : [];
+      const groups = madeForIt.length > 0 ? madeForIt : groupsOn(before, topic, fitting.learned);
+      if (groups.length > 0) {
+        offered.push(topic);
+        return library.groups.filter(({ id }) => groups.some((group) => group.id === id));
+      }
+      const isExtra = offered.length >= MOST_SUGGESTED || offered.some((other) => isRelated(topic, other));
+      if (isExtra || groupOn(library.groups, topic)) return [];
+      offered.push(topic);
+      return [topic];
     }),
   );
   const firstOffer = [...suggested].find((one) => !("id" in one));

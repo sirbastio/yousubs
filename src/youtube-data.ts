@@ -5,6 +5,7 @@ import type { ChannelRef } from "./library";
 export interface PageChannel extends ChannelRef {
   avatar: string | null;
   description?: string;
+  tags?: string;
 }
 
 export const CHANNEL_ID = /^UC[\w-]{22}$/;
@@ -33,7 +34,14 @@ export function channelFromBrowse(data: unknown): PageChannel | null {
   const channel = at(data, "metadata", "channelMetadataRenderer");
   const found = pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
   const description = at(channel, "description");
-  return found && typeof description === "string" && description ? { ...found, description } : found;
+  const tags = at(channel, "keywords");
+  return (
+    found && {
+      ...found,
+      ...(typeof description === "string" && description && { description }),
+      ...(typeof tags === "string" && tags && { tags }),
+    }
+  );
 }
 
 function collaborators(command: unknown): PageChannel[] {

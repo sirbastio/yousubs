@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { topics } from "../src/topic-words";
-import { groupOn, guessTopic, guessTopics } from "../src/topics";
+import { LIKELY, groupOn, guessTopic, guessTopics } from "../src/topics";
 import { drawings } from "../src/ui/icon-drawings";
 
 // Written from memory, as a stand-in for what YouTube says about these channels.
@@ -119,6 +119,35 @@ describe("guessing a channel's topic", () => {
 
   test("every topic has an icon that exists", () => {
     for (const { icon } of topics) expect(drawings).toHaveProperty(icon);
+  });
+});
+
+describe("the looser guesses for the Group menu", () => {
+  const likely = (evidence: Parameters<typeof guessTopics>[0]) => guessTopics(evidence, LIKELY).map(({ name }) => name);
+
+  test("a channel on AI and coding gets both", () => {
+    const titles = [
+      "Someone Built Claude Code, but for Hacking",
+      "Programming Languages Are Dying Because of AI",
+      "Windows Just Got an Open-Source Nvidia Driver",
+      "Run an army of coding agents",
+      "OpenAI and Anthropic Won't Say What They Found",
+      "Skydive's $100 Price Just Got Awkward",
+    ];
+    expect(likely({ name: "Better Stack", titles }).slice(0, 2).sort()).toEqual(["AI", "Coding"]);
+  });
+
+  test("a varied channel gets each thing it does, by its titles and tags", () => {
+    const titles = [
+      "I Played The Best Player In Prison 1v1 Basketball!",
+      "NBA Skills Challenge",
+      "2V2 BASKETBALL vs LOS!",
+      "STEAK COOKOFF BATTLE WITH MY FAMILY!",
+      "Hitting Bench Press PR",
+      "Will You Marry Me?",
+    ];
+    const names = likely({ name: "CashNasty", tags: 'Food Fitness Cooking Challenges "1v1 basketball"', titles });
+    expect(names).toEqual(expect.arrayContaining(["Basketball", "Cooking", "Fitness", "Entertainment"]));
   });
 });
 

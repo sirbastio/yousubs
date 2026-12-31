@@ -16,7 +16,7 @@ test("the menu offers a new group for every topic that fits, likeliest first, ab
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("navigator", { locks: { request: (_: string, work: () => unknown) => work() } });
   await saveLibrary(() =>
-    ["Friends", "Travel"].reduce((library, name) => createGroup(library, { id: name, name }), { groups: [], channels: {} } as never),
+    createGroup(createGroup({ groups: [], channels: {} }, { id: "f", name: "Friends" }), { id: "t", name: "Travel" }),
   );
   const channel = {
     id: "UC1",
