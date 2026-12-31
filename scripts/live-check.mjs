@@ -14,6 +14,8 @@ mkdirSync(evidence, { recursive: true });
 
 const MKBHD = { handle: "@mkbhd", id: "UCBJycsmduvYEL83R_U4JriQ", name: "Marques Brownlee" };
 const VERITASIUM = { handle: "@veritasium", id: "UCHnyfMqiRRG1u-2MsSQLbXA", name: "Veritasium" };
+// Always has a live stream or two.
+const LOFI_GIRL = { handle: "@LofiGirl", id: "UCSJ4gkVC6NrvII8umztf0Ow", name: "Lofi Girl" };
 const KURZGESAGT = { handle: "@kurzgesagt", id: "UCsXVk37bltHxD1rDPwtNM8Q", name: "Kurzgesagt – In a Nutshell" };
 
 // Chrome names the extension's world after the extension.
@@ -329,6 +331,45 @@ const scenarios = {
     assert.equal(await page.evaluate(() => window.sameVisit), true);
     await page.waitForTimeout(PAUSE);
     await shot("short-opened");
+  },
+
+  async "live videos stay hidden until asked for, and Trending ranks by views a day"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([MKBHD, VERITASIUM, LOFI_GIRL].map((channel) => [channel, "", "g1"]), [["g1", "Mix"]]));
+    await on.openGroup("Mix");
+    await on.allLoaded();
+    await page.waitForTimeout(PAUSE);
+    const lengths = async () => {
+      const cards = on.view.locator(".video");
+      return { all: await cards.count(), without: await cards.filter({ hasNot: page.locator(".length") }).count() };
+    };
+    const hidden = await lengths();
+    assert.equal(hidden.without, 0);
+    await shot("without-live");
+    await on.setOption("Show live and upcoming", true);
+    const shown = await lengths();
+    assert.ok(shown.without > 0, "Lofi Girl should be live");
+    await shot("with-live");
+    await on.setOption("Show live and upcoming", false);
+    await on.view.getByRole("tab", { name: "Trending" }).click();
+    const cards = await on.view.locator(".video").evaluateAll((items) =>
+      items.map((item) => ({
+        rank: Number(item.querySelector(".rank").textContent),
+        id: new URL(item.querySelector("h3 a").href).searchParams.get("v"),
+      })),
+    );
+    assert.deepEqual(cards.map(({ rank }) => rank), cards.map((_, at) => at + 1));
+    const feeds = await run(`chrome.storage.local.get("feeds").then(({ feeds }) => Object.values(feeds).flat())`);
+    const known = new Map(feeds.map((video) => [video.id, video]));
+    const DAY = 24 * 60 * 60_000;
+    const paces = cards.flatMap(({ id }) => {
+      const video = known.get(id);
+      return video ? [video.views / Math.max(1, (Date.now() - video.published) / DAY)] : [];
+    });
+    assert.ok(paces.length > 10);
+    paces.slice(1).forEach((pace, at) => assert.ok(pace <= paces[at] * 1.01, `number ${at + 2} is out of place`));
+    await shot("trending");
   },
 
   async "hiding watched videos is on until turned off, and then reads and keeps nothing"({ page, on, shot }) {
