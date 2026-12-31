@@ -7,6 +7,7 @@ import { ChevronIcon, ShortsIcon } from "./icons";
 import { Link } from "./link";
 import { Thumbnail } from "./thumbnail";
 import { VideoMenuButton } from "./video-menu";
+import { Light } from "./light";
 import { OUTLINED } from "./looks";
 
 const MORE_ROWS = 3;
@@ -56,6 +57,7 @@ export function ShortsShelf({ shorts }: { shorts: Video[] }) {
           }}
         >
           {hasMore ? "Show more" : "Show less"} <ChevronIcon />
+          <Light on={OUTLINED} />
         </button>
       )}
     </li>

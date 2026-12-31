@@ -10,6 +10,7 @@ import { Popover } from "./popover";
 import { SearchBox } from "./search-box";
 import { Suggestions } from "./suggestions";
 import { Videos } from "./videos";
+import { Light } from "./light";
 import { PILL, ROUND, chip } from "./looks";
 
 type Tab = "videos" | "trending" | "channels";
@@ -80,6 +81,7 @@ export function GroupView({ view }: { view: string }) {
               onClick={() => setSuggesting(true)}
             >
               Suggest groups
+              <Light on={PILL} />
             </button>
           )}
         </header>
