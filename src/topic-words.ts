@@ -62,7 +62,7 @@ export const topics: Topic[] = [
     aka: "programming developers dev programacion programacao programmation programmieren プログラミング",
     icon: "coding",
     strong:
-      "wordpress coding coder programming programmer* javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
+      "wordpress coding coder codesmith* learn_to_code learning_to_code programming programmer* javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
     weak: "code software developers web api database framework* rust java docker full_stack github computer_science hacking tutorial* crash_course",
   },
   {

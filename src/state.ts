@@ -44,7 +44,7 @@ const SHOW_SHORTS_KEY = "showShorts";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 const SAVE_LENGTHS_AFTER = 5000;
-const LONGEST_DESCRIPTION = 200;
+export const LONGEST_DESCRIPTION = 200;
 
 const store = createStore(
   { get: () => chrome.storage.sync.get(null), set: (items) => chrome.storage.sync.set(items) },

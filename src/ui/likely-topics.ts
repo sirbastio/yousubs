@@ -1,17 +1,20 @@
 import { useEffect, useState } from "preact/hooks";
-import { type ChannelRef, type Library, groupsOf } from "../library";
-import { guessFromSaved } from "../suggest";
-import type { Topic } from "../topic-words";
+import { type Library, groupsOf } from "../library";
+import { type LikelyTopics, likelyTopics } from "../suggest";
+import type { PageChannel } from "../youtube-data";
+import { readFeed } from "./videos";
+
+const none: LikelyTopics = { sure: [], likely: [] };
 
 // Decided once, when the menu opens, so that no row moves while it is being used. Undefined until then.
-export function useLikelyTopics(library: Library, channel: ChannelRef): Topic[] | undefined {
+export function useLikelyTopics(library: Library, channel: PageChannel): LikelyTopics | undefined {
   const canSuggest = groupsOf(library, channel.id).length === 0;
-  const [topics, setTopics] = useState<Topic[] | undefined>(canSuggest ? undefined : []);
+  const [topics, setTopics] = useState<LikelyTopics | undefined>(canSuggest ? undefined : none);
   useEffect(() => {
     if (!canSuggest) return;
-    guessFromSaved([channel])
-      .then(({ guess }) => setTopics(guess(channel)))
-      .catch(() => setTopics([]));
+    likelyTopics(channel, readFeed)
+      .then(setTopics)
+      .catch(() => setTopics(none));
   }, []);
   return topics;
 }

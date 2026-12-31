@@ -24,9 +24,9 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   // A group made here joins the list where new ones go, unmarked.
   const [before] = useState(library.groups);
   if (topics === undefined) return null;
-  const fitting = new Set(topics.map((topic) => groupOn(before, topic)?.id));
+  const fitting = new Set(topics.likely.map((topic) => groupOn(before, topic)?.id));
   const first = [...fitting].flatMap((id) => library.groups.filter((group) => group.id === id));
-  const missing = topics.some((topic) => groupOn(library.groups, topic)) ? undefined : topics[0];
+  const missing = topics.likely.some((topic) => groupOn(library.groups, topic)) ? undefined : topics.sure[0];
   const isNaming = naming ?? (library.groups.length === 0 && !missing);
 
   const createAndAdd = async (name: string, icon?: string) => {

@@ -12,8 +12,13 @@ const NAME = { strong: 5, weak: 2 };
 const DESCRIPTION = { strong: 3, weak: 1 };
 const ALL_TITLES = { strong: 6, weak: 2 };
 const FEWEST_TITLES = 3;
-const ENOUGH = 4;
-const CLEAR_LEAD = 2;
+interface Certainty {
+  enough: number;
+  lead: number;
+}
+const SURE: Certainty = { enough: 4, lead: 2 };
+// Enough to put a group the user already has higher in a menu.
+export const LIKELY: Certainty = { enough: 2, lead: 1 };
 
 // Letters and digits of the Latin, Cyrillic, Arabic and Hindi scripts, as plain ranges because \p{Script} is slow here.
 // Japanese, Korean and Chinese put no spaces between words, so there a word may start and end anywhere.
@@ -51,7 +56,7 @@ const count = (words: RegExp, text: string): number => new Set(text.match(words)
 const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")}`;
 
 // The likeliest topic comes first. With no clear first there is no guess at all.
-export function guessTopics({ name, description = "", titles = [] }: Evidence): Topic[] {
+export function guessTopics({ name, description = "", titles = [] }: Evidence, { enough, lead } = SURE): Topic[] {
   if (MADE_FOR_MUSIC.test(name)) return topics.filter((topic) => topic.name === "Music");
   const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
   const ranked = finders()
@@ -65,8 +70,8 @@ export function guessTopics({ name, description = "", titles = [] }: Evidence): 
     })
     .sort((a, b) => b.score - a.score);
   const [first, second] = ranked;
-  if (first!.score - second!.score < CLEAR_LEAD) return [];
-  return ranked.filter(({ score }) => score >= ENOUGH).map(({ topic }) => topic);
+  if (first!.score - second!.score < lead) return [];
+  return ranked.filter(({ score }) => score >= enough).map(({ topic }) => topic);
 }
 
 export const guessTopic = (evidence: Evidence): Topic | null => guessTopics(evidence)[0] ?? null;

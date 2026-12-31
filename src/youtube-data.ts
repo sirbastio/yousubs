@@ -31,7 +31,9 @@ function pageChannel(id: unknown, name: unknown, picture: unknown): PageChannel 
 
 export function channelFromBrowse(data: unknown): PageChannel | null {
   const channel = at(data, "metadata", "channelMetadataRenderer");
-  return pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
+  const found = pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
+  const description = at(channel, "description");
+  return found && typeof description === "string" && description ? { ...found, description } : found;
 }
 
 function collaborators(command: unknown): PageChannel[] {

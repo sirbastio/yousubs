@@ -1,8 +1,9 @@
 import { type Feed, type FeedResult, loadFeeds } from "./feed";
 import type { ChannelRef } from "./library";
-import { loadDescriptions, rememberFeeds, rememberedFeeds } from "./state";
+import { LONGEST_DESCRIPTION, loadDescriptions, rememberFeeds, rememberedFeeds } from "./state";
 import type { Topic } from "./topic-words";
-import { guessTopics } from "./topics";
+import { LIKELY, guessTopics } from "./topics";
+import type { PageChannel } from "./youtube-data";
 
 export interface TopicChannels {
   topic: Topic;
@@ -18,6 +19,32 @@ export async function guessFromSaved(channels: ChannelRef[]) {
   const guess = ({ id, name }: ChannelRef, videos = feeds[id] ?? []): Topic[] =>
     guessTopics({ name, description: descriptions[id], titles: videos.map(({ title }) => title) });
   return { feeds, guess };
+}
+
+export interface LikelyTopics {
+  sure: Topic[];
+  // Also has less certain ones.
+  likely: Topic[];
+}
+
+const LONGEST_PAUSE = 1500;
+
+// For the menu of one channel, which stays empty until this is done.
+export async function likelyTopics(
+  { id, name, description }: PageChannel,
+  read: (channel: ChannelRef) => Promise<Feed>,
+): Promise<LikelyTopics> {
+  const [descriptions, feeds] = await Promise.all([loadDescriptions(), rememberedFeeds([{ id, name }])]);
+  const guess = (videos: { title: string }[] = []): LikelyTopics => {
+    const about = description?.slice(0, LONGEST_DESCRIPTION) ?? descriptions[id];
+    const evidence = { name, description: about, titles: videos.map(({ title }) => title) };
+    return { sure: guessTopics(evidence), likely: guessTopics(evidence, LIKELY) };
+  };
+  const topics = guess(feeds[id]);
+  if (topics.sure.length > 0 || feeds[id]) return topics;
+  const tooLong = new Promise<null>((resolve) => setTimeout(() => resolve(null), LONGEST_PAUSE));
+  const feed = await Promise.race([read({ id, name }).catch(() => null), tooLong]);
+  return feed ? guess(feed.videos) : topics;
 }
 
 export function byTopic(channels: ChannelRef[], guess: (channel: ChannelRef) => Topic[]): TopicChannels[] {
