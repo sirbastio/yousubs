@@ -37,8 +37,9 @@ export function VideoMenuButton({ video }: { video: Video }) {
     setLoading(true);
     const menu = await readMenu(video).catch(() => null);
     setLoading(false);
-    const { activeElement } = button.getRootNode() as ShadowRoot;
-    if (activeElement !== button) return;
+    // Someone who has gone on to something else doesn't want a menu any more. Not every click moves the focus here.
+    const focused = (button.getRootNode() as ShadowRoot).activeElement ?? document.activeElement;
+    if (!button.isConnected || (focused !== button && focused !== document.body)) return;
     if (!menu || !askYouTube("menu", { id: video.id, menu })) showMessage("Couldn't open YouTube's menu. Try again.");
   };
   return (

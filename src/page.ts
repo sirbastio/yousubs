@@ -167,8 +167,10 @@ answerQuestions({
     const button = find("#yousubs-view")?.shadowRoot?.querySelector<HTMLElement>(`[data-menu-of="${CSS.escape(id)}"]`);
     if (!menu || !button || !controller?.handleCommandWithCommandHandler) return false;
     controller.handleCommandWithCommandHandler(menu, button);
-    // YouTube can't find the way back into the shadow root for the keyboard. A box the menu opened keeps the focus.
-    const goBack = () => setTimeout(() => document.activeElement === document.body && button.focus({ preventScroll: true }));
+    // YouTube can't find the way back into the shadow root for the keyboard. Someone who clicked elsewhere has moved on.
+    const goBack = ({ target }: Event) => {
+      if (target instanceof Element && target.contains(document.activeElement)) button.focus({ preventScroll: true });
+    };
     document.addEventListener("iron-overlay-closed", goBack, { once: true });
     return true;
   },
