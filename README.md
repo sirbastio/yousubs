@@ -41,7 +41,7 @@ Suggest groups, the numbers, the toolbar menu, saving to a file, and the options
 ## Good to know
 
 - **What it reads:** your YouTube subscriptions and watch history, to fill your groups and hide what you've seen. YouSubs has no server, so none of it reaches the developer. [PRIVACY.md](PRIVACY.md) has the full list.
-- **Adding a channel to a group never subscribes you**, and taking it out never unsubscribes you.
+- **Adding a channel to a group never subscribes you**, and removing it never unsubscribes you. Remove and Unsubscribe can both be undone for a few seconds.
 - **On a video by several creators**, Add to group asks which one.
 - **If you unsubscribe on YouTube**, an ungrouped channel goes too. For a grouped one, a small note asks whether to keep it.
 

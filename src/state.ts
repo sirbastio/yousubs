@@ -11,13 +11,18 @@ interface State {
   library: Library;
   avatars: Record<string, string>;
   lastUploads: Record<string, LastUpload>;
-  message: string | null;
+  message: Message | null;
   account: string | null;
   refreshes: Record<string, Refresh>;
   latest: Record<string, Latest>;
   groupsOpen: boolean;
   showShorts: boolean;
   watched: Record<string, Watched>;
+}
+
+export interface Message {
+  text: string;
+  undo?: () => void;
 }
 
 export interface Refresh {
@@ -60,6 +65,7 @@ let state: State = {
 };
 const listeners = new Set<() => void>();
 let messageTimer = 0;
+let unlessUndone: (() => void) | undefined;
 
 export function setState(change: Partial<State>): void {
   state = { ...state, ...change };
@@ -81,10 +87,19 @@ export function useYouSubs(): State {
   return state;
 }
 
-export function showMessage(message: string | null): void {
+// `otherwise` runs once the message goes away in any way but Undo.
+export function showMessage(text: string | null, choice?: { undo: () => void; otherwise?: () => void }): void {
   clearTimeout(messageTimer);
-  setState({ message });
-  if (message) messageTimer = window.setTimeout(() => setState({ message: null }), MESSAGE_TIME);
+  const before = unlessUndone;
+  unlessUndone = choice?.otherwise;
+  const undo = choice && (() => {
+    unlessUndone = undefined;
+    showMessage(null);
+    choice.undo();
+  });
+  setState({ message: text === null ? null : { text, undo } });
+  if (text !== null) messageTimer = window.setTimeout(() => showMessage(null), MESSAGE_TIME);
+  before?.();
 }
 
 async function loadLocal<T>(key: string): Promise<Record<string, T>> {

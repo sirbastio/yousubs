@@ -546,9 +546,19 @@ const scenarios = {
     await shot("filled");
     await page.route("**/youtubei/v1/subscription/unsubscribe*", (route) => route.fulfill({ json: {} }));
     await pretendSubscribedTo(page, [MKBHD]);
-    await on.view.getByRole("button", { name: `Unsubscribe from ${VERITASIUM.name}` }).click();
-    await on.view.getByRole("button", { name: "Unsubscribe", exact: true }).click();
-    await on.view.getByText("1 channel", { exact: true }).waitFor();
+    const toast = page.locator("#yousubs-overlay .toast");
+    const unsubscribe = async () => {
+      await on.view.getByRole("button", { name: `Unsubscribe from ${VERITASIUM.name}` }).click();
+      await on.view.getByRole("button", { name: "Unsubscribe", exact: true }).click();
+      await on.view.getByText("1 channel", { exact: true }).waitFor();
+    };
+    await unsubscribe();
+    await toast.getByRole("button", { name: "Undo" }).click();
+    await on.view.getByText("2 channels").waitFor();
+    await unsubscribe();
+    const asked = page.waitForRequest("**/youtubei/v1/subscription/unsubscribe*");
+    await toast.getByRole("button", { name: "Dismiss" }).click();
+    await asked;
     assert.deepEqual(await on.names("channels"), [MKBHD.name]);
   },
 

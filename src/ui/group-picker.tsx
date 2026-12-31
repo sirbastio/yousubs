@@ -209,7 +209,7 @@ export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
       class={`pill ${look}`}
       button={
         <>
-          {grouped ? <CheckIcon /> : <FolderIcon />}
+          {grouped ? look !== "small" && <CheckIcon /> : <FolderIcon />}
           <span class="pill-text">{grouped ?? "Add to group"}</span>
           <DownIcon />
         </>

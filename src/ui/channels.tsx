@@ -1,7 +1,8 @@
 import { useRef, useState } from "preact/hooks";
-import { type Channel, UNGROUPED, setMembership } from "../library";
+import { type Channel, UNGROUPED } from "../library";
+import { removeFromGroup } from "../remove-from-group";
 import { searchFor, toggleShown } from "../search";
-import { changeLibrary, useYouSubs } from "../state";
+import { useYouSubs } from "../state";
 import { ChannelAvatar } from "./channel-avatar";
 import { AddSelectedButton, AddToGroupButton } from "./group-picker";
 import { InactiveMark, useLastUploads } from "./inactive-mark";
@@ -69,10 +70,10 @@ export function Channels({ channels, view, search }: Props) {
             <button
               type="button"
               class="text-button"
-              aria-label={`Take ${channel.name} out of this group`}
-              onClick={() => changeLibrary((library) => setMembership(library, channel, view, false))}
+              aria-label={`Remove ${channel.name} from this group`}
+              onClick={() => void removeFromGroup(channel, view)}
             >
-              Take out
+              Remove
             </button>
           )}
           {view === UNGROUPED && account && channel.subscribedBy.includes(account) && (

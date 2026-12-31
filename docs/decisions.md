@@ -2,7 +2,9 @@
 
 ## Groups are separate from YouTube subscriptions
 
-Adding a channel to a group never subscribes to it, and taking it out never unsubscribes. The one thing YouSubs changes in a YouTube account is a subscription the user ends with the Unsubscribe button in Ungrouped, after confirming.
+Adding a channel to a group never subscribes to it, and removing it never unsubscribes. The one thing YouSubs changes in a YouTube account is a subscription the user ends with the Unsubscribe button in Ungrouped, after confirming.
+
+Remove and Unsubscribe both show a message with Undo for 8 seconds. YouTube is only asked to unsubscribe when that message goes away, because subscribing again would lose the channel's bell setting. If the tab closes first, the user stays subscribed and the channel comes back to Ungrouped at the next refresh.
 
 That button hands YouTube's page the same command its own button uses, so YouTube sends the request and YouSubs never handles login details.
 
