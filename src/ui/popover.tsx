@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 const GAP = 8;
 
@@ -37,7 +37,8 @@ export function Popover({ label, class: className, button, children }: Props) {
     anchor.current!.popoverTargetElement = panel.current;
   }, []);
 
-  useEffect(() => {
+  // A plain effect is only cleaned up after the next paint, when a removed menu can still be placed once more.
+  useLayoutEffect(() => {
     if (!open) return;
     place();
     const resized = new ResizeObserver(place);
