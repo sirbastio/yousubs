@@ -54,17 +54,19 @@ The search box filters what YouSubs has already loaded and asks YouTube nothing.
 
 ## Topics are guessed from words, in the browser
 
-Suggest groups compares word lists with a channel's name, its short description on YouTube's subscriptions page if there is one, and its video titles. No AI service sees anyone's subscriptions, and this adds about 27 KB (13 KB compressed) to the script on YouTube pages, together with the screen itself. A guess needs enough evidence and a clear lead over the next topic. Otherwise the channel stays in Ungrouped, because a wrong guess costs more trust than a missing one.
+Suggest groups compares word lists with a channel's name, its short description on YouTube's subscriptions page if there is one, and its video titles. No AI service sees anyone's subscriptions, and this adds about 33 KB (16 KB compressed) to the script on YouTube pages, together with the screen itself. A guess needs enough evidence and a clear lead over the next topic. Otherwise the channel stays in Ungrouped, because a wrong guess costs more trust than a missing one.
 
 In December 2026 this was tried on 123 well-known channels it had not been tuned on. It placed 28% from names alone, 54% with descriptions and 72% with video titles too, and 94% to 98% of those were right. On 46 channels chosen to be hard it placed 41%, and 84% were right. The descriptions and titles were written from memory by the same author as the word lists, so expect less from real ones. The usual mistakes are channels that mix topics and names that mislead, such as Primitive Technology under Tech.
 
 The same month it was tried on 160 real channels found by searching YouTube for random dictionary words. It placed 38% with video titles, and 97% of those were right. Words were then added from its mistakes on half of them. On the other half it now places 46%, and 95% are right.
 
-A channel can fit several topics. The likeliest comes first in the Group menu. When what is saved doesn't settle it, the menu reads the channel's feed, for at most 1.5 seconds. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
+Eighteen topics such as Design, Engineering and Philosophy were added later that month, with more words for AI and Maths, after 3Blue1Brown and an AI channel got no suggestion. When a description names several topics, the one it names first counts for a little more. The words were tuned on 41 real channels. On 14 others, too few to give a rate, Suggest groups places 6 instead of 5, all rightly.
+
+A channel can fit several topics. The likeliest comes first in the Group menu. When what is saved doesn't settle it, the menu reads the channel's feed, or its page of uploads when the feed fails, for at most 2.5 seconds together. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
 
 The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
 
-Video titles matter most when there is no description. So for channels that nothing saved settles, pressing the button reads their public feeds, for at most 20 seconds, and shows how far it is. A new group is suggested from two channels up.
+Video titles matter most when there is no description. So for channels that nothing saved settles, pressing the button reads their public feeds, or their pages when those fail, for at most 20 seconds, and shows how far it is. A new group is suggested from two channels up.
 
 A group counts as being on a topic by its name, or by its icon if the name says nothing. A group on part of a topic, such as Football, doesn't get every sport.
 

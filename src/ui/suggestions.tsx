@@ -8,7 +8,7 @@ import { focusFirst } from "./focus";
 import { GroupIcon } from "./group-icon";
 import { IconPicker } from "./icon-picker";
 import { Popover } from "./popover";
-import { readFeed } from "./videos";
+import { readFeed, readPage } from "./videos";
 import { PILL, PILL_SMALL_FILLED } from "./looks";
 
 const FEWEST_FOR_A_NEW_GROUP = 2;
@@ -133,6 +133,7 @@ export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone:
     const leaving = new AbortController();
     void suggestTopics(channels, {
       read: (channel) => readFeed(channel, true),
+      readPage,
       onProgress: (read, total) => setReading({ read, total }),
       signal: leaving.signal,
     }).then(({ topics, unread }) => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { type Library, groupsOf } from "../library";
 import { type LikelyTopics, likelyTopics } from "../suggest";
 import type { PageChannel } from "../youtube-data";
-import { readFeed } from "./videos";
+import { readFeed, readUploads } from "./videos";
 
 const none: LikelyTopics = { sure: [], likely: [] };
 
@@ -12,7 +12,7 @@ export function useLikelyTopics(library: Library, channel: PageChannel): LikelyT
   const [topics, setTopics] = useState<LikelyTopics | undefined>(canSuggest ? undefined : none);
   useEffect(() => {
     if (!canSuggest) return;
-    likelyTopics(channel, readFeed)
+    likelyTopics(channel, readFeed, readUploads)
       .then(setTopics)
       .catch(() => setTopics(none));
   }, []);

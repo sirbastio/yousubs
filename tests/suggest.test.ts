@@ -31,10 +31,13 @@ beforeEach(async () => {
   await saveLibrary(() => importSubscriptions({ groups: [], channels: {} }, "a", channels, true));
 });
 
+const noPage = () => Promise.reject(new Error("no page"));
+
 const suggest = async (read: (id: string) => Promise<Feed>) => {
   const progress: string[] = [];
   const { topics, unread } = await suggestTopics(channels, {
     read: ({ id }) => read(id),
+    readPage: noPage,
     onProgress: (read, total) => progress.push(`${read}/${total}`),
     signal: new AbortController().signal,
   });
@@ -89,17 +92,25 @@ test("the Group button reads a channel's feed when its name doesn't settle the t
     })),
     complete: true,
   }));
-  const { sure, likely } = await likelyTopics(andrew, read);
+  const { sure, likely } = await likelyTopics(andrew, read, noPage);
   expect(sure).toEqual([]);
   expect(likely[0]?.name).toBe("Coding");
 
   read.mockClear();
-  const about = await likelyTopics({ ...andrew, description: "Software engineer sharing coding tips." }, read);
+  const about = await likelyTopics({ ...andrew, description: "Software engineer sharing coding tips." }, read, noPage);
   expect(about.sure[0]?.name).toBe("Coding");
   expect(read).not.toHaveBeenCalled();
 });
 
-test("a feed that fails leaves no suggestion", async () => {
-  const topics = await likelyTopics({ id: "x", name: "Quiet", avatar: null }, () => Promise.reject(new Error("no")));
+test("a feed that fails is made up for by the channel's page", async () => {
+  const titles = ["Chess openings", "Best chess traps", "My chess set"];
+  const readPage = async () => titles.map((title) => video(title, "chess"));
+  const failing = () => Promise.reject(new Error("503"));
+  const { sure } = await likelyTopics({ id: "chess", name: "Knight Moves", avatar: null }, failing, readPage);
+  expect(sure[0]?.name).toBe("Chess");
+});
+
+test("a feed and a page that fail leave no suggestion", async () => {
+  const topics = await likelyTopics({ id: "x", name: "Quiet", avatar: null }, noPage, noPage);
   expect(topics).toEqual({ sure: [], likely: [] });
 });

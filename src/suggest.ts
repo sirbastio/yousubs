@@ -1,4 +1,4 @@
-import { type Feed, type FeedResult, loadFeeds } from "./feed";
+import { type Feed, type FeedResult, type Video, loadFeeds } from "./feed";
 import type { ChannelRef } from "./library";
 import { LONGEST_DESCRIPTION, loadDescriptions, rememberFeeds, rememberedFeeds } from "./state";
 import type { Topic } from "./topic-words";
@@ -27,12 +27,13 @@ export interface LikelyTopics {
   likely: Topic[];
 }
 
-const LONGEST_PAUSE = 1500;
+const LONGEST_PAUSE = 2500;
 
 // For the menu of one channel, which stays empty until this is done.
 export async function likelyTopics(
   { id, name, description }: PageChannel,
   read: (channel: ChannelRef) => Promise<Feed>,
+  readPage: (channel: ChannelRef) => Promise<Video[]>,
 ): Promise<LikelyTopics> {
   const [descriptions, feeds] = await Promise.all([loadDescriptions(), rememberedFeeds([{ id, name }])]);
   const guess = (videos: { title: string }[] = []): LikelyTopics => {
@@ -43,8 +44,13 @@ export async function likelyTopics(
   const topics = guess(feeds[id]);
   if (topics.sure.length > 0 || feeds[id]) return topics;
   const tooLong = new Promise<null>((resolve) => setTimeout(() => resolve(null), LONGEST_PAUSE));
-  const feed = await Promise.race([read({ id, name }).catch(() => null), tooLong]);
-  return feed ? guess(feed.videos) : topics;
+  // YouTube's feeds can fail for days. The channel's own page has the titles too.
+  const latest = read({ id, name })
+    .then(({ videos }) => videos)
+    .catch(() => readPage({ id, name }))
+    .catch(() => null);
+  const videos = await Promise.race([latest, tooLong]);
+  return videos ? guess(videos) : topics;
 }
 
 export function byTopic(channels: ChannelRef[], guess: (channel: ChannelRef) => Topic[]): TopicChannels[] {
@@ -63,6 +69,7 @@ export function byTopic(channels: ChannelRef[], guess: (channel: ChannelRef) => 
 
 interface Reading {
   read: (channel: ChannelRef) => Promise<Feed>;
+  readPage: (channel: ChannelRef) => Promise<Video[]>;
   onProgress: (read: number, total: number) => void;
   signal: AbortSignal;
 }
@@ -70,7 +77,7 @@ interface Reading {
 // Reads the feeds of the channels that what is saved doesn't settle, for as long as someone is likely to wait.
 export async function suggestTopics(
   channels: ChannelRef[],
-  { read, onProgress, signal }: Reading,
+  { read, readPage, onProgress, signal }: Reading,
 ): Promise<{ topics: TopicChannels[]; unread: number }> {
   const { feeds, guess } = await guessFromSaved(channels);
   const unsure = channels.filter((channel) => !feeds[channel.id] && guess(channel).length === 0);
@@ -83,7 +90,7 @@ export async function suggestTopics(
     };
     onProgress(0, unsure.length);
     const stopped = new Promise<void>((resolve) => stop.addEventListener("abort", () => resolve()));
-    await Promise.race([loadFeeds(unsure, read, { onProgress: keep, signal: stop }), stopped]);
+    await Promise.race([loadFeeds(unsure, read, { readPage, onProgress: keep, signal: stop }), stopped]);
     if (Object.keys(latest.fresh).length > 0) await rememberFeeds(latest.fresh).catch(() => {});
   }
   return {

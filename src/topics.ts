@@ -10,6 +10,8 @@ export interface Evidence {
 
 const NAME = { strong: 5, weak: 2 };
 const DESCRIPTION = { strong: 3, weak: 1 };
+// Among several topics, a description tends to name the main one first: "math, or adjacent fields like physics".
+const NAMED_FIRST = 1;
 const ALL_TITLES = { strong: 6, weak: 2 };
 const FEWEST_TITLES = 3;
 interface Certainty {
@@ -59,14 +61,18 @@ const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{L
 export function guessTopics({ name, description = "", titles = [] }: Evidence, { enough, lead } = SURE): Topic[] {
   if (MADE_FOR_MUSIC.test(name)) return topics.filter((topic) => topic.name === "Music");
   const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
+  const places = finders().map(({ strong }) => texts.description.search(strong));
+  const named = places.filter((place) => place >= 0);
+  const earliest = named.length > 1 ? Math.min(...named) : undefined;
   const ranked = finders()
-    .map(({ topic, strong, weak }) => {
+    .map(({ topic, strong, weak }, index) => {
       const score = (text: string, worth: typeof NAME) => count(strong, text) * worth.strong + count(weak, text) * worth.weak;
       const ofTitles = texts.titles.map((title) =>
         count(strong, title) > 0 ? ALL_TITLES.strong : count(weak, title) > 0 ? ALL_TITLES.weak : 0,
       );
       const fromTitles = ofTitles.reduce((sum, one) => sum + one, 0) / Math.max(FEWEST_TITLES, titles.length);
-      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + fromTitles };
+      const first = places[index] === earliest ? NAMED_FIRST : 0;
+      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + first + fromTitles };
     })
     .sort((a, b) => b.score - a.score);
   const [first, second] = ranked;
