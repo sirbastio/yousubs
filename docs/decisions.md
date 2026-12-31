@@ -147,7 +147,7 @@ The list is copied rather than read afresh each time because YouTube has no quic
 
 That page may stop at 200 channels, and nothing on it says so. Sorted A-Z, it sends 100 and promises the rest. So when a list is cut off, YouSubs asks for the A-Z order and then for each next part. It gives YouTube's own code the request to send, as with unsubscribing, because sending it from YouSubs would mean building a login token from the user's cookies.
 
-YouTube remembers the order asked for last, also when that is a later part of A-Z. So at the end YouSubs asks for the order the user had, after two seconds, because YouTube ignores a change that follows the last one within about a second. It saves that order first and forgets it only once the page is seen in another order than A-Z, so a tab that closes halfway is put right on the next visit. All this happens after subscribing or unsubscribing and otherwise at most once an hour, and not while the user has that page open, where the list would change under them.
+YouTube remembers the order asked for last, also when that is a later part of A-Z. So at the end, once the channels are saved and shown, YouSubs asks for the order the user had, after two seconds, because YouTube ignores a change that follows the last one within about a second. It saves that order first and forgets it only once the page is seen in another order than A-Z, so a tab that closes halfway is put right on the next visit. All this happens after subscribing or unsubscribing and otherwise at most once an hour, and not while the user has that page open, where the list would change under them.
 
 ## Groups sits inside YouTube's Subscriptions block
 

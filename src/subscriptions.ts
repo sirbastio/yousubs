@@ -55,6 +55,8 @@ interface Asking {
   // Set when an earlier visit ended before it could go back.
   goBackTo?: number;
   onSwitch: (from: number) => Promise<void>;
+  // Comes before going back, so that nobody waits for that to see their channels.
+  onRead: (list: SubscriptionList) => Promise<void>;
   pause?: number;
 }
 
@@ -67,13 +69,13 @@ export const stillOwed = ({ orders }: SubscriptionList, goBackTo: number | undef
 export async function readRest(
   list: SubscriptionList,
   sidebar: string[],
-  { ask, goBackTo, onSwitch, pause = BEFORE_GOING_BACK }: Asking,
-): Promise<SubscriptionList> {
+  { ask, goBackTo, onSwitch, onRead, pause = BEFORE_GOING_BACK }: Asking,
+): Promise<void> {
   const { orders } = list;
   const chosen = goBackTo ?? orders.findIndex((order) => order.chosen);
   const alphabetical = orders.length - 1;
   const switches = !list.next;
-  if (switches && (chosen < 0 || chosen === alphabetical)) return list;
+  if (switches && (chosen < 0 || chosen === alphabetical)) return onRead(list);
   if (switches) await onSwitch(chosen);
 
   const channels = new Map(list.channels.map((channel) => [channel.id, channel]));
@@ -89,12 +91,15 @@ export async function readRest(
     next = found.next ?? next;
   }
   const before = switches || goBackTo !== undefined ? orders[chosen] : undefined;
-  if (before) {
-    await new Promise((resolve) => setTimeout(resolve, pause));
-    await ask(before.token);
-  }
+  const waited = new Promise((resolve) => setTimeout(resolve, before ? pause : 0));
   const complete = finished && readable && sidebar.every((id) => channels.has(id));
-  return { ...list, channels: [...channels.values()], complete, cutOff: !finished, goBackTo: before && chosen };
+  const whole = { ...list, channels: [...channels.values()], complete, cutOff: !finished, goBackTo: before && chosen };
+  try {
+    await onRead(whole);
+  } finally {
+    await waited;
+    if (before) await ask(before.token);
+  }
 }
 
 export function readLatestVideos(html: string): { account: string; videos: ListedVideo[] } | null {
