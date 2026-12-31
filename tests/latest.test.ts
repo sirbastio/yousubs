@@ -42,6 +42,17 @@ describe("which groups have new videos", () => {
     expect(lit(withList(pinned, groups, [video("live"), video("new"), ...older], 2))).toEqual(["g1"]);
   });
 
+  test("a live video counts only when live videos are shown, and again once it has ended", () => {
+    const live = { ...video("live"), isLive: true as const };
+    const next = withList(first, groups, [live, ...older], 2);
+    const count = (latest: Latest, showLive: boolean) => newVideosIn(latest, library, ["g1"], showLive).count;
+    expect([count(next, false), count(next, true)]).toEqual([0, 1]);
+    const opened = withSeen(next, "g1", [live, ...older], false);
+    expect(count(withList(opened, groups, [video("live"), ...older], 3), false)).toBe(1);
+    const watching = withSeen(next, "g1", [live, ...older], true);
+    expect(count(withList(watching, groups, [video("live"), ...older], 3), false)).toBe(0);
+  });
+
   test("a deleted video doesn't make older ones new", () => {
     expect(lit(withList(first, groups, older.slice(3), 2))).toEqual([]);
   });

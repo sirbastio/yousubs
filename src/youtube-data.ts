@@ -126,7 +126,8 @@ export function videosFromPage(data: unknown): ListedVideo[] {
       const avatar = at(about, "image", "decoratedAvatarViewModel", "rendererContext", "commandContext", "onTap");
       const rows = at(about, "metadata", "contentMetadataViewModel", "metadataRows");
       const name = at(rows, 0, "metadataParts", 0, "text", "commandRuns", 0, "onTap");
-      return { id: at(lockup, "contentId"), channel: at(avatar, ...link) ?? at(name, ...link) };
+      const { isLive } = lengthOf(lockup);
+      return { id: at(lockup, "contentId"), channel: at(avatar, ...link) ?? at(name, ...link), ...(isLive && { isLive }) };
     })
     .filter(
       (video): video is ListedVideo =>
@@ -159,17 +160,19 @@ export const shortsFromPage = (data: unknown): string[] =>
 
 const overlays = (card: unknown): unknown[] => list(at(card, "contentImage", "thumbnailViewModel", "overlays"));
 
-// Empty for a live or coming video, which has a word there instead.
-function lengthOf(card: unknown): { length?: string } {
-  const length = overlays(card)
+// A live or upcoming video has a word there instead, in the page's language.
+function lengthOf(card: unknown): { length?: string; isLive?: true } {
+  const badges = overlays(card)
     .flatMap((overlay) => list(at(overlay, "thumbnailBottomOverlayViewModel", "badges")))
     .map((badge) => at(badge, "thumbnailBadgeViewModel", "text"))
-    .find((text): text is string => typeof text === "string" && LENGTH.test(text));
-  return length ? { length } : {};
+    .filter((text): text is string => typeof text === "string" && text !== "");
+  const length = badges.find((text) => LENGTH.test(text));
+  if (length) return { length };
+  return badges.length > 0 ? { isLive: true } : {};
 }
 
 // The playlist of a channel's uploads, in English. It says how long ago each one came out, not when, and doesn't say
-// which are Shorts.
+// which are Shorts. Live and upcoming videos have no date yet.
 export function uploadsFromPage(data: unknown, shorts: string[], channel: ChannelRef, now: number): Video[] {
   return videoCards(data).flatMap((card) => {
     const about = at(card, "metadata", "lockupMetadataViewModel");
@@ -180,15 +183,16 @@ export function uploadsFromPage(data: unknown, shorts: string[], channel: Channe
     const views = facts.map((fact) => VIEWS.exec(fact)).find((found) => found);
     const id = at(card, "contentId");
     const title = at(about, "title", "content");
-    if (!age || typeof id !== "string" || typeof title !== "string") return [];
+    const shown = lengthOf(card);
+    if ((!age && !shown.isLive) || typeof id !== "string" || typeof title !== "string") return [];
     return [
       {
         id,
         title,
-        published: now - Number(age[1]) * LENGTHS[age[2]!]!,
+        published: age ? now - Number(age[1]) * LENGTHS[age[2]!]! : now,
         views: views ? Math.round(Number(views[1]!.replaceAll(",", "")) * (SIZES[views[2] ?? ""] ?? 1)) : 0,
         isShort: shorts.includes(id),
-        ...lengthOf(card),
+        ...shown,
         channel,
       },
     ];
@@ -208,6 +212,7 @@ export interface ListedCard {
   id: string;
   percent: number;
   length?: string;
+  isLive?: true;
 }
 
 export const listedCards = (data: unknown): ListedCard[] =>

@@ -3,9 +3,9 @@ import { currentState, onChange, start } from "./state";
 import { newCount } from "./wording";
 
 function showTotal(): void {
-  const { library, latest, refreshes } = currentState();
+  const { library, latest, refreshes, showLive } = currentState();
   const groupIds = library.groups.map(({ id }) => id);
-  const total = newVideosIn(latest[lastAccount(refreshes)], library, groupIds);
+  const total = newVideosIn(latest[lastAccount(refreshes)], library, groupIds, showLive);
   void chrome.action.setBadgeText({ text: total.count > 0 ? newCount(total) : "" });
 }
 

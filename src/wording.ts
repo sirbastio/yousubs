@@ -21,13 +21,24 @@ export function relativeTime(published: number, now: number): string {
   return unit ? `${Math.floor(age / unit[1])}${unit[0]} ago` : "just now";
 }
 
-export function nothingToShow(videos: Video[], unwatched: Video[], search = ""): string {
+// Unwatched videos are only missing when they are of a kind that is hidden.
+export function nothingToShow(
+  videos: Video[],
+  unwatched: Video[],
+  search = "",
+  isLive: (video: Video) => boolean = () => false,
+): string {
   if (videos.length === 0) return search ? `No videos match “${search}”.` : "No videos yet.";
   const everything = `You've watched everything${search ? ` that matches “${search}”` : ""}`;
   if (unwatched.length === 0) return search ? `${everything}.` : `${everything} here.`;
-  return videos.every((video) => video.isShort)
-    ? `Only Shorts ${search ? `match “${search}”` : "lately"}. Turn on Show Shorts in Options to see them.`
-    : `${everything} but the Shorts. Turn on Show Shorts in Options to see them.`;
+  const shorts = unwatched.some((video) => video.isShort);
+  const live = unwatched.some((video) => !video.isShort && isLive(video));
+  const kinds = [shorts && "Shorts", live && "live or upcoming videos"].filter(Boolean).join(" and ");
+  const switches = [shorts && "Show Shorts", live && "Show live and upcoming"].filter(Boolean).join(" and ");
+  const turnOn = `Turn on ${switches} in Options to see them.`;
+  return videos.every((video) => video.isShort || isLive(video))
+    ? `Only ${kinds} ${search ? `match “${search}”` : "lately"}. ${turnOn}`
+    : `${everything} but the ${kinds}. ${turnOn}`;
 }
 
 export function spaceUsed(bytes: number, quota: number): { percent: number; text: string } {

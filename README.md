@@ -23,13 +23,13 @@ Sort your channels into groups, right in YouTube's sidebar.
 | --- | --- |
 | **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves, to add them to a group or unsubscribe from them. Suggest groups sorts them by topic, for you to check and add. Add to group puts the ones that fit a channel first, or offers to create one. |
 | **Watch** | Open a group for its latest videos, newest first, with Shorts on a shelf of their own. Hold the mouse over a video to preview it, or press ⋯ for YouTube's own menu: queue, Watch later, playlists and more. |
-| **Hide** | Leave out videos you've already watched, and turn Shorts off. |
+| **Hide** | Leave out videos you've already watched, and turn Shorts off. Live and upcoming videos stay out until you turn them on. |
 | **Find** | Search inside a group. A blue number counts a group's new videos, and a moon marks channels with nothing new in six months. |
 | **Make it yours** | Pick from over 100 icons and drag groups into any order. |
 | **Share** | Send a group as a link. Anyone with YouSubs can add it as their own. |
 | **Take it with you** | Groups sync through Chrome, or save them to a file. Open any of them from the toolbar. |
 
-Suggest groups, the numbers, the toolbar menu, saving to a file, and the options menu for Hide watched and Shorts come with version 0.3.0, which is on its way to the store. The ⋯ menu and unsubscribing from many at once come after that.
+Suggest groups, the numbers, the toolbar menu, saving to a file, and the options menu for Hide watched and Shorts come with version 0.3.0, which is on its way to the store. The ⋯ menu, unsubscribing from many at once and hiding live videos come after that.
 
 <p align="center">
 <img src="docs/store/1-groups.png" width="49%" alt="Groups in YouTube's sidebar beside a group's videos">

@@ -207,7 +207,16 @@ describe("a channel's uploads in its playlist", () => {
     expect(uploads(card("short", "1 day ago"), card("v1", "1 day ago")).map((video) => video.isShort)).toEqual([true, false]);
   });
 
-  test("leave out videos that aren't out yet, and pages in another language", () => {
+  test("say which are live or upcoming, though those have no date", () => {
+    const live = card("live", undefined, "965 watching");
+    const badges = [{ thumbnailBadgeViewModel: { text: "LIVE" } }];
+    const contentImage = { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges } }] } };
+    const [video] = uploads({ lockupViewModel: { ...live.lockupViewModel, contentImage } });
+    expect(video).toMatchObject({ id: "live", isLive: true, published: now });
+    expect(video).not.toHaveProperty("length");
+  });
+
+  test("leave out videos without a date or a mark, and pages in another language", () => {
     expect(uploads(card("v1", "3 waiting", "Scheduled for 1/2/27"), card("v2", "5,6 Millionen Aufrufe", "vor 4 Tagen"))).toEqual([]);
   });
 });
@@ -239,7 +248,7 @@ describe("the videos on YouTube's own Subscriptions page", () => {
     const shelf = { richShelfRenderer: { contents: [card("shelved", "1:02:03")] } };
     expect(listedCards([card("part", "31:26", 40), card("live", "LIVE"), shelf])).toEqual([
       { id: "part", percent: 40, length: "31:26" },
-      { id: "live", percent: 0 },
+      { id: "live", percent: 0, isLive: true },
       { id: "shelved", percent: 0, length: "1:02:03" },
     ]);
   });

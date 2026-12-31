@@ -17,6 +17,7 @@ interface State {
   latest: Record<string, Latest>;
   groupsOpen: boolean;
   showShorts: boolean;
+  showLive: boolean;
   watched: Record<string, Watched>;
 }
 
@@ -41,6 +42,7 @@ const REFRESHES_KEY = "refreshes";
 const LATEST_KEY = "latest";
 const GROUPS_OPEN_KEY = "groupsOpen";
 const SHOW_SHORTS_KEY = "showShorts";
+const SHOW_LIVE_KEY = "showLive";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 const SAVE_LENGTHS_AFTER = 5000;
@@ -61,6 +63,7 @@ let state: State = {
   latest: {},
   groupsOpen: true,
   showShorts: true,
+  showLive: false,
   watched: {},
 };
 const listeners = new Set<() => void>();
@@ -112,7 +115,8 @@ export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
 export const loadLatest = () => loadLocal<Latest>(LATEST_KEY);
 export const loadWatched = () => loadLocal<Watched>(WATCHED_KEY);
 
-const isOn = async (key: string): Promise<boolean> => (await chrome.storage.local.get(key))[key] !== false;
+const isOn = async (key: string, atFirst = true): Promise<boolean> =>
+  ((await chrome.storage.local.get(key))[key] ?? atFirst) === true;
 
 export async function setGroupsOpen(groupsOpen: boolean): Promise<void> {
   setState({ groupsOpen });
@@ -122,6 +126,11 @@ export async function setGroupsOpen(groupsOpen: boolean): Promise<void> {
 export async function setShowShorts(showShorts: boolean): Promise<void> {
   setState({ showShorts });
   await chrome.storage.local.set({ [SHOW_SHORTS_KEY]: showShorts });
+}
+
+export async function setShowLive(showLive: boolean): Promise<void> {
+  setState({ showLive });
+  await chrome.storage.local.set({ [SHOW_LIVE_KEY]: showLive });
 }
 
 export async function saveRefresh(account: string, refresh: Refresh): Promise<void> {
@@ -139,11 +148,11 @@ export const changeLatest = (account: string, change: (before: Latest | undefine
   });
 
 export async function markSeen(groupId: string, shown: { id: string }[] = []): Promise<void> {
-  const { account, library, latest } = state;
+  const { account, library, latest, showLive } = state;
   const known = account && latest[account];
   if (!known || document.visibilityState !== "visible" || !library.groups.some(({ id }) => id === groupId)) return;
-  if (withSeen(known, groupId, shown) === known) return;
-  await changeLatest(account, (before) => withSeen(before ?? known, groupId, shown)).catch(() => {});
+  if (withSeen(known, groupId, shown, showLive) === known) return;
+  await changeLatest(account, (before) => withSeen(before ?? known, groupId, shown, showLive)).catch(() => {});
 }
 
 export const changeWatched = (change: (watched: State["watched"]) => State["watched"]): Promise<void> =>
@@ -166,6 +175,7 @@ export async function start(): Promise<void> {
       latest: await loadLatest(),
       groupsOpen: await isOn(GROUPS_OPEN_KEY),
       showShorts: await isOn(SHOW_SHORTS_KEY),
+      showLive: await isOn(SHOW_LIVE_KEY, false),
       watched: await loadWatched(),
     });
   chrome.storage.onChanged.addListener(async (changes, area) => {

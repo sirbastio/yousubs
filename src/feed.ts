@@ -7,6 +7,8 @@ export interface Video {
   views: number;
   isShort: boolean;
   length?: string;
+  // Only true for now, so it is never remembered.
+  isLive?: true;
   channel: ChannelRef;
 }
 
