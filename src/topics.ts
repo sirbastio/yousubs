@@ -10,6 +10,8 @@ export interface Evidence {
 
 const NAME = { strong: 5, weak: 2 };
 const DESCRIPTION = { strong: 3, weak: 1 };
+// Among several topics, a description tends to name the main one first: "math, or adjacent fields like physics".
+const NAMED_FIRST = 1;
 const ALL_TITLES = { strong: 6, weak: 2 };
 const FEWEST_TITLES = 3;
 interface Certainty {
@@ -59,14 +61,18 @@ const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{L
 export function guessTopics({ name, description = "", titles = [] }: Evidence, { enough, lead } = SURE): Topic[] {
   if (MADE_FOR_MUSIC.test(name)) return topics.filter((topic) => topic.name === "Music");
   const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
+  const places = finders().map(({ strong }) => texts.description.search(strong));
+  const named = places.filter((place) => place >= 0);
+  const earliest = named.length > 1 ? Math.min(...named) : undefined;
   const ranked = finders()
-    .map(({ topic, strong, weak }) => {
+    .map(({ topic, strong, weak }, index) => {
       const score = (text: string, worth: typeof NAME) => count(strong, text) * worth.strong + count(weak, text) * worth.weak;
       const ofTitles = texts.titles.map((title) =>
         count(strong, title) > 0 ? ALL_TITLES.strong : count(weak, title) > 0 ? ALL_TITLES.weak : 0,
       );
       const fromTitles = ofTitles.reduce((sum, one) => sum + one, 0) / Math.max(FEWEST_TITLES, titles.length);
-      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + fromTitles };
+      const first = places[index] === earliest ? NAMED_FIRST : 0;
+      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + first + fromTitles };
     })
     .sort((a, b) => b.score - a.score);
   const [first, second] = ranked;
@@ -76,13 +82,27 @@ export function guessTopics({ name, description = "", titles = [] }: Evidence, {
 
 export const guessTopic = (evidence: Evidence): Topic | null => guessTopics(evidence)[0] ?? null;
 
+const namedIn = (name: string) => finders().filter(({ names }) => count(names, simplify(name)) > 0);
+
+// As with Study or Favourites.
+export const saysNoTopic = (name: string): boolean => namedIn(name).length === 0 && !guessTopic({ name });
+
+// What groups are about by the channels in them, by group ID.
+export type Learned = Record<string, Topic[]>;
+
 // A group on part of a topic, such as Football, doesn't stand for all of it.
 function topicOf({ name, icon }: Group): Topic | undefined {
-  const named = finders().filter(({ names }) => count(names, simplify(name)) > 0);
+  const named = namedIn(name);
   if (named.length > 0) return named.length === 1 ? named[0]!.topic : undefined;
   return guessTopic({ name }) ? undefined : topics.find((topic) => topic.icon === icon);
 }
 
-export const groupOn = (groups: Group[], topic: Topic): Group | undefined =>
+export const groupOn = (groups: Group[], topic: Topic, learned: Learned = {}): Group | undefined =>
   groups.find(({ name }) => simplify(name.trim()) === simplify(topic.name)) ??
-  groups.find((group) => topicOf(group) === topic);
+  groups.find((group) => topicOf(group) === topic) ??
+  groups.find(({ id }) => learned[id]?.includes(topic));
+
+export const groupsOn = (groups: Group[], topic: Topic, learned: Learned): Group[] => {
+  const first = groupOn(groups, topic);
+  return [...(first ? [first] : []), ...groups.filter((group) => group !== first && learned[group.id]?.includes(topic))];
+};

@@ -41,7 +41,8 @@
 > - Grouped channels: IDs, names, memberships, 8-char SHA-256 YouTube account ID hashes (never raw IDs).
 >
 > chrome.storage.local (on-device only) saves:
-> - Subscriptions in no group: same details, short descriptions.
+> - Subscriptions in no group: same details.
+> - Short descriptions.
 > - Channel avatar URLs.
 > - Recent videos per channel (ID, title, publish time, views, length, Shorts flag).
 > - Last-upload/check timestamps (inactive markers).

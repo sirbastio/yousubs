@@ -225,13 +225,13 @@ export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
 
 export const loadDescriptions = () => loadLocal<string>(DESCRIPTIONS_KEY);
 
-// Only used to suggest a group, so a channel's description goes once it has one.
+// Only used to suggest groups: for the channel itself, and for others like the ones in its group.
 export const rememberDescriptions = (found: PageChannel[]): Promise<void> =>
   navigator.locks.request("yousubs-descriptions", async () => {
     const saved = await loadDescriptions();
     const read = found.map(({ id, description }) => [id, description?.slice(0, LONGEST_DESCRIPTION)]);
     const all = Object.entries({ ...saved, ...Object.fromEntries(read) });
-    const kept = all.filter(([id, text]) => text && state.library.channels[id]?.groupIds.length === 0);
+    const kept = all.filter(([id, text]) => text && state.library.channels[id]);
     if (kept.length === Object.keys(saved).length && kept.every(([id, text]) => saved[id] === text)) return;
     await chrome.storage.local.set({ [DESCRIPTIONS_KEY]: Object.fromEntries(kept) });
   });

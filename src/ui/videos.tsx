@@ -51,11 +51,11 @@ const fetchPlaylist = (kind: "UU" | "UUSH", { id }: ChannelRef) =>
   fetchPublicPage(`/playlist?list=${id.replace(/^UC/, kind)}`);
 
 // Enough for the lengths, and half of what telling the Shorts apart takes.
-const readUploads = createPageReader(async (channel) =>
+export const readUploads = createPageReader(async (channel) =>
   uploadsFromPage(await fetchPlaylist("UU", channel), [], channel, Date.now()),
 );
 
-const readPage = createPageReader(async (channel) => {
+export const readPage = createPageReader(async (channel) => {
   const [uploads, page] = await Promise.all([readUploads(channel), fetchPlaylist("UUSH", channel)]);
   const shorts = shortsFromPage(page);
   return uploads.filter(({ isLive }) => !isLive).map((video) => ({ ...video, isShort: shorts.includes(video.id) }));
