@@ -52,7 +52,7 @@
 
 **Host permission justification:**
 
-> YouSubs runs on www.youtube.com (no server) for its sidebar, Add to group, group/shared views, hover previews, YouTube's video menus, navigation and user-confirmed unsubscribes.
+> YouSubs runs on www.youtube.com (no server) for its sidebar, Group button, group/shared views, hover previews, YouTube's video menus, navigation and user-confirmed unsubscribes.
 >
 > On open pages, it reads:
 > - Channel/watch/Shorts/browse: channel IDs, names, avatars (incl. collaborators), video IDs/watch %, preview/menu commands.

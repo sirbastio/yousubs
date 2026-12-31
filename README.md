@@ -21,7 +21,7 @@ Sort your channels into groups, right in YouTube's sidebar.
 
 | | |
 | --- | --- |
-| **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves, to add them to a group or unsubscribe from them. Suggest groups sorts them by topic, for you to check and add. Add to group puts the ones that fit a channel first, or offers to create one. |
+| **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves, to add them to a group or unsubscribe from them. Suggest groups sorts them by topic, for you to check and add. The Group button puts the ones that fit a channel first, or offers to create one. |
 | **Watch** | Open a group for its latest videos, newest first, with Shorts on a shelf of their own, or Trending for the ones doing better than usual for their channel. Hold the mouse over a video to preview it, or press ⋯ for YouTube's own menu: queue, Watch later, playlists and more. |
 | **Hide** | Leave out videos you've already watched, and turn Shorts off. Live and upcoming videos stay out until you turn them on. |
 | **Find** | Search inside a group. A blue number counts a group's new videos, and a moon marks channels with nothing new in six months. |
@@ -42,7 +42,7 @@ Suggest groups, the numbers, the toolbar menu, saving to a file, and the options
 
 - **What it reads:** your YouTube subscriptions and watch history, to fill your groups and hide what you've seen. YouSubs has no server, so none of it reaches the developer. [PRIVACY.md](PRIVACY.md) has the full list.
 - **Adding a channel to a group never subscribes you**, and removing it never unsubscribes you. Remove and Unsubscribe can both be undone for a few seconds.
-- **On a video by several creators**, Add to group asks which one.
+- **On a video by several creators**, Group asks which one.
 - **If you unsubscribe on YouTube**, an ungrouped channel goes too. For a grouped one, a small note asks whether to keep it.
 
 <details>

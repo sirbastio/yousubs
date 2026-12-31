@@ -161,6 +161,22 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .video-facts { display: flex; flex-wrap: wrap; column-gap: 8px; padding-top: 2px; }
 .video-facts a { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .video-facts a:hover { color: var(--yousubs-text); }
+/* As YouTube's own cards light up. Its preview player lies over the card without being in it, so :hover misses that, and
+   the slot is there while it plays. */
+.video, .short { position: relative; isolation: isolate; }
+.video::before, .short::before { content: ""; position: absolute; z-index: -1; inset: -12px; border-radius: 16px; background: var(--yousubs-chip); opacity: 0; transform: scale(0.9); transition: opacity 0.3s cubic-bezier(0.05, 0, 0, 1), transform 0.3s cubic-bezier(0.05, 0, 0, 1); pointer-events: none; }
+.short::before { border-radius: 12px; }
+:is(.video, .short):is(:hover, :has(slot))::before, .video:has(:focus-visible)::before { opacity: 1; transform: none; }
+/* Chrome before 123 keeps the neutral colour. */
+@supports (color: light-dark(red, red)) {
+  .video::before { background: var(--video-glow, var(--yousubs-chip)); }
+  .video:is(:hover, :has(slot, :focus-visible)) h3 { color: var(--video-text, inherit); }
+  .video:is(:hover, :has(slot, :focus-visible)) .video-facts { color: var(--video-quiet, var(--yousubs-quiet)); }
+  .video .video-facts a:hover { color: var(--video-text, var(--yousubs-text)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .video::before, .short::before { transform: none; transition: none; }
+}
 .shorts { grid-column: 1 / -1; }
 .shorts h2 { display: flex; align-items: center; gap: 8px; padding: 6px 8px 22px; }
 .shorts h2, .group-row h2 { font-family: "YouTube Marquee", Roboto, sans-serif; font-variation-settings: "wdth" 25; font-size: 20px; line-height: 28px; font-weight: 600; }

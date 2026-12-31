@@ -3,17 +3,17 @@ import { useEffect, useState } from "preact/hooks";
 import { askYouTube } from "../bridge";
 import type { Video } from "../feed";
 import { fetchPublicPage } from "../public-pages";
-import { movingPictures } from "../youtube-data";
+import { type CardColours, type HoverLook, hoverLooks } from "../youtube-data";
 
 const BEFORE_PLAYING = 100;
 const PLAYER = "[data-ytd-video-preview-hit-box]";
 
-const pictures = new Map<string, Promise<Record<string, string>>>();
+const looks = new Map<string, Promise<Record<string, HoverLook>>>();
 
-function movingPicture({ id, channel }: Video): Promise<string | undefined> {
-  const known = pictures.get(channel.id) ?? fetchPublicPage(`/channel/${channel.id}/videos`).then(movingPictures);
-  pictures.set(channel.id, known);
-  known.catch(() => pictures.delete(channel.id));
+function hoverLook({ id, channel }: Video): Promise<HoverLook | undefined> {
+  const known = looks.get(channel.id) ?? fetchPublicPage(`/channel/${channel.id}/videos`).then(hoverLooks);
+  looks.set(channel.id, known);
+  known.catch(() => looks.delete(channel.id));
   return known.then((found) => found[id]);
 }
 
@@ -56,7 +56,13 @@ function useHovered(card: RefObject<HTMLElement | null>): boolean {
   return hovered;
 }
 
-export function HoverPreview({ video, card }: { video: Video; card: RefObject<HTMLElement | null> }) {
+interface Props {
+  video: Video;
+  card: RefObject<HTMLElement | null>;
+  onColours?: (colours: CardColours) => void;
+}
+
+export function HoverPreview({ video, card, onColours }: Props) {
   const hovered = useHovered(card);
   const [picture, setPicture] = useState<string | null>(null);
   useEffect(() => {
@@ -70,8 +76,12 @@ export function HoverPreview({ video, card }: { video: Video; card: RefObject<HT
     root.host.append(place);
     const answer = askYouTube("play", { id: video.id, isShort: video.isShort });
     if (answer === "unknown" && !video.isShort) {
-      movingPicture(video).then(
-        (found) => !left && setPicture(found ?? null),
+      hoverLook(video).then(
+        (found) => {
+          if (left) return;
+          setPicture(found?.moving ?? null);
+          if (found?.colours) onColours?.(found.colours);
+        },
         () => {},
       );
     }

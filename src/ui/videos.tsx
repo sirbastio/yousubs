@@ -17,7 +17,7 @@ import { fetchPublicPage } from "../public-pages";
 import { rememberFeeds, rememberLengths, rememberedFeeds } from "../state";
 import type { Watched } from "../watched";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
-import { type ListedCard, WATCHED_FROM, shortsFromPage, uploadsFromPage } from "../youtube-data";
+import { type CardColours, type ListedCard, WATCHED_FROM, shortsFromPage, uploadsFromPage } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { useColumns } from "./columns";
 import { HoverPreview } from "./hover-preview";
@@ -74,16 +74,25 @@ interface CardProps {
   length?: string | undefined;
   percent: number;
   rank?: number | undefined;
+  colours?: CardColours | undefined;
 }
 
-export function VideoCard({ video, length, percent, rank }: CardProps) {
+const cardStyle = ({ glow, text, quiet }: CardColours) => ({
+  "--video-glow": glow,
+  "--video-text": text,
+  "--video-quiet": quiet,
+});
+
+export function VideoCard({ video, length, percent, rank, colours }: CardProps) {
   const to = { kind: "video", id: video.id } as const;
   const card = useRef<HTMLLIElement>(null);
+  const [found, setFound] = useState<CardColours>();
+  const shown = colours ?? found;
   return (
-    <li ref={card} class="video">
+    <li ref={card} class="video" style={shown && cardStyle(shown)}>
       <Link to={to} class="thumbnail" label={[rank && `Number ${rank}`, video.title, length].filter(Boolean).join(", ")}>
         <Thumbnail id={video.id} isShort={false} />
-        <HoverPreview video={video} card={card} />
+        <HoverPreview video={video} card={card} onColours={setFound} />
         {rank && <span class="rank">{rank}</span>}
         {length && <span class="length">{length}</span>}
         {percent > 0 && (
@@ -114,7 +123,7 @@ export function VideoCard({ video, length, percent, rank }: CardProps) {
   );
 }
 
-// YouTube loads its own Subscriptions page underneath, with the length and the red bar of its newest videos.
+// YouTube loads its own Subscriptions page underneath, with the length, red bar and colours of its newest videos.
 export function useListed(): Map<string, ListedCard> {
   const [listed, setListed] = useState(new Map<string, ListedCard>());
   useEffect(() => {
@@ -242,6 +251,7 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
       length={aboutOf(video).length}
       percent={percentOf(video.id)}
       rank={trending ? at + 1 : undefined}
+      colours={listed.get(video.id)?.colours}
     />
   ));
   if (shorts.length > 0) cards.splice(videosAboveShorts(columns), 0, <ShortsShelf key="shorts" shorts={shorts} />);

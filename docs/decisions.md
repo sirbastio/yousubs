@@ -50,7 +50,7 @@ Only an extension's background worker can set this number. The worker reads what
 
 ## Searching never loses a tick
 
-The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Add to group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
+The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
 
 ## Topics are guessed from words, in the browser
 
@@ -60,7 +60,7 @@ In December 2026 this was tried on 123 well-known channels it had not been tuned
 
 The same month it was tried on 160 real channels found by searching YouTube for random dictionary words. It placed 38% with video titles, and 97% of those were right. Words were then added from its mistakes on half of them. On the other half it now places 46%, and 95% are right.
 
-A channel can fit several topics. The likeliest comes first in Add to group. When what is saved doesn't settle it, Add to group reads the channel's feed, for at most 1.5 seconds. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
+A channel can fit several topics. The likeliest comes first in the Group menu. When what is saved doesn't settle it, the menu reads the channel's feed, for at most 1.5 seconds. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
 
 The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
 
@@ -158,6 +158,8 @@ Columns, spacing and text match YouTube's Subscriptions page as measured in Dece
 Colours and the basic text style come from the variables YouTube publishes to its own pages (`--yt-sys-…`), with fixed values as a fallback, so a change there shows here too. Its headings have no such variable, so their font, YouTube Marquee at its narrowest, is copied by hand.
 
 Buttons and tabs carry the class names of YouTube's own (`ytSpecButtonShapeNext…`, `ytChipShape…`), and YouSubs reads YouTube's rules for those from the page into its own part of it. YouTube's components themselves can't be used, because they only work with YouTube's data and code around them. If YouTube renames the classes, a plain look in a CSS layer takes over. The toolbar popup always has that look.
+
+A card lights up under the mouse or the keyboard as YouTube's do, in the colours YouTube picked for that video. They come with each card on the Subscriptions page underneath, so about the newest 110 videos have them at once. The channel page that is read for the moving picture has them for its latest 30, so an older video starts neutral and gets its colours about when it starts to move. The playlists have none, and YouSubs asks for nothing just for colours, so the rest stay neutral. YouTube gives Shorts no colours either, only a grey glow. Colours aren't remembered, because the page that brings them is read again anyway.
 
 The public feeds have no video lengths. They come from YouTube's own Subscriptions page, which is loaded underneath a group anyway, and for older videos from the channel's playlist page, once. Live videos have none.
 

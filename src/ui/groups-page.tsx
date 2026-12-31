@@ -47,7 +47,13 @@ function Newest({ channels, remembered, listed }: NewestProps) {
       ) : (
         <ul ref={list} class="videos" aria-label="Newest videos" aria-busy={near && !finished}>
           {videos.slice(0, columns).map((video) => (
-            <VideoCard key={video.id} video={video} length={aboutOf(video).length} percent={percentOf(video.id)} />
+            <VideoCard
+              key={video.id}
+              video={video}
+              length={aboutOf(video).length}
+              percent={percentOf(video.id)}
+              colours={listed.get(video.id)?.colours}
+            />
           ))}
           {videos.length === 0 &&
             Array.from({ length: columns }, (_, at) => <li key={at} class="video-coming" aria-hidden="true" />)}
@@ -79,7 +85,7 @@ function GroupRow({ group: { id, name, icon }, ...known }: RowProps) {
       {channels.length > 0 ? (
         <Newest channels={channels} {...known} />
       ) : (
-        <p class="quiet">No channels yet. Use the Add to group button on any channel or video.</p>
+        <p class="quiet">No channels yet. Use the Group button on any channel or video.</p>
       )}
     </section>
   );
