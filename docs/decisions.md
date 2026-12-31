@@ -145,6 +145,8 @@ YouTube deletes anything placed between its sidebar rows when it redraws them. T
 
 Columns, spacing and text match YouTube's Subscriptions page as measured in December 2026: one column, then two from 548 px of page width, three from 874 px and four from 1672 px.
 
+Colours and the basic text style come from the variables YouTube publishes to its own pages (`--yt-sys-…`), with fixed values as a fallback, so a change there shows here too. Its headings have no such variable, so their font, YouTube Marquee at its narrowest, is copied by hand.
+
 The public feeds have no video lengths. They come from YouTube's own Subscriptions page, which is loaded underneath a group anyway, and for older videos from the channel's playlist page, once. Live videos have none.
 
 ## Hovering uses YouTube's own player, with YouTube's own command

@@ -1,4 +1,4 @@
-:host { font-family: Roboto, Arial, sans-serif; font-size: 14px; line-height: 20px; color: var(--yousubs-text); }
+:host { font-family: var(--yousubs-font); font-size: var(--yousubs-font-size); line-height: var(--yousubs-line-height); color: var(--yousubs-text); }
 *, *::before, *::after { box-sizing: border-box; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; font-weight: 400; }
 ul { list-style: none; }
@@ -97,7 +97,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .group-page { max-width: 2896px; margin: 0 auto; padding: 38px 24px 24px; }
 .group-view header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 40px; }
 .heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-.group-view h1 { font-family: "YouTube Marquee", Roboto, sans-serif; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+.group-view h1 { font-family: "YouTube Marquee", Roboto, sans-serif; font-variation-settings: "wdth" 25; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 14px; }
 .chips { display: flex; gap: 12px; }
 .chip { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--yousubs-chip); font-weight: 500; }
@@ -146,7 +146,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .video-facts a { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .video-facts a:hover { color: var(--yousubs-text); }
 .shorts { grid-column: 1 / -1; }
-.shorts h2 { display: flex; align-items: center; gap: 8px; padding: 6px 8px 22px; font-family: "YouTube Marquee", Roboto, sans-serif; font-size: 20px; line-height: 28px; font-weight: 600; }
+.shorts h2 { display: flex; align-items: center; gap: 8px; padding: 6px 8px 22px; font-family: "YouTube Marquee", Roboto, sans-serif; font-variation-settings: "wdth" 25; font-size: 20px; line-height: 28px; font-weight: 600; }
 .shorts ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @container (min-width: 405px) { .shorts ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 662px) { .shorts ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
