@@ -36,7 +36,7 @@ export function Channels({ channels, view, search }: Props) {
       <p class="empty">
         {view === UNGROUPED
           ? "Nothing here. Subscriptions you haven't put in a group show up here by themselves."
-          : "No channels yet. Use the Add to group button on any channel or video."}
+          : "No channels yet. Use the Group button on any channel or video."}
       </p>
     );
   }

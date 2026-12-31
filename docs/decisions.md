@@ -50,7 +50,7 @@ Only an extension's background worker can set this number. The worker reads what
 
 ## Searching never loses a tick
 
-The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Add to group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
+The search box filters what YouSubs has already loaded and asks YouTube nothing. In Ungrouped, ticked channels stay ticked when a search hides them, so the user can search, tick, search again and add everything at once. The count and Group cover all ticked channels, and the count says how many aren't shown. The top tick box changes only the channels on screen.
 
 ## Topics are guessed from words, in the browser
 
@@ -60,7 +60,7 @@ In December 2026 this was tried on 123 well-known channels it had not been tuned
 
 The same month it was tried on 160 real channels found by searching YouTube for random dictionary words. It placed 38% with video titles, and 97% of those were right. Words were then added from its mistakes on half of them. On the other half it now places 46%, and 95% are right.
 
-A channel can fit several topics. The likeliest comes first in Add to group. When what is saved doesn't settle it, Add to group reads the channel's feed, for at most 1.5 seconds. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
+A channel can fit several topics. The likeliest comes first in the Group menu. When what is saved doesn't settle it, the menu reads the channel's feed, for at most 1.5 seconds. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
 
 The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
 
