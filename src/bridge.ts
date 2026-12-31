@@ -15,6 +15,8 @@ interface Questions {
   listed: { ask: null; answer: ListedCard[] };
   play: { ask: { id: string; isShort: boolean }; answer: "playing" | "unknown" | "off" };
   stop: { ask: null; answer: null };
+  // Without a menu, YouTube looks for the video on its own page.
+  menu: { ask: { id: string; menu?: unknown }; answer: boolean };
 }
 
 export type Answers = { [Q in keyof Questions]: (ask: Questions[Q]["ask"]) => Questions[Q]["answer"] };

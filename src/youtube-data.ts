@@ -244,6 +244,27 @@ export function playbackFromPage(data: unknown, id: string, isShort: boolean): P
   return inline ? { title, inline, open: at(player, "onSelect", "innertubeCommand") } : null;
 }
 
+const SHEET = ["showSheetCommand", "panelLoadingStrategy", "inlineContent", "sheetViewModel", "content", "listViewModel"];
+const ITEM_COMMAND = ["listItemViewModel", "rendererContext", "commandContext", "onTap", "innertubeCommand"];
+
+// Hide only takes a card off YouTube's own page, so in a group it would seem to do nothing.
+function withoutHide(command: unknown): unknown {
+  const menu = structuredClone(command);
+  const items = at(menu, ...SHEET, "listItems");
+  if (!Array.isArray(items)) return null;
+  const kept = items.filter((item) => at(item, ...ITEM_COMMAND, "feedbackEndpoint") === undefined);
+  items.splice(0, items.length, ...kept);
+  return kept.length > 0 ? menu : null;
+}
+
+// The commands with which YouTube's own cards open their menus.
+export function menuFromPage(data: unknown, id: string): unknown {
+  const video = videoCards(data, true).find((card) => at(card, "contentId") === id);
+  const button = at(video, "metadata", "lockupMetadataViewModel", "menuButton", "buttonViewModel");
+  const short = video ? undefined : lockups(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
+  return withoutHide(at(button, "onTap", "innertubeCommand") ?? at(short, "menuOnTap", "innertubeCommand"));
+}
+
 const linkedPage = (entry: unknown): unknown =>
   at(entry, "guideEntryRenderer", "navigationEndpoint", "browseEndpoint", "browseId");
 

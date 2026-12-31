@@ -2,7 +2,7 @@
 
 ## Groups are separate from YouTube subscriptions
 
-Adding a channel to a group never subscribes to it, and removing it never unsubscribes. The one thing YouSubs changes in a YouTube account is a subscription the user ends with the Unsubscribe button in Ungrouped, after confirming.
+Adding a channel to a group never subscribes to it, and removing it never unsubscribes. The one thing YouSubs itself changes in a YouTube account is a subscription the user ends with the Unsubscribe button in Ungrouped, after confirming.
 
 Remove and Unsubscribe both show a message with Undo for 8 seconds. YouTube is only asked to unsubscribe when that message goes away, because subscribing again would lose the channel's bell setting. If the tab closes first, the user stays subscribed and the channel comes back to Ungrouped at the next refresh.
 
@@ -144,6 +144,16 @@ YouTube has one preview player per page. An event inside the page opens it over 
 The command must be the one YouTube made for that video. A command without YouTube's marker also plays, but YouTube counts it as watching: tests showed an ad first, and the video landed in the watch history. YouTube refuses a marker it didn't make. So YouSubs only uses the commands on YouTube's Subscriptions page, which YouTube has already loaded underneath the group: about the newest 110 videos and a dozen Shorts. Those are rarely the Shorts a group shows, and YouTube's page of all new Shorts has no commands, so most Shorts stay still.
 
 Other videos show the moving picture YouTube itself uses on channel pages. Its address is signed, so YouSubs reads the channel's page, once per channel, only when the mouse is over such a video. If Inline playback is off in YouTube's settings, YouSubs shows neither.
+
+## The ⋯ menu is YouTube's own
+
+Each card on a YouTube page comes with the command that opens its menu. YouSubs hands that command to YouTube's page with its own ⋯ button as the place to open, so YouTube draws the menu and carries out what is pressed. The items follow the account and language, such as Download with Premium. YouSubs only puts the keyboard focus back on the button, because YouTube can't find it inside the shadow root.
+
+The Subscriptions page underneath a group has the command for only about the newest 110 videos, which can be few of a group's. For the others, YouSubs reads the channel's playlist of uploads or Shorts when ⋯ is pressed, once per channel until the page is reloaded. It takes about half a second. It is read signed in, unlike when a feed fails, because the items depend on the account. If a channel's many Shorts push a video out of the first 100 uploads, its playlist without Shorts has it.
+
+Hide is left out. It tells YouTube to take the video off its own Subscriptions page, and in a group nothing would seem to happen. YouTube's menu for Shorts has fewer items than the one for videos, and YouSubs doesn't add any.
+
+The mouse on ⋯ doesn't start the preview, and stops one that is playing.
 
 ## Refreshing keeps YouTube accounts apart
 
