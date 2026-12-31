@@ -4,7 +4,7 @@ import { unsubscribe } from "../unsubscribe";
 import { nameOrCount } from "../wording";
 import { focusFirst } from "./focus";
 import { Popover } from "./popover";
-import { DIALOG_BUTTON, DIALOG_BUTTON_STRONG, TEXT_BUTTON } from "./looks";
+import { DIALOG_BUTTON, DIALOG_BUTTON_STRONG, PILL_SMALL } from "./looks";
 
 interface Props {
   account: string;
@@ -16,7 +16,7 @@ interface Props {
 export function UnsubscribeButton({ account, channels, label, onDone }: Props) {
   const [busy, setBusy] = useState(false);
   return (
-    <Popover label={label} class={TEXT_BUTTON} button="Unsubscribe">
+    <Popover label={label} class={PILL_SMALL} button="Unsubscribe">
       {(close) => (
         <div class="confirm">
           <p>Unsubscribe from {nameOrCount(channels)}?</p>
