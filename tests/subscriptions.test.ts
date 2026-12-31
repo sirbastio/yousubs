@@ -1,15 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { readLatestVideos, readSubscriptions } from "../src/subscriptions";
+import { type SubscriptionList, readLatestVideos, readRest, readSubscriptions, stillOwed } from "../src/subscriptions";
 
 const id = (n: number) => `UC${String(n).padStart(22, "0")}`;
 const row = (n: number) => ({ channelRenderer: { channelId: id(n), title: { simpleText: `Channel ${n}` } } });
 const rows = (count: number) => Array.from({ length: count }, (_, n) => row(n));
 const ACCOUNT = `"DATASYNC_ID":"123||"`;
 
-function page(items: object[], { more = false, config = ACCOUNT } = {}): string {
+function page(items: object[], { more = false, config = ACCOUNT, header = {}, next = {} } = {}): string {
   const shelf = { shelfRenderer: { content: { expandedShelfContentsRenderer: { items } } } };
-  const contents = [{ itemSectionRenderer: { contents: [shelf] } }, ...(more ? [{ continuationItemRenderer: {} }] : [])];
-  const tabs = [{ tabRenderer: { content: { sectionListRenderer: { contents } } } }];
+  const contents = [{ itemSectionRenderer: { contents: [shelf] } }, ...(more ? [{ continuationItemRenderer: next }] : [])];
+  const tabs = [{ tabRenderer: { content: { sectionListRenderer: { contents, header } } } }];
   const data = JSON.stringify({ contents: { twoColumnBrowseResultsRenderer: { tabs } } });
   return `<html><script>ytcfg.set({${config}});</script><script>var ytInitialData = ${data};</script><script>x</script></html>`;
 }
@@ -37,7 +37,7 @@ describe("reading the subscriptions page", () => {
   });
 
   test("a list that promises more is incomplete", () => {
-    expect(readSubscriptions(page(rows(5), { more: true }), [])).toMatchObject({ complete: false, more: true });
+    expect(readSubscriptions(page(rows(5), { more: true }), [])).toMatchObject({ complete: false, cutOff: true });
   });
 
   test("a list missing a subscription the sidebar shows is incomplete", () => {
@@ -59,6 +59,96 @@ describe("reading the subscriptions page", () => {
     expect(readSubscriptions("<html>We're sorry</html>", [])).toBeNull();
     expect(readSubscriptions(page(rows(5), { config: "" }), [])).toBeNull();
     expect(readSubscriptions(`${ACCOUNT}<script>var ytInitialData = {broken};</script>`, [])).toBeNull();
+  });
+});
+
+describe("reading a list that YouTube cuts off", () => {
+  const goOn = (token: string) => ({ continuationEndpoint: { continuationCommand: { token } } });
+  const ORDERS = ["relevant", "new", "a-z"];
+  const header = (chosen: string) => ({
+    chips: ORDERS.map((token) => ({
+      listItemViewModel: { isSelected: token === chosen, onTap: { commands: [{}, { continuationCommand: { token } }] } },
+    })),
+  });
+  const part = (from: number, count: number, next?: string) => ({
+    actions: [{ items: [...rows(from + count).slice(from), ...(next ? [{ continuationItemRenderer: goOn(next) }] : [])] }],
+  });
+  const youTube = (parts: Record<string, unknown>) => {
+    const asked: string[] = [];
+    const switched: number[] = [];
+    const asking = {
+      ask: async (token: string) => (asked.push(token), parts[token] ?? null),
+      onSwitch: async (from: number) => void switched.push(from),
+      pause: 0,
+    };
+    return { asked, switched, asking };
+  };
+  const readAll = async (...[list, sidebar, asking]: [SubscriptionList, string[], ReturnType<typeof youTube>["asking"] & { goBackTo?: number }]) => {
+    let found: SubscriptionList | undefined;
+    await readRest(list, sidebar, { ...asking, onRead: async (whole) => void (found = whole) });
+    return found!;
+  };
+  const all = { "a-z": part(0, 100, "2"), "2": part(100, 100, "3"), "3": part(200, 100, "4"), "4": part(300, 100) };
+
+  test("finds all of 400 in the A-Z order, then goes back to the order the user had", async () => {
+    const { asked, switched, asking } = youTube({ ...all, relevant: part(0, 200) });
+    const first = readSubscriptions(page(rows(200), { header: header("relevant") }), [id(399)])!;
+    expect(first.cutOff).toBe(true);
+    const whole = await readAll(first, [id(399)], asking);
+    expect(whole).toMatchObject({ complete: true, cutOff: false, goBackTo: 0 });
+    expect(whole.channels).toHaveLength(400);
+    expect(asked).toEqual(["a-z", "2", "3", "4", "relevant"]);
+    expect(switched).toEqual([0]);
+  });
+
+  test("goes on from the page itself when the user already sorts A-Z, and leaves that order", async () => {
+    const { asked, switched, asking } = youTube(all);
+    const first = readSubscriptions(page(rows(100), { more: true, header: header("a-z"), next: goOn("2") }), [])!;
+    const whole = await readAll(first, [], asking);
+    expect(whole.channels).toHaveLength(400);
+    expect(asked).toEqual(["2", "3", "4"]);
+    expect(switched).toEqual([]);
+  });
+
+  test("goes back to the order an interrupted visit left", async () => {
+    const { asked, asking } = youTube({ ...all, new: part(0, 200) });
+    const first = readSubscriptions(page(rows(100), { more: true, header: header("a-z"), next: goOn("2") }), [])!;
+    await readAll(first, [], { ...asking, goBackTo: 1 });
+    expect(asked).toEqual(["2", "3", "4", "new"]);
+  });
+
+  test("a part that fails keeps what was found, never counts as complete, and still goes back", async () => {
+    const { asked, asking } = youTube({ "a-z": all["a-z"], "2": all["2"] });
+    const first = readSubscriptions(page(rows(200), { header: header("relevant") }), [])!;
+    const found = await readAll(first, [], asking);
+    expect(found).toMatchObject({ complete: false, cutOff: true, goBackTo: 0 });
+    expect(found.channels).toHaveLength(200);
+    expect(asked).toEqual(["a-z", "2", "3", "relevant"]);
+  });
+
+  test("going back is owed until the page shows another order than A-Z", () => {
+    const sorted = (chosen: string) => readSubscriptions(page(rows(3), { header: header(chosen) }), [])!;
+    expect(stillOwed(sorted("a-z"), 0)).toBe(0);
+    expect(stillOwed(sorted("relevant"), 0)).toBeUndefined();
+    expect(stillOwed(sorted("new"), 0)).toBeUndefined();
+  });
+
+  test("the list is ready before going back, and a problem with it doesn't stop that", async () => {
+    const { asked, asking } = youTube({ ...all, relevant: part(0, 200) });
+    const first = readSubscriptions(page(rows(200), { header: header("relevant") }), [])!;
+    const onRead = async () => {
+      expect(asked).toEqual(["a-z", "2", "3", "4"]);
+      throw new Error("storage is full");
+    };
+    await expect(readRest(first, [], { ...asking, onRead })).rejects.toThrow("storage is full");
+    expect(asked.at(-1)).toBe("relevant");
+  });
+
+  test("without the orders, nothing is asked", async () => {
+    const { asked, asking } = youTube(all);
+    const first = readSubscriptions(page(rows(200)), [])!;
+    expect(await readAll(first, [], asking)).toBe(first);
+    expect(asked).toEqual([]);
   });
 });
 
