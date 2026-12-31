@@ -8,6 +8,7 @@ import { AddSelectedButton, AddToGroupButton } from "./group-picker";
 import { InactiveMark, useLastUploads } from "./inactive-mark";
 import { Link } from "./link";
 import { UnsubscribeButton } from "./unsubscribe-button";
+import { PILL_SMALL, TEXT_BUTTON } from "./looks";
 
 interface Props {
   channels: Channel[];
@@ -35,7 +36,7 @@ export function Channels({ channels, view, search }: Props) {
       <p class="empty">
         {view === UNGROUPED
           ? "Nothing here. Subscriptions you haven't put in a group show up here by themselves."
-          : "No channels yet. Use the Add to group button on any channel or video."}
+          : "No channels yet. Use the Group button on any channel or video."}
       </p>
     );
   }
@@ -74,7 +75,7 @@ export function Channels({ channels, view, search }: Props) {
           {view !== UNGROUPED && (
             <button
               type="button"
-              class="text-button"
+              class={TEXT_BUTTON}
               aria-label={`Remove ${channel.name} from this group`}
               onClick={() => void removeFromGroup(channel, view)}
             >
@@ -82,7 +83,12 @@ export function Channels({ channels, view, search }: Props) {
             </button>
           )}
           {view === UNGROUPED && account && isSubscribed(channel) && (
-            <UnsubscribeButton account={account} channels={[channel]} label={`Unsubscribe from ${channel.name}`} />
+            <UnsubscribeButton
+              account={account}
+              channels={[channel]}
+              label={`Unsubscribe from ${channel.name}`}
+              class={TEXT_BUTTON}
+            />
           )}
         </li>
       ))}
@@ -117,6 +123,7 @@ export function Channels({ channels, view, search }: Props) {
               account={account}
               channels={selected.filter(isSubscribed)}
               label="Unsubscribe from selected channels"
+              class={PILL_SMALL}
               onDone={clearSelected}
             />
           )}

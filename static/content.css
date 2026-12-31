@@ -1,29 +1,34 @@
+/* YouTube's own colours and text styles, so a change there shows here too. The popup and import page have only the
+   values after the commas. */
 html {
-  --yousubs-page: #fff;
-  --yousubs-raised: #fff;
-  --yousubs-text: #0f0f0f;
-  --yousubs-quiet: #606060;
-  --yousubs-line: rgb(0 0 0 / 0.1);
-  --yousubs-chip: rgb(0 0 0 / 0.05);
-  --yousubs-chip-hover: rgb(0 0 0 / 0.1);
-  --yousubs-accent: #065fd4;
+  --yousubs-font: var(--yt-sys-typography-typestack--body-m-default--font-names, Roboto, Arial, sans-serif);
+  --yousubs-font-size: var(--yt-sys-typography-typestack--body-m-default--font-size, 14px);
+  --yousubs-line-height: var(--yt-sys-typography-typestack--body-m-default--line-height, 20px);
+  --yousubs-page: var(--yt-sys-color-baseline--base-background, #fff);
+  --yousubs-raised: var(--yt-sys-color-baseline--menu-background, #fff);
+  --yousubs-text: var(--yt-sys-color-baseline--text-primary, #0f0f0f);
+  --yousubs-quiet: var(--yt-sys-color-baseline--text-secondary, #606060);
+  --yousubs-line: var(--yt-sys-color-baseline--outline, rgb(0 0 0 / 0.1));
+  --yousubs-chip: var(--yt-sys-color-baseline--additive-background, rgb(0 0 0 / 0.05));
+  --yousubs-chip-hover: var(--yt-sys-color-baseline--mono-tonal-hover, rgb(0 0 0 / 0.1));
+  --yousubs-accent: var(--yt-sys-color-baseline--call-to-action, #065fd4);
   --yousubs-problem: #c00;
   --yousubs-switch: #717171;
-  --yousubs-toast: #0f0f0f;
-  --yousubs-toast-text: #f1f1f1;
+  --yousubs-toast: var(--yt-sys-color-baseline--inverted-background, #0f0f0f);
+  --yousubs-toast-text: var(--yt-sys-color-baseline--text-primary-inverse, #f1f1f1);
 }
 html[dark] {
-  --yousubs-page: #0f0f0f;
-  --yousubs-raised: #282828;
-  --yousubs-text: #f1f1f1;
-  --yousubs-quiet: #aaa;
-  --yousubs-line: rgb(255 255 255 / 0.2);
-  --yousubs-chip: rgb(255 255 255 / 0.1);
-  --yousubs-chip-hover: rgb(255 255 255 / 0.2);
-  --yousubs-accent: #3ea6ff;
+  --yousubs-page: var(--yt-sys-color-baseline--base-background, #0f0f0f);
+  --yousubs-raised: var(--yt-sys-color-baseline--menu-background, #282828);
+  --yousubs-text: var(--yt-sys-color-baseline--text-primary, #f1f1f1);
+  --yousubs-quiet: var(--yt-sys-color-baseline--text-secondary, #aaa);
+  --yousubs-line: var(--yt-sys-color-baseline--outline, rgb(255 255 255 / 0.2));
+  --yousubs-chip: var(--yt-sys-color-baseline--additive-background, rgb(255 255 255 / 0.1));
+  --yousubs-chip-hover: var(--yt-sys-color-baseline--mono-tonal-hover, rgb(255 255 255 / 0.2));
+  --yousubs-accent: var(--yt-sys-color-baseline--call-to-action, #3ea6ff);
   --yousubs-problem: #ff8983;
-  --yousubs-toast: #f1f1f1;
-  --yousubs-toast-text: #0f0f0f;
+  --yousubs-toast: var(--yt-sys-color-baseline--inverted-background, #f1f1f1);
+  --yousubs-toast-text: var(--yt-sys-color-baseline--text-primary-inverse, #0f0f0f);
 }
 #yousubs-button { display: inline-block; flex: none; margin-left: 8px; }
 #yousubs-view { flex: 1; min-width: 0; }

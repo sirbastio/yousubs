@@ -5,6 +5,7 @@ import { changeLibrary, newGroupId } from "../state";
 import { ChannelAvatar } from "./channel-avatar";
 import { GroupIcon } from "./group-icon";
 import { Link, openDestination } from "./link";
+import { PILL_FILLED } from "./looks";
 
 export function SharedGroupView({ code }: { code: string }) {
   const [group, setGroup] = useState<SharedGroup | null>();
@@ -30,7 +31,7 @@ export function SharedGroupView({ code }: { code: string }) {
             <h1>{group.name}</h1>
             <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
           </div>
-          <button type="button" class="pill filled push-right" onClick={add}>
+          <button type="button" class={`${PILL_FILLED} push-right`} onClick={add}>
             Add group
           </button>
         </header>

@@ -80,7 +80,7 @@ test("a description goes when its channel joins a group or leaves YouSubs", asyn
   expect(JSON.stringify(saved.sync)).not.toContain("xxx");
 });
 
-test("Add to group reads a channel's feed when its name doesn't settle the topic", async () => {
+test("the Group button reads a channel's feed when its name doesn't settle the topic", async () => {
   const andrew = { id: "andrew", name: "Andrew Smith", avatar: null };
   const read = vi.fn(async () => ({
     videos: ["How I would learn programming", "Day in the life of a developer", "I quit my job", "The best desk"].map((title) => ({

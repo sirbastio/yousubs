@@ -11,6 +11,7 @@ import { openDestination } from "./ui/link";
 import { SharedGroupView } from "./ui/shared-group-view";
 import { Sidebar } from "./ui/sidebar";
 import styles from "./ui/styles.css";
+import { readYouTubeStyles, youTubeStyles } from "./youtube-styles";
 
 const SHORTS_BAR = "ytd-page-manager > ytd-shorts:not([hidden]) yt-reel-channel-bar-view-model";
 const BUTTON_PLACES = [
@@ -29,7 +30,7 @@ function createHost(id: string) {
   const root = element.attachShadow({ mode: "open" });
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(styles);
-  root.adoptedStyleSheets = [sheet];
+  root.adoptedStyleSheets = [youTubeStyles, sheet];
   for (const type of ["keydown", "keypress", "keyup"]) {
     element.addEventListener(type, (event) => event.stopPropagation());
   }
@@ -94,6 +95,7 @@ function placeView(openView: string | null, shared: string | null): void {
 }
 
 function refresh(): void {
+  readYouTubeStyles();
   const openView = viewAt(location.href);
   const shared = sharedAt(location.href);
   placeButton();

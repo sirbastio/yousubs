@@ -6,6 +6,7 @@ import { focusFirst } from "./focus";
 import { GroupNameForm } from "./group-name-form";
 import { IconPicker } from "./icon-picker";
 import { openDestination } from "./link";
+import { DIALOG_BUTTON, DIALOG_BUTTON_STRONG } from "./looks";
 
 interface GroupMenuProps {
   group: Group;
@@ -43,12 +44,12 @@ export function GroupMenu({ group, open, canMove, close, onDeleted }: GroupMenuP
       <div class="confirm">
         <p>Delete “{group.name}”? Channels you subscribe to go back to Ungrouped.</p>
         <div class="form-actions">
-          <button ref={focusFirst} type="button" class="text-button" onClick={close}>
+          <button ref={focusFirst} type="button" class={DIALOG_BUTTON} onClick={close}>
             Cancel
           </button>
           <button
             type="button"
-            class="text-button strong"
+            class={DIALOG_BUTTON_STRONG}
             onClick={async () => {
               const deleted = await changeLibrary((library) => deleteGroup(library, group.id));
               if (!deleted) return;
