@@ -15,7 +15,7 @@ export const topics: Topic[] = [
     aka: "games gamers videogames juegos videojuegos jogos jeux spiele giochi oyun игры ゲーム 게임 游戏",
     icon: "gaming",
     strong:
-      "grand_theft_auto free_fire csgo pubg standoff_2 standoff2 splatoon crusader_kings europa_universalis fighting_game* rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр стандофф* ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
+      "grand_theft_auto counter_strike mario_party dark_souls free_fire csgo pubg standoff_2 standoff2 splatoon crusader_kings europa_universalis fighting_game* rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр стандофф* ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
     weak: "game steam twitch rpg dlc boss mods modded fifa lore streamer* juego jogo jeu spiel zocken gamer*",
   },
   {
@@ -23,7 +23,7 @@ export const topics: Topic[] = [
     aka: "musica musique musik muzik музыка 音楽 음악 音乐",
     icon: "music",
     strong:
-      "music musician* song songs album albums official_video official_audio official_mv lyric lyrics lyrical guitar* bassist drummer drums piano hip_hop lofi dj_set orchestra symphony concert* rapper vevo musica cancion* musique chanson* musik lieder sarki* muzik музыка песни موسيقى اغاني गाने संगीत 音楽 歌ってみた 음악 노래 音乐 歌曲",
+      "harp harpist* violin* cello cellist* flute saxophone* ukulele pianist* a_cappella acapella medley piano_cover guitar_cover jazz_cover metal_cover acoustic_cover original_soundtrack bgm ハープ ピアノ 演奏 弾いてみた music musician* song songs album albums official_video official_audio official_mv lyric lyrics lyrical guitar* bassist drummer drums piano hip_hop lofi dj_set orchestra symphony concert* rapper vevo musica cancion* musique chanson* musik lieder sarki* muzik музыка песни موسيقى اغاني गाने संगीत 音楽 歌ってみた 음악 노래 音乐 歌曲",
     weak: "cover covers tribute_band* feat audio visualiser records band bands bass beats remix live singer singing sing jazz rock metal rap techno house playlist visualizer mv dj track tracks tour melody chords ost video_oficial clip_officiel",
   },
   {

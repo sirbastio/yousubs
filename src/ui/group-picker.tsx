@@ -1,7 +1,8 @@
 import { useRef, useState } from "preact/hooks";
-import { type ChannelRef, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
+import { type ChannelRef, type Group, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
 import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state";
-import { groupsOn } from "../topics";
+import type { Topic } from "../topic-words";
+import { groupOn, groupsOn } from "../topics";
 import { nameOrCount } from "../wording";
 import type { PageChannel } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
@@ -13,6 +14,8 @@ import { useLikelyTopics } from "./likely-topics";
 import { PILL, PILL_SMALL, PILL_SMALL_FILLED } from "./looks";
 import { Popover } from "./popover";
 
+const MOST_NEW_GROUPS = 3;
+
 // Unlike focusFirst this scrolls, because a new group goes to the end of a list that may be long.
 const focusMade = (element: HTMLElement | null): void => element?.focus();
 
@@ -23,17 +26,28 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   const adding = useRef(false);
   const memberOf = groupsOf(library, channel.id).map((group) => group.id);
   const topics = useLikelyTopics(library, channel);
-  // A group made here joins the list where new ones go, unmarked.
+  const [madeFor, setMadeFor] = useState<Record<string, string>>({});
+  // Another group made here joins the list where new ones go, unmarked.
   const [before] = useState(library.groups);
   if (topics === undefined) return null;
-  const fitting = new Set(topics.likely.flatMap((topic) => groupsOn(before, topic, topics.learned).map(({ id }) => id)));
-  const first = [...fitting].flatMap((id) => library.groups.filter((group) => group.id === id));
-  const missing = topics.likely.some((topic) => groupsOn(library.groups, topic, topics.learned).length > 0) ? undefined : topics.sure[0];
-  const isNaming = naming ?? (library.groups.length === 0 && !missing);
+  // Likeliest first: the groups on a topic, or a new one for it.
+  let offers = MOST_NEW_GROUPS;
+  const suggested = new Set(
+    [...new Set([...topics.likely, ...topics.sure])].flatMap((topic): (Group | Topic)[] => {
+      const madeForIt = library.groups.filter(({ id }) => id === madeFor[topic.name]);
+      const groups = madeForIt.length > 0 ? madeForIt : groupsOn(before, topic, topics.learned);
+      if (groups.length > 0) return library.groups.filter(({ id }) => groups.some((group) => group.id === id));
+      return topics.sure.includes(topic) && !groupOn(library.groups, topic) && offers-- > 0 ? [topic] : [];
+    }),
+  );
+  const firstOffer = [...suggested].find((one) => !("id" in one));
+  const isNaming = naming ?? (library.groups.length === 0 && !firstOffer);
 
-  const createAndAdd = async (name: string, icon?: string) => {
+  const createAndAdd = async (name: string, topic?: Topic) => {
     const id = newGroupId();
+    const icon = topic?.icon;
     setMade(id);
+    if (topic) setMadeFor((madeFor) => ({ ...madeFor, [topic.name]: id }));
     const saved = await changeLibrary((library) =>
       setMembership(createGroup(library, { id, name, ...(icon && { icon }) }), channel, id, true),
     );
@@ -45,55 +59,58 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   return (
     <div class="picker">
       <p class="picker-title">Add {channel.name} to</p>
-      {library.groups.length > 0 && (
+      {(library.groups.length > 0 || firstOffer) && (
         <ul class="picker-groups">
-          {[...first, ...library.groups.filter((group) => !first.includes(group))].map((group) => (
-            <li key={group.id}>
-              <label class="picker-group">
-                <input
-                  ref={group.id === made ? focusMade : undefined}
-                  type="checkbox"
-                  checked={memberOf.includes(group.id)}
-                  onChange={async (event) => {
-                    const box = event.currentTarget;
-                    const member = box.checked;
-                    const saved = await changeLibrary((library) => setMembership(library, channel, group.id, member));
-                    if (saved) await rememberAvatars([channel]);
-                    else box.checked = !member;
+          {[...suggested, ...library.groups.filter((group) => !suggested.has(group))].map((group) =>
+            "id" in group ? (
+              <li key={group.id}>
+                <label class="picker-group">
+                  <input
+                    ref={group.id === made ? focusMade : undefined}
+                    type="checkbox"
+                    checked={memberOf.includes(group.id)}
+                    onChange={async (event) => {
+                      const box = event.currentTarget;
+                      const member = box.checked;
+                      const saved = await changeLibrary((library) => setMembership(library, channel, group.id, member));
+                      if (saved) await rememberAvatars([channel]);
+                      else box.checked = !member;
+                    }}
+                  />
+                  <GroupIcon icon={group.icon} />
+                  <span>{group.name}</span>
+                  {suggested.has(group) && <span class="suggested-mark quiet">Suggested</span>}
+                </label>
+              </li>
+            ) : (
+              <li key={group.name}>
+                <button
+                  ref={group === firstOffer && !made ? focusFirst : undefined}
+                  type="button"
+                  class="picker-new picker-suggested"
+                  aria-label={`Create ${group.name}, suggested`}
+                  onClick={async () => {
+                    if (adding.current) return;
+                    adding.current = true;
+                    await createAndAdd(group.name, group);
+                    adding.current = false;
                   }}
-                />
-                <GroupIcon icon={group.icon} />
-                <span>{group.name}</span>
-                {first.includes(group) && <span class="suggested-mark quiet">Suggested</span>}
-              </label>
-            </li>
-          ))}
+                >
+                  <PlusIcon />
+                  <GroupIcon icon={group.icon} />
+                  <span>{group.name}</span>
+                  <span class="suggested-mark quiet">Suggested</span>
+                </button>
+              </li>
+            ),
+          )}
         </ul>
-      )}
-      {missing && (
-        <button
-          ref={focusFirst}
-          type="button"
-          class="picker-new picker-suggested"
-          aria-label={`Create ${missing.name}, suggested`}
-          onClick={async () => {
-            if (adding.current) return;
-            adding.current = true;
-            await createAndAdd(missing.name, missing.icon);
-            adding.current = false;
-          }}
-        >
-          <PlusIcon />
-          <GroupIcon icon={missing.icon} />
-          <span>{missing.name}</span>
-          <span class="suggested-mark quiet">Suggested</span>
-        </button>
       )}
       {isNaming ? (
         <GroupNameForm action="Create" onSave={(name) => createAndAdd(name)} onDone={() => setNaming(false)} />
       ) : (
         <button
-          ref={missing || made ? undefined : focusFirst}
+          ref={firstOffer || made ? undefined : focusFirst}
           type="button"
           class="picker-new"
           onClick={() => setNaming(true)}

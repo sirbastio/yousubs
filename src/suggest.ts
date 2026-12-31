@@ -2,7 +2,7 @@ import { type Feed, type FeedResult, type Video, loadFeeds } from "./feed";
 import { type ChannelRef, type Library, channelsIn } from "./library";
 import { LONGEST_DESCRIPTION, loadDescriptions, rememberFeeds, rememberedFeeds } from "./state";
 import type { Topic } from "./topic-words";
-import { LIKELY, type Learned, guessTopics, saysNoTopic } from "./topics";
+import { ANY_SURE, LIKELY, type Learned, guessTopics, saysNoTopic } from "./topics";
 import type { PageChannel } from "./youtube-data";
 
 export interface TopicChannels {
@@ -59,7 +59,7 @@ export async function likelyTopics(
   const guess = (videos: { title: string }[] = []): LikelyTopics => {
     const about = description?.slice(0, LONGEST_DESCRIPTION) ?? descriptions[id];
     const evidence = { name, description: about, titles: videos.map(({ title }) => title) };
-    return { sure: guessTopics(evidence), likely: guessTopics(evidence, LIKELY) };
+    return { sure: guessTopics(evidence, ANY_SURE), likely: guessTopics(evidence, LIKELY) };
   };
   const topics = guess(feeds[id]);
   if (topics.sure.length > 0 || feeds[id]) return topics;

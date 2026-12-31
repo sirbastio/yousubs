@@ -14,11 +14,15 @@ const DESCRIPTION = { strong: 3, weak: 1 };
 const NAMED_FIRST = 1;
 const ALL_TITLES = { strong: 6, weak: 2 };
 const FEWEST_TITLES = 3;
+// A channel that does many things can still be about one of them.
+const OFTEN = { titles: 5, worth: 2 };
 interface Certainty {
   enough: number;
   lead: number;
 }
 const SURE: Certainty = { enough: 4, lead: 2 };
+// The Group menu offers new groups for all of these, and the user picks.
+export const ANY_SURE: Certainty = { enough: 4, lead: 1 };
 // Enough to put a group the user already has higher in a menu.
 export const LIKELY: Certainty = { enough: 2, lead: 1 };
 
@@ -61,18 +65,23 @@ const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{L
 export function guessTopics({ name, description = "", titles = [] }: Evidence, { enough, lead } = SURE): Topic[] {
   if (MADE_FOR_MUSIC.test(name)) return topics.filter((topic) => topic.name === "Music");
   const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
+  const music = finders().find(({ topic }) => topic.name === "Music")!;
+  // The Zelda theme on a harp is music, not gaming.
+  const played = texts.titles.map((title) => count(music.strong, title) > 0);
   const places = finders().map(({ strong }) => texts.description.search(strong));
   const named = places.filter((place) => place >= 0);
   const earliest = named.length > 1 ? Math.min(...named) : undefined;
   const ranked = finders()
     .map(({ topic, strong, weak }, index) => {
       const score = (text: string, worth: typeof NAME) => count(strong, text) * worth.strong + count(weak, text) * worth.weak;
-      const ofTitles = texts.titles.map((title) =>
-        count(strong, title) > 0 ? ALL_TITLES.strong : count(weak, title) > 0 ? ALL_TITLES.weak : 0,
-      );
+      const ofTitles = texts.titles.map((title, index) => {
+        if (count(strong, title) === 0) return count(weak, title) > 0 ? ALL_TITLES.weak : 0;
+        return played[index] && topic !== music.topic ? ALL_TITLES.weak : ALL_TITLES.strong;
+      });
       const fromTitles = ofTitles.reduce((sum, one) => sum + one, 0) / Math.max(FEWEST_TITLES, titles.length);
+      const often = ofTitles.filter((one) => one === ALL_TITLES.strong).length >= OFTEN.titles ? OFTEN.worth : 0;
       const first = places[index] === earliest ? NAMED_FIRST : 0;
-      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + first + fromTitles };
+      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + first + fromTitles + often };
     })
     .sort((a, b) => b.score - a.score);
   const [first, second] = ranked;
