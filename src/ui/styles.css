@@ -87,9 +87,10 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .side-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-count { margin-left: -16px; color: var(--yousubs-quiet); font-size: 12px; }
 .side-new { min-width: 16px; margin-right: -4px; padding: 0 4px; border-radius: 8px; background: var(--yousubs-accent); color: var(--yousubs-page); font-size: 11px; line-height: 16px; font-weight: 500; text-align: center; }
-.side-header { padding-right: 8px; }
-.side-header svg:last-child { rotate: 180deg; transition: rotate 0.2s; }
-.side-header[aria-expanded="true"] svg:last-child { rotate: none; }
+.side-header { position: relative; }
+.side-header .side-link { padding-right: 44px; }
+.side-arrow svg { rotate: 180deg; transition: rotate 0.2s; }
+.side-arrow[aria-expanded="true"] svg { rotate: none; }
 .side-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.2s, visibility 0.2s; }
 .side-fold.open { grid-template-rows: 1fr; visibility: visible; }
 .side-items { position: relative; min-width: 0; min-height: 0; margin-left: 15px; padding-left: 2px; overflow: clip; overflow-clip-margin: 4px; }
@@ -100,13 +101,14 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .arranging .side-row.aside-down { translate: 0 calc(100% + 2px); }
 .arranging .side-row.dragged { z-index: 1; translate: 0 var(--yousubs-drag); transition: none; cursor: grabbing; }
 .dragged .side-link { outline: none; background: linear-gradient(var(--yousubs-chip-hover) 0 0) var(--yousubs-page); cursor: inherit; }
-.side-more { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; opacity: 0; }
-.side-more:hover { background: var(--yousubs-chip); }
+.side-more, .side-arrow { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+.side-more { opacity: 0; }
+.side-more:hover, .side-arrow:hover { background: var(--yousubs-chip); }
 .side-more svg { width: 20px; height: 20px; }
 .side-row:hover .side-more, .side-more:focus-visible, .side-more[aria-expanded="true"] { opacity: 1; }
 .side-row:has(.side-more):hover .side-count, .side-row:has(.side-more:focus-visible, .side-more[aria-expanded="true"]) .side-count { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
-  .side-fold, .side-header svg, .arranging .side-row { transition: none; }
+  .side-fold, .side-arrow svg, .arranging .side-row { transition: none; }
 }
 
 .group-view { container-type: inline-size; min-height: 100vh; }
@@ -178,13 +180,23 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
   .video::before, .short::before { transform: none; transition: none; }
 }
 .shorts { grid-column: 1 / -1; }
-.shorts h2 { display: flex; align-items: center; gap: 8px; padding: 6px 8px 22px; font-family: "YouTube Marquee", Roboto, sans-serif; font-variation-settings: "wdth" 25; font-size: 20px; line-height: 28px; font-weight: 600; }
+.shorts h2 { display: flex; align-items: center; gap: 8px; padding: 6px 8px 22px; }
+.shorts h2, .group-row h2 { font-family: "YouTube Marquee", Roboto, sans-serif; font-variation-settings: "wdth" 25; font-size: 20px; line-height: 28px; font-weight: 600; }
 .shorts ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @container (min-width: 405px) { .shorts ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 662px) { .shorts ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (min-width: 890px) { .shorts ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @container (min-width: 1082px) { .shorts ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @container (min-width: 1880px) { .shorts ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.group-row { margin-top: 28px; }
+.group-row header { flex-wrap: nowrap; margin-bottom: 12px; }
+.group-row h2 { min-width: 0; }
+.group-row h2 a { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.group-row h2 span { min-width: 0; }
+.group-row .side-count { flex: none; margin: 0; }
+/* As tall as a video, so that the rows below stay out of sight, and unread, until they are near. */
+.video-coming { padding-bottom: 80px; }
+.video-coming::before { content: ""; display: block; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--yousubs-chip); }
 .short .thumbnail { border-radius: 8px; }
 .short .thumbnail img { aspect-ratio: 2 / 3; }
 .short-about { position: relative; margin-top: 8px; }

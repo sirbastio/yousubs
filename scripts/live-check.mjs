@@ -256,7 +256,7 @@ const scenarios = {
     const link = (name) => on.sidebar.locator("a", { hasText: name });
     const expectOrder = async (...names) => {
       await on.sidebar.locator(`li:nth-child(1) a:has-text("${names[0]}")`).waitFor();
-      assert.deepEqual(await on.sidebar.locator("a .side-name").allInnerTexts(), [...names, "Ungrouped"]);
+      assert.deepEqual(await on.sidebar.locator("li a .side-name").allInnerTexts(), [...names, "Ungrouped"]);
     };
     await expectOrder("One", "Two", "Three");
     await link("One").scrollIntoViewIfNeeded();

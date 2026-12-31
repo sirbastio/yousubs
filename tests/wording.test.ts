@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Video } from "../src/feed";
-import { newCount, nothingToShow, relativeTime, spaceUsed, viewCount } from "../src/wording";
+import { newCount, noTrending, nothingToShow, relativeTime, spaceUsed, viewCount } from "../src/wording";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 
@@ -58,6 +58,22 @@ test("an empty page says why it is empty", () => {
   expect(nothingToShow([regular, short], [regular, short], "", live)).toBe(
     "Only Shorts and live or upcoming videos lately. Turn on Show Shorts and Show live and upcoming in Options to see them.",
   );
+});
+
+test("a group's empty line of videos says why it is empty", () => {
+  const video = (isShort: boolean): Video => ({
+    id: "v",
+    title: "",
+    published: 0,
+    views: 0,
+    isShort,
+    channel: { id: "UCa", name: "A" },
+  });
+  const [regular, short] = [video(false), video(true)];
+  expect(noTrending([], [])).toBe("No videos yet.");
+  expect(noTrending([short], [short])).toBe("Only Shorts lately.");
+  expect(noTrending([regular, short], [short])).toBe("You've watched everything here.");
+  expect(noTrending([regular, short], [regular, short])).toBe("Only live or upcoming videos left.");
 });
 
 test("the number of new videos stays short, and says when there may be more", () => {

@@ -141,6 +141,16 @@ When the user sorts that page A-Z, YouTube sends 100 channels and loads the rest
 
 YouTube deletes anything placed between its sidebar rows when it redraws them. The Groups list is added to the end of the Subscriptions block instead, which YouTube leaves alone. Signed out, that block doesn't exist, so Groups gets a section of its own below the first one.
 
+## Groups opens a page, and only its arrow folds the list
+
+It works like YouTube's own Subscriptions row above it. The page has a row for each group, in the user's order, with one line of its trending videos, ranked as on the group's Trending tab and without the ones watched. The newest are one click away, in the group. Ungrouped isn't on it, because it is a list to sort and not something to watch. Shorts aren't either, because they need a shelf of their own.
+
+A group's videos count as seen only once the group itself is opened, because one line rarely shows all the new ones.
+
+Opening every group at once could mean hundreds of requests. So each row first shows the videos YouSubs remembers, and reads its channels' feeds only when it is within about a row of the screen. A row with nothing remembered is as tall as one with videos, or many would be near at once. A channel in several groups is read once, as elsewhere.
+
+Its address says `groups` where a group's ID would be. IDs are eight characters, so the two can't clash.
+
 ## The group page copies YouTube's own layout
 
 Columns, spacing and text match YouTube's Subscriptions page as measured in December 2026: one column, then two from 548 px of page width, three from 874 px and four from 1672 px.

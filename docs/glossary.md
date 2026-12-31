@@ -2,6 +2,7 @@
 
 - **Group**: a named set of channels the user makes. A channel can be in several.
 - **Ungrouped**: every channel the user subscribes to that is in no group. It always exists and can't be renamed or deleted.
+- **Groups page**: a page with a row for each group, showing its trending videos. It opens from Groups in the sidebar.
 - **Refresh**: reading the user's YouTube subscriptions and adding channels YouSubs doesn't have yet to Ungrouped. It happens by itself.
 - **Inactive**: a channel with no upload in the last six months, or none at all.
 - **Trending**: a group's latest videos, ranked by how well each does for its channel and how new it is.
