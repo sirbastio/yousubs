@@ -10,7 +10,7 @@ import { useColumns } from "./columns";
 import { GroupCount } from "./group-count";
 import { GroupIcon } from "./group-icon";
 import { Link } from "./link";
-import { NotLoaded } from "./loading";
+import { ComingVideos, NotLoaded, useLoadingBar } from "./loading";
 import { MoreWhenNear, VideoCard, useFeeds, useLengths, useListed, usePercent } from "./videos";
 
 // About a row, so that a visit reads few groups that are never looked at.
@@ -38,6 +38,7 @@ function Newest({ channels, remembered, listed }: NewestProps) {
   const aboutOf = useLengths(regular, columns, listed, finished);
   const videos = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);
   const failed = finished ? result.failed : [];
+  useLoadingBar(near && !finished && (videos.length === 0 || !result?.settled));
   return (
     <>
       {!near && <MoreWhenNear onNear={() => setNear(true)} ahead={LOAD_AHEAD} />}
@@ -55,8 +56,7 @@ function Newest({ channels, remembered, listed }: NewestProps) {
               colours={listed.get(video.id)?.colours}
             />
           ))}
-          {videos.length === 0 &&
-            Array.from({ length: columns }, (_, at) => <li key={at} class="video-coming" aria-hidden="true" />)}
+          {videos.length === 0 && <ComingVideos count={columns} />}
         </ul>
       )}
     </>

@@ -83,7 +83,7 @@ function driver(page) {
     },
     allLoaded: async () => {
       await view.locator(".video").first().waitFor({ timeout: 60_000 });
-      await view.getByRole("progressbar").waitFor({ state: "detached", timeout: 60_000 });
+      await view.locator('.videos[aria-busy="false"]').first().waitFor({ timeout: 60_000 });
     },
     names: (tab) => view.locator(tab === "channels" ? ".channel-name" : ".video h3").allInnerTexts(),
   };

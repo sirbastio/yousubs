@@ -74,7 +74,7 @@ export async function suggestTopics(
 ): Promise<{ topics: TopicChannels[]; unread: number }> {
   const { feeds, guess } = await guessFromSaved(channels);
   const unsure = channels.filter((channel) => !feeds[channel.id] && guess(channel).length === 0);
-  let latest: FeedResult = { videos: [], fresh: {}, failed: [], waiting: unsure.length };
+  let latest: FeedResult = { videos: [], fresh: {}, failed: [], waiting: unsure.length, settled: false };
   if (unsure.length > 0) {
     const stop = AbortSignal.any([signal, AbortSignal.timeout(LONGEST_READ)]);
     const keep = (soFar: FeedResult) => {
