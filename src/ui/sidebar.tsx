@@ -1,4 +1,5 @@
 import { useRef, useState } from "preact/hooks";
+import { GROUPS } from "../addresses";
 import { UNGROUPED, createGroup, stillUnsubscribed } from "../library";
 import { changeLibrary, newGroupId, setGroupsOpen, useYouSubs } from "../state";
 import { GroupCount } from "./group-count";
@@ -32,14 +33,20 @@ export function Sidebar({ openView }: { openView: string | null }) {
   );
   return (
     <nav class="sidebar" aria-label="YouSubs">
-      <button
-        type="button"
-        class="side-link side-header"
-        aria-expanded={groupsOpen}
-        onClick={() => void setGroupsOpen(!groupsOpen)}
-      >
-        <GroupsIcon /> <span class="side-name">Groups</span> <ChevronIcon />
-      </button>
+      <div class="side-header">
+        <Link to={{ kind: "group", view: GROUPS }} class="side-link" current={openView === GROUPS}>
+          <GroupsIcon /> <span class="side-name">Groups</span>
+        </Link>
+        <button
+          type="button"
+          class="side-arrow"
+          aria-label="List of groups"
+          aria-expanded={groupsOpen}
+          onClick={() => void setGroupsOpen(!groupsOpen)}
+        >
+          <ChevronIcon />
+        </button>
+      </div>
       <div class={groupsOpen ? "side-fold open" : "side-fold"}>
         <ul class={dragging ? "side-items arranging" : "side-items"}>
           {library.groups.map((group, index) => (

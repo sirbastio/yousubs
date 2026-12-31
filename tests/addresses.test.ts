@@ -1,10 +1,17 @@
 import { expect, test } from "vitest";
-import { addressOf, droppedAddress, shareLink, sharedAt, viewAt } from "../src/addresses";
+import { GROUPS, addressOf, droppedAddress, shareLink, sharedAt, viewAt } from "../src/addresses";
+import { UNGROUPED } from "../src/library";
 
 const visit = (address: string) => viewAt(`https://www.youtube.com${address}`);
 
 test("a group's address opens that group", () => {
   expect(visit(addressOf({ kind: "group", view: "a&b" }))).toBe("a&b");
+});
+
+test("the page with every group has an address that no group can have", () => {
+  expect(visit(addressOf({ kind: "group", view: GROUPS }))).toBe(GROUPS);
+  expect(GROUPS).not.toBe(UNGROUPED);
+  expect(GROUPS).not.toMatch(/^[\da-f]{8}$/);
 });
 
 test("YouTube's own pages are left alone", () => {

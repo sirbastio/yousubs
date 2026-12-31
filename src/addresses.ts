@@ -16,6 +16,9 @@ export function addressOf(destination: Destination): string {
   }
 }
 
+// The page with every group. Group IDs are eight characters, so none can be this.
+export const GROUPS = "groups";
+
 const SUBSCRIPTIONS = "/feed/subscriptions";
 const SHARED = "#yousubs=";
 

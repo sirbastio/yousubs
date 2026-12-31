@@ -41,6 +41,15 @@ export function nothingToShow(
     : `${everything} but the ${kinds}. ${turnOn}`;
 }
 
+// For a group's line of newest videos, which never has Shorts.
+export function noNewest(videos: Video[], unwatched: Video[]): string {
+  if (videos.length === 0) return "No videos yet.";
+  if (videos.every((video) => video.isShort)) return "Only Shorts lately.";
+  return unwatched.every((video) => video.isShort)
+    ? "You've watched everything here."
+    : "Only live or upcoming videos left.";
+}
+
 export function spaceUsed(bytes: number, quota: number): { percent: number; text: string } {
   const percent = Math.min(100, Math.round((bytes / quota) * 100));
   return { percent, text: percent === 0 ? "Less than 1% full" : `${percent}% full` };

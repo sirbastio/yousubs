@@ -1,11 +1,12 @@
 import { type VNode, render } from "preact";
-import { sharedAt, viewAt } from "./addresses";
+import { GROUPS, sharedAt, viewAt } from "./addresses";
 import { askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
 import { refreshOnOpening, refreshOnSubscribing, refreshWhileBrowsing } from "./refresh";
 import { currentLibrary, markSeen, onChange, start } from "./state";
 import { AddToGroupButton } from "./ui/group-picker";
 import { GroupView } from "./ui/group-view";
+import { GroupsPage } from "./ui/groups-page";
 import { Message } from "./ui/message";
 import { openDestination } from "./ui/link";
 import { SharedGroupView } from "./ui/shared-group-view";
@@ -75,6 +76,7 @@ function placeSidebar(openView: string | null): void {
 
 function titleOf(openView: string | null): string {
   if (openView === null) return "Shared group";
+  if (openView === GROUPS) return "Groups";
   if (openView === UNGROUPED) return "Ungrouped";
   return currentLibrary().groups.find(({ id }) => id === openView)?.name ?? "Group";
 }
@@ -88,7 +90,8 @@ function placeView(openView: string | null, shared: string | null): void {
     return view.element.remove();
   }
   if (view.element.parentElement !== pages) pages.append(view.element);
-  if (openView !== null) view.show(<GroupView key={openView} view={openView} />);
+  if (openView === GROUPS) view.show(<GroupsPage key={GROUPS} />);
+  else if (openView !== null) view.show(<GroupView key={openView} view={openView} />);
   else if (shared !== null) view.show(<SharedGroupView key={shared} code={shared} />);
   const title = `${titleOf(openView)} - YouSubs`;
   if (document.title !== title) document.title = title;

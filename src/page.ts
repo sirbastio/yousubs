@@ -164,7 +164,10 @@ answerQuestions({
     const app = find("ytd-app");
     const controller = app && controllerOf(app);
     // YouTube puts its menu next to this button.
-    const button = find("#yousubs-view")?.shadowRoot?.querySelector<HTMLElement>(`[data-menu-of="${CSS.escape(id)}"]`);
+    // The page with every group can show a video twice.
+    const same = `[data-menu-of="${CSS.escape(id)}"]`;
+    const root = find("#yousubs-view")?.shadowRoot;
+    const button = root?.querySelector<HTMLElement>(`${same}:focus`) ?? root?.querySelector<HTMLElement>(same);
     if (!menu || !button || !controller?.handleCommandWithCommandHandler) return false;
     controller.handleCommandWithCommandHandler(menu, button);
     // YouTube can't find the way back into the shadow root for the keyboard. Someone who clicked elsewhere has moved on.

@@ -59,10 +59,10 @@ const readPage = createPageReader(async (channel) => {
   return uploads.filter(({ isLive }) => !isLive).map((video) => ({ ...video, isShort: shorts.includes(video.id) }));
 });
 
-function MoreWhenNear({ onNear }: { onNear: () => void }) {
+export function MoreWhenNear({ onNear, ahead = LOAD_AHEAD }: { onNear: () => void; ahead?: string }) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && onNear(), { rootMargin: LOAD_AHEAD });
+    const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && onNear(), { rootMargin: ahead });
     watcher.observe(end.current!);
     return () => watcher.disconnect();
   }, []);
@@ -76,7 +76,7 @@ interface CardProps {
   rank?: number | undefined;
 }
 
-function VideoCard({ video, length, percent, rank }: CardProps) {
+export function VideoCard({ video, length, percent, rank }: CardProps) {
   const to = { kind: "video", id: video.id } as const;
   const card = useRef<HTMLLIElement>(null);
   return (
@@ -115,7 +115,7 @@ function VideoCard({ video, length, percent, rank }: CardProps) {
 }
 
 // YouTube loads its own Subscriptions page underneath, with the length and the red bar of its newest videos.
-function useListed(): Map<string, ListedCard> {
+export function useListed(): Map<string, ListedCard> {
   const [listed, setListed] = useState(new Map<string, ListedCard>());
   useEffect(() => {
     const read = () => setListed(new Map(askYouTube("listed", null)?.map((card) => [card.id, card])));
@@ -132,7 +132,12 @@ function useListed(): Map<string, ListedCard> {
 type About = Pick<Video, "length" | "isLive">;
 
 // Some videos stay unknown, so every channel is only asked once.
-function useLengths(videos: Video[], shown: number, listed: Map<string, ListedCard>, ready: boolean): (video: Video) => About {
+export function useLengths(
+  videos: Video[],
+  shown: number,
+  listed: Map<string, ListedCard>,
+  ready: boolean,
+): (video: Video) => About {
   const [read, setRead] = useState(new Map<string, About>());
   const aboutOf = (video: Video): About =>
     [video, listed.get(video.id), read.get(video.id)].find((about) => about?.length ?? about?.isLive) ?? {};
@@ -155,26 +160,15 @@ function useLengths(videos: Video[], shown: number, listed: Map<string, ListedCa
   return aboutOf;
 }
 
-interface Props {
-  channels: Channel[];
-  trending: boolean;
-  showShorts: boolean;
-  showLive: boolean;
-  hideWatched: boolean;
-  watched: Watched | undefined;
-  search: string;
-  onLoaded: (videos: Video[]) => void;
-}
-
-export function Videos({ channels, trending, showShorts, showLive, hideWatched, watched, search, onLoaded }: Props) {
+export function useFeeds(
+  channels: Channel[],
+  { ready = true, onLoaded }: { ready?: boolean; onLoaded?: (videos: Video[]) => void },
+): [FeedResult | null, () => void] {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [columns, list] = useColumns();
-  const [paging, setPaging] = useState({ search, shown: PAGE_SIZE });
-  const shown = paging.search === search ? paging.shown : PAGE_SIZE;
   const channelIds = channels.map((channel) => channel.id).join();
-
   useEffect(() => {
+    if (!ready) return;
     const leaving = new AbortController();
     let latest: FeedResult | null = null;
     setResult(null);
@@ -188,7 +182,7 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
       clearInterval(showing);
       if (!leaving.signal.aborted) {
         setResult(loaded);
-        onLoaded(latestVideos(loaded.videos));
+        onLoaded?.(latestVideos(loaded.videos));
       }
       const changed = changedFeeds(loaded.fresh, remembered);
       if (Object.keys(changed).length > 0) await rememberFeeds(changed);
@@ -198,7 +192,31 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
       leaving.abort();
       clearInterval(showing);
     };
-  }, [channelIds, attempt]);
+  }, [channelIds, attempt, ready]);
+  return [result, () => setAttempt(attempt + 1)];
+}
+
+export function usePercent(watched: Watched | undefined, listed: Map<string, ListedCard>): (id: string) => number {
+  const seen = useMemo(() => new Set(watched?.ids), [watched]);
+  return (id) => (seen.has(id) ? 100 : (watched?.partly?.[id] ?? listed.get(id)?.percent ?? 0));
+}
+
+interface Props {
+  channels: Channel[];
+  trending: boolean;
+  showShorts: boolean;
+  showLive: boolean;
+  hideWatched: boolean;
+  watched: Watched | undefined;
+  search: string;
+  onLoaded: (videos: Video[]) => void;
+}
+
+export function Videos({ channels, trending, showShorts, showLive, hideWatched, watched, search, onLoaded }: Props) {
+  const [result, retry] = useFeeds(channels, { onLoaded });
+  const [columns, list] = useColumns();
+  const [paging, setPaging] = useState({ search, shown: PAGE_SIZE });
+  const shown = paging.search === search ? paging.shown : PAGE_SIZE;
 
   const found = useMemo(() => {
     const matches = searchFor(search);
@@ -206,8 +224,7 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
   }, [result, search]);
 
   const listed = useListed();
-  const seen = useMemo(() => new Set(watched?.ids), [watched]);
-  const percentOf = (id: string) => (seen.has(id) ? 100 : (watched?.partly?.[id] ?? listed.get(id)?.percent ?? 0));
+  const percentOf = usePercent(watched, listed);
   const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
   const ordered = (videos: Video[]) => (trending ? trendingFirst(videos, result?.videos ?? [], Date.now()) : videos);
   const regular = ordered(latestVideos(unwatched));
@@ -239,9 +256,7 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
   return (
     <>
       {!finished && <StillLoading loaded={channels.length - result.waiting} total={channels.length} />}
-      {finished && result.failed.length > 0 && (
-        <NotLoaded channels={result.failed} onRetry={() => setAttempt(attempt + 1)} />
-      )}
+      {finished && result.failed.length > 0 && <NotLoaded channels={result.failed} onRetry={retry} />}
       {nothing && result.failed.length < channels.length && (
         <p class="empty" role="status">
           {nothingToShow(found, unwatched, search.trim(), (video) => aboutOf(video).isLive === true)}
