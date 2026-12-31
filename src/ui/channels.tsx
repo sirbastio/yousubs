@@ -17,6 +17,7 @@ interface Props {
 
 export function Channels({ channels, view, search }: Props) {
   const { account, avatars } = useYouSubs();
+  const isSubscribed = ({ subscribedBy }: Channel) => account !== null && subscribedBy.includes(account);
   const lastUploads = useLastUploads(channels);
   const [chosen, setChosen] = useState<string[]>([]);
   const list = useRef<HTMLUListElement>(null);
@@ -25,6 +26,10 @@ export function Channels({ channels, view, search }: Props) {
   const shown = channels.filter(({ name }) => matches(name));
   const selectedShown = selected.filter((channel) => shown.includes(channel));
   const notShown = selected.length - selectedShown.length;
+  const clearSelected = () => {
+    setChosen([]);
+    list.current?.focus({ preventScroll: true });
+  };
   if (channels.length === 0) {
     return (
       <p class="empty">
@@ -76,8 +81,8 @@ export function Channels({ channels, view, search }: Props) {
               Remove
             </button>
           )}
-          {view === UNGROUPED && account && channel.subscribedBy.includes(account) && (
-            <UnsubscribeButton account={account} channel={channel} />
+          {view === UNGROUPED && account && isSubscribed(channel) && (
+            <UnsubscribeButton account={account} channels={[channel]} label={`Unsubscribe from ${channel.name}`} />
           )}
         </li>
       ))}
@@ -105,12 +110,14 @@ export function Channels({ channels, view, search }: Props) {
             </span>
           </label>
           {selected.length > 0 && (
-            <AddSelectedButton
-              channels={selected}
-              onAdded={() => {
-                setChosen([]);
-                list.current?.focus({ preventScroll: true });
-              }}
+            <AddSelectedButton channels={selected} onAdded={clearSelected} />
+          )}
+          {account && selected.some(isSubscribed) && (
+            <UnsubscribeButton
+              account={account}
+              channels={selected.filter(isSubscribed)}
+              label="Unsubscribe from selected channels"
+              onDone={clearSelected}
             />
           )}
         </div>

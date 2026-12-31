@@ -165,7 +165,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .channels { max-width: 860px; }
 header + .channels { margin-top: 12px; }
 .channels:focus { outline: none; }
-.select-bar { position: sticky; top: var(--ytd-masthead-height, 56px); z-index: 1; display: flex; align-items: center; max-width: 860px; min-height: 48px; background: var(--yousubs-page); }
+.select-bar { position: sticky; top: var(--ytd-masthead-height, 56px); z-index: 1; display: flex; align-items: center; gap: 8px; max-width: 860px; min-height: 48px; background: var(--yousubs-page); }
 .select { display: flex; align-items: center; gap: 19px; min-height: 40px; margin-left: -11px; padding: 0 11px; cursor: pointer; }
 .select input { flex: none; width: 18px; height: 18px; margin: 0; cursor: pointer; }
 .channel { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
@@ -185,6 +185,7 @@ header + .channels { margin-top: 12px; }
 .suggested-channels .avatar { width: 24px; height: 24px; font-size: 12px; }
 
 .gone { max-height: 300px; margin: 8px -16px 0; overflow: auto; }
+.leaving { max-height: 200px; margin-top: 8px; overflow: auto; }
 
 .toast { position: fixed; inset: auto auto 24px 24px; margin: 0; max-width: 440px; border: 0; padding: 12px 12px 12px 20px; border-radius: 12px; background: var(--yousubs-toast); color: var(--yousubs-toast-text); }
 .toast:popover-open { display: flex; align-items: center; gap: 12px; }

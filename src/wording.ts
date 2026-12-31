@@ -35,6 +35,9 @@ export function spaceUsed(bytes: number, quota: number): { percent: number; text
   return { percent, text: percent === 0 ? "Less than 1% full" : `${percent}% full` };
 }
 
+export const nameOrCount = (channels: { name: string }[]): string =>
+  channels.length === 1 ? channels[0]!.name : `${channels.length} channels`;
+
 export const viewCount = (views: number): string => compact.format(views);
 
 export const newCount = ({ count, atLeast }: NewVideos): string =>

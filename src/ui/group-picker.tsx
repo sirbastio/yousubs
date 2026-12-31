@@ -2,6 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { type ChannelRef, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
 import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state";
 import { groupOn } from "../topics";
+import { nameOrCount } from "../wording";
 import type { PageChannel } from "../youtube-data";
 import { ChannelAvatar } from "./channel-avatar";
 import { focusFirst } from "./focus";
@@ -117,7 +118,7 @@ function SharedGroupPicker({ channels, onAdded }: { channels: ChannelRef[]; onAd
   };
   return (
     <div class="picker">
-      <p class="picker-title">Add {channels.length === 1 ? channels[0]!.name : `${channels.length} channels`} to</p>
+      <p class="picker-title">Add {nameOrCount(channels)} to</p>
       <ul class="picker-groups">
         {library.groups.map((group, index) => (
           <li key={group.id}>

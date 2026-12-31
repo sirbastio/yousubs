@@ -31,7 +31,7 @@ If you choose Copy link, YouSubs puts a link on your clipboard that contains the
 
 When you hold the mouse over a recent video, YouSubs has YouTube's own preview player play it, with the command YouTube made for that. YouTube then learns about it as it does on its own pages. If you turned off Inline playback in YouTube's settings, nothing plays.
 
-YouSubs changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel.
+YouSubs changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel, or from all the channels you ticked.
 
 It only runs on `www.youtube.com`, and only makes requests to YouTube and its image servers.
 
