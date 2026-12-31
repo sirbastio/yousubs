@@ -1,4 +1,5 @@
 import { WAS_UPDATED } from "../wording";
+import { Light } from "./light";
 import { PILL } from "./looks";
 
 // Chrome cuts open tabs off from an extension that is updated, so nothing saved can be read or changed there.
@@ -10,6 +11,7 @@ export function Updated() {
       <p>{WAS_UPDATED}</p>
       <button type="button" class={PILL} onClick={() => location.reload()}>
         Reload
+        <Light on={PILL} />
       </button>
     </div>
   );

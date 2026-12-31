@@ -5,6 +5,7 @@ import { changeLibrary, newGroupId } from "../state";
 import { ChannelAvatar } from "./channel-avatar";
 import { GroupIcon } from "./group-icon";
 import { Link, openDestination } from "./link";
+import { Light } from "./light";
 import { PILL_FILLED } from "./looks";
 
 export function SharedGroupView({ code }: { code: string }) {
@@ -33,6 +34,7 @@ export function SharedGroupView({ code }: { code: string }) {
           </div>
           <button type="button" class={`${PILL_FILLED} push-right`} onClick={add}>
             Add group
+            <Light on={PILL_FILLED} />
           </button>
         </header>
         <ul class="channels" aria-label="Channels">
