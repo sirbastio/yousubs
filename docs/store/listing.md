@@ -44,11 +44,11 @@
 > - Subscriptions in no group: same details, short descriptions.
 > - Channel avatar URLs.
 > - Recent videos per channel (ID, title, publish time, views, length, Shorts flag).
-> - Last-upload and check timestamps (for inactive markers).
+> - Last-upload/check timestamps (inactive markers).
 > - Per-account subscription refresh status, error text, unsubscribed channel IDs.
-> - Per-account recent subscription feed video/channel IDs, check status, per-group seen video IDs (for new-video counts).
+> - Per-account recent subscription feed video/channel IDs, live flags, check status, per-group seen video IDs (new-video counts).
 > - Per-account Hide watched setting, check status, up to 2,000 watched video IDs, and up to 500 partly watched IDs with % watched (cleared when off).
-> - UI state: sidebar groups expanded/collapsed, Show Shorts.
+> - UI state: sidebar groups expanded/collapsed, Show Shorts, Show live.
 
 **Host permission justification:**
 

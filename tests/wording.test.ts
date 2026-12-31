@@ -51,6 +51,13 @@ test("an empty page says why it is empty", () => {
   expect(nothingToShow([], [], "cats")).toBe("No videos match “cats”.");
   expect(nothingToShow([regular], [], "cats")).toBe("You've watched everything that matches “cats”.");
   expect(nothingToShow([short], [short], "cats")).toMatch(/^Only Shorts match “cats”/);
+  const live = () => true;
+  expect(nothingToShow([regular], [regular], "", live)).toBe(
+    "Only live or upcoming videos lately. Turn on Show live and upcoming in Options to see them.",
+  );
+  expect(nothingToShow([regular, short], [regular, short], "", live)).toBe(
+    "Only Shorts and live or upcoming videos lately. Turn on Show Shorts and Show live and upcoming in Options to see them.",
+  );
 });
 
 test("the number of new videos stays short, and says when there may be more", () => {

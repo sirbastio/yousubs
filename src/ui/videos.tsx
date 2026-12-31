@@ -53,7 +53,7 @@ const readUploads = createPageReader(async (channel) =>
 const readPage = createPageReader(async (channel) => {
   const [uploads, page] = await Promise.all([readUploads(channel), fetchPlaylist("UUSH", channel)]);
   const shorts = shortsFromPage(page);
-  return uploads.map((video) => ({ ...video, isShort: shorts.includes(video.id) }));
+  return uploads.filter(({ isLive }) => !isLive).map((video) => ({ ...video, isShort: shorts.includes(video.id) }));
 });
 
 function MoreWhenNear({ onNear }: { onNear: () => void }) {
@@ -117,40 +117,43 @@ function useListed(): Map<string, ListedCard> {
   return listed;
 }
 
-const isLengthKnown = (video: Video, listed: Map<string, ListedCard>, lengths: Record<string, string>): boolean =>
-  Boolean(video.length ?? listed.get(video.id)?.length ?? lengths[video.id]);
+type About = Pick<Video, "length" | "isLive">;
 
-// A live or coming video has no length, so every channel is only asked once.
-function useLengths(videos: Video[], listed: Map<string, ListedCard>, ready: boolean): Record<string, string> {
-  const [lengths, setLengths] = useState<Record<string, string>>({});
+// Some videos stay unknown, so every channel is only asked once.
+function useLengths(videos: Video[], shown: number, listed: Map<string, ListedCard>, ready: boolean): (video: Video) => About {
+  const [read, setRead] = useState(new Map<string, About>());
+  const aboutOf = (video: Video): About =>
+    [video, listed.get(video.id), read.get(video.id)].find((about) => about?.length ?? about?.isLive) ?? {};
   const asked = useRef(new Set<string>());
-  const wanted = ready ? videos.filter((video) => !isLengthKnown(video, listed, lengths)) : [];
+  const unknown = (video: Video) => !aboutOf(video).length && !aboutOf(video).isLive;
+  const wanted = ready ? videos.filter((video) => !aboutOf(video).isLive).slice(0, shown).filter(unknown) : [];
   const channels = new Map(wanted.map(({ channel }) => [channel.id, channel]));
   const next = [...channels.values()].filter(({ id }) => !asked.current.has(id)).slice(0, PAGES_AT_ONCE);
   const key = asked.current.size < MOST_LENGTH_PAGES ? next.map(({ id }) => id).join() : "";
   useEffect(() => {
     if (!key) return;
     for (const { id } of next) asked.current.add(id);
-    const read = next.map((channel) => readUploads(channel).catch(() => []));
-    void Promise.all(read).then((pages) => {
+    const reading = next.map((channel) => readUploads(channel).catch(() => []));
+    void Promise.all(reading).then((pages) => {
       const found = pages.flat().flatMap(({ id, length }) => (length ? [[id, length]] : []));
-      setLengths((before) => ({ ...before, ...Object.fromEntries(found) }));
+      setRead((before) => new Map([...before, ...pages.flat().map((video): [string, About] => [video.id, video])]));
       if (found.length > 0) rememberLengths(Object.fromEntries(found));
     });
   }, [key]);
-  return lengths;
+  return aboutOf;
 }
 
 interface Props {
   channels: Channel[];
   showShorts: boolean;
+  showLive: boolean;
   hideWatched: boolean;
   watched: Watched | undefined;
   search: string;
   onLoaded: (videos: Video[]) => void;
 }
 
-export function Videos({ channels, showShorts, hideWatched, watched, search, onLoaded }: Props) {
+export function Videos({ channels, showShorts, showLive, hideWatched, watched, search, onLoaded }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [columns, list] = useColumns();
@@ -193,8 +196,9 @@ export function Videos({ channels, showShorts, hideWatched, watched, search, onL
   const seen = useMemo(() => new Set(watched?.ids), [watched]);
   const percentOf = (id: string) => (seen.has(id) ? 100 : (watched?.partly?.[id] ?? listed.get(id)?.percent ?? 0));
   const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
-  const videos = latestVideos(unwatched);
-  const lengths = useLengths(videos.slice(0, shown), listed, result?.waiting === 0);
+  const regular = latestVideos(unwatched);
+  const aboutOf = useLengths(regular, shown, listed, result?.waiting === 0);
+  const videos = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);
 
   if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
   const shorts = showShorts ? latestShorts(unwatched) : [];
@@ -203,7 +207,7 @@ export function Videos({ channels, showShorts, hideWatched, watched, search, onL
     <VideoCard
       key={video.id}
       video={video}
-      length={video.length ?? listed.get(video.id)?.length ?? lengths[video.id]}
+      length={aboutOf(video).length}
       percent={percentOf(video.id)}
     />
   ));
@@ -224,7 +228,7 @@ export function Videos({ channels, showShorts, hideWatched, watched, search, onL
       )}
       {nothing && result.failed.length < channels.length && (
         <p class="empty" role="status">
-          {nothingToShow(found, unwatched, search.trim())}
+          {nothingToShow(found, unwatched, search.trim(), (video) => aboutOf(video).isLive === true)}
         </p>
       )}
       <ul ref={list} class="videos">

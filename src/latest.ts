@@ -3,6 +3,7 @@ import type { Group, Library } from "./library";
 export interface ListedVideo {
   id: string;
   channel: string;
+  isLive?: true;
 }
 
 export interface Latest {
@@ -30,8 +31,13 @@ export const withFailure = (before: Latest | undefined, read: number): Latest =>
   failed: true,
 });
 
-export function withSeen(latest: Latest, groupId: string, shown: { id: string }[]): Latest {
-  const marker = [...new Set([...newestIds(shown), ...newestIds(latest.videos)])];
+const withoutLive = (videos: ListedVideo[]): ListedVideo[] => videos.filter(({ isLive }) => !isLive);
+
+// A live video that is hidden isn't seen, so it still counts as new once it has ended.
+export function withSeen(latest: Latest, groupId: string, shown: { id: string }[], showLive = false): Latest {
+  const listed = showLive ? latest.videos : withoutLive(latest.videos);
+  const hidden = new Set(latest.videos.filter((video) => !listed.includes(video)).map(({ id }) => id));
+  const marker = [...new Set([...newestIds(shown.filter(({ id }) => !hidden.has(id))), ...newestIds(listed)])];
   const known = latest.seen[groupId];
   if (latest.videos.length === 0 || (known && marker.every((id) => known.includes(id)))) return latest;
   return { ...latest, seen: { ...latest.seen, [groupId]: marker } };
@@ -42,7 +48,13 @@ export interface NewVideos {
   atLeast: boolean;
 }
 
-export function newVideosIn(latest: Latest | undefined, library: Library, groupIds: string[]): NewVideos {
+export function newVideosIn(
+  latest: Latest | undefined,
+  library: Library,
+  groupIds: string[],
+  showLive = false,
+): NewVideos {
+  const videos = showLive ? (latest?.videos ?? []) : withoutLive(latest?.videos ?? []);
   const found = new Set<string>();
   let atLeast = false;
   for (const groupId of groupIds) {
@@ -50,8 +62,8 @@ export function newVideosIn(latest: Latest | undefined, library: Library, groupI
     if (!seen) continue;
     const isSeen = (video: ListedVideo | undefined) => !video || seen.includes(video.id);
     // A live or upcoming video can stay on top of newer ones, so one seen video alone doesn't end the new ones.
-    const seenFrom = latest.videos.findIndex((video, at) => isSeen(video) && isSeen(latest.videos[at + 1]));
-    const since = seenFrom === -1 ? latest.videos : latest.videos.slice(0, seenFrom);
+    const seenFrom = videos.findIndex((video, at) => isSeen(video) && isSeen(videos[at + 1]));
+    const since = seenFrom === -1 ? videos : videos.slice(0, seenFrom);
     const added = since.filter((video) => !isSeen(video) && library.channels[video.channel]?.groupIds.includes(groupId));
     for (const { id } of added) found.add(id);
     // The list ended before anything seen, so there may be more new videos than it holds.
