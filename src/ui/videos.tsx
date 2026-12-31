@@ -209,7 +209,7 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
   const seen = useMemo(() => new Set(watched?.ids), [watched]);
   const percentOf = (id: string) => (seen.has(id) ? 100 : (watched?.partly?.[id] ?? listed.get(id)?.percent ?? 0));
   const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
-  const ordered = (videos: Video[]) => (trending ? trendingFirst(videos, Date.now()) : videos);
+  const ordered = (videos: Video[]) => (trending ? trendingFirst(videos, result?.videos ?? [], Date.now()) : videos);
   const regular = ordered(latestVideos(unwatched));
   const aboutOf = useLengths(regular, shown, listed, result?.waiting === 0);
   const wanted = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);
