@@ -2,9 +2,11 @@ import { UNSUBSCRIBE } from "./addresses";
 import { askYouTube } from "./bridge";
 import { type ChannelRef, endSubscriptions, importSubscriptions } from "./library";
 import { changeLibrary, currentState, rememberAvatars, showMessage } from "./state";
+import { nameOrCount } from "./wording";
 
 const LOCK = "yousubs-unsubscribe";
 const LONGEST_WAIT = 10_000;
+const MOST_REFUSALS = 3;
 
 function youTubeAccepts(channelId: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -23,22 +25,37 @@ function youTubeAccepts(channelId: string): Promise<boolean> {
   });
 }
 
-export async function unsubscribe(account: string, { id, name }: ChannelRef): Promise<void> {
-  const avatar = currentState().avatars[id] ?? null;
-  const remove = () => changeLibrary((library) => endSubscriptions(library, account, [id]));
-  const putBack = async () => {
-    if (await changeLibrary((library) => importSubscriptions(library, account, [{ id, name }], false))) {
-      await rememberAvatars([{ id, name, avatar }]);
+// Each may take as long as YouTube needs. When it refuses several, it's likely to refuse the rest too.
+async function askYouTubeAbout(channels: ChannelRef[]): Promise<ChannelRef[]> {
+  const refused: ChannelRef[] = [];
+  for (const [index, channel] of channels.entries()) {
+    if (refused.length === MOST_REFUSALS) return [...refused, ...channels.slice(index)];
+    if (!(await youTubeAccepts(channel.id))) refused.push(channel);
+  }
+  return refused;
+}
+
+export async function unsubscribe(account: string, channels: ChannelRef[]): Promise<boolean> {
+  const { avatars } = currentState();
+  const remove = (gone: ChannelRef[]) =>
+    changeLibrary((library) => endSubscriptions(library, account, gone.map(({ id }) => id)));
+  const putBack = async (back: ChannelRef[]) => {
+    const found = back.map(({ id, name }) => ({ id, name }));
+    if (await changeLibrary((library) => importSubscriptions(library, account, found, false))) {
+      await rememberAvatars(found.map((channel) => ({ ...channel, avatar: avatars[channel.id] ?? null })));
     }
   };
-  if (!(await remove())) return;
+  if (!(await remove(channels))) return false;
   // YouTube is only asked once it's too late to undo, because subscribing again would lose the channel's bell setting.
   const askNow = async () => {
-    const accepted = await navigator.locks.request(LOCK, () => youTubeAccepts(id));
-    // A refresh in the meantime puts the channel back.
-    if (accepted) return void (await remove());
-    await putBack();
-    showMessage(`Couldn't unsubscribe from ${name}. Try again.`);
+    const refused = await navigator.locks.request(LOCK, () => askYouTubeAbout(channels));
+    // A refresh in the meantime puts the channels back.
+    const accepted = channels.filter((channel) => !refused.includes(channel));
+    if (accepted.length > 0) await remove(accepted);
+    if (refused.length === 0) return;
+    await putBack(refused);
+    showMessage(`Couldn't unsubscribe from ${nameOrCount(refused)}. Try again.`);
   };
-  showMessage(`Unsubscribing from ${name}`, { undo: putBack, otherwise: askNow });
+  showMessage(`Unsubscribing from ${nameOrCount(channels)}`, { undo: () => putBack(channels), otherwise: askNow });
+  return true;
 }

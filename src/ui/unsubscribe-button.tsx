@@ -1,16 +1,31 @@
 import { useState } from "preact/hooks";
 import type { ChannelRef } from "../library";
 import { unsubscribe } from "../unsubscribe";
+import { nameOrCount } from "../wording";
 import { focusFirst } from "./focus";
 import { Popover } from "./popover";
 
-export function UnsubscribeButton({ account, channel }: { account: string; channel: ChannelRef }) {
+interface Props {
+  account: string;
+  channels: ChannelRef[];
+  label: string;
+  onDone?: () => void;
+}
+
+export function UnsubscribeButton({ account, channels, label, onDone }: Props) {
   const [busy, setBusy] = useState(false);
   return (
-    <Popover label={`Unsubscribe from ${channel.name}`} class="text-button" button="Unsubscribe">
+    <Popover label={label} class="text-button" button="Unsubscribe">
       {(close) => (
         <div class="confirm">
-          <p>Unsubscribe from {channel.name}?</p>
+          <p>Unsubscribe from {nameOrCount(channels)}?</p>
+          {channels.length > 1 && (
+            <ul class="leaving quiet">
+              {channels.map(({ id, name }) => (
+                <li key={id}>{name}</li>
+              ))}
+            </ul>
+          )}
           <div class="form-actions">
             <button ref={focusFirst} type="button" class="text-button" onClick={close}>
               Cancel
@@ -21,9 +36,10 @@ export function UnsubscribeButton({ account, channel }: { account: string; chann
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
-                await unsubscribe(account, channel);
+                const done = await unsubscribe(account, channels);
                 setBusy(false);
                 close();
+                if (done) onDone?.();
               }}
             >
               Unsubscribe

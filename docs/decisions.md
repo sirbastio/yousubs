@@ -6,6 +6,8 @@ Adding a channel to a group never subscribes to it, and removing it never unsubs
 
 Remove and Unsubscribe both show a message with Undo for 8 seconds. YouTube is only asked to unsubscribe when that message goes away, because subscribing again would lose the channel's bell setting. If the tab closes first, the user stays subscribed and the channel comes back to Ungrouped at the next refresh.
 
+Ticked channels in Ungrouped can be unsubscribed from together. The question lists their names, because a search may hide some of them, and one Undo brings them all back. YouTube is then asked about one channel at a time. The ones it refuses come back, and after three refusals YouSubs stops asking.
+
 That button hands YouTube's page the same command its own button uses, so YouTube sends the request and YouSubs never handles login details.
 
 ## Ungrouped holds only subscriptions

@@ -34,7 +34,7 @@ When you hold the mouse over a recent video, YouSubs has YouTube's own preview p
 
 When you press ⋯ on a video, YouTube's own menu opens. What you choose there, such as Save to Watch later, is between you and YouTube, as on its own pages.
 
-YouSubs itself changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel.
+YouSubs itself changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel, or from all the channels you ticked.
 
 It only runs on `www.youtube.com`, and only makes requests to YouTube and its image servers.
 
