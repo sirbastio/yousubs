@@ -54,7 +54,7 @@ The search box filters what YouSubs has already loaded and asks YouTube nothing.
 
 ## Topics are guessed from words, in the browser
 
-Suggest groups compares word lists with a channel's name, its short description on YouTube's subscriptions page if there is one, and its video titles. No AI service sees anyone's subscriptions, and this adds about 33 KB (16 KB compressed) to the script on YouTube pages, together with the screen itself. A guess needs enough evidence and a clear lead over the next topic. Otherwise the channel stays in Ungrouped, because a wrong guess costs more trust than a missing one.
+Suggest groups compares word lists with a channel's name, its short description on YouTube's subscriptions page if there is one, and its video titles. No AI service sees anyone's subscriptions, and this adds about 37 KB (18 KB compressed) to the script on YouTube pages, together with the screen itself. A guess needs enough evidence and a clear lead over the next topic. Otherwise the channel stays in Ungrouped, because a wrong guess costs more trust than a missing one.
 
 In December 2026 this was tried on 123 well-known channels it had not been tuned on. It placed 28% from names alone, 54% with descriptions and 72% with video titles too, and 94% to 98% of those were right. On 46 channels chosen to be hard it placed 41%, and 84% were right. The descriptions and titles were written from memory by the same author as the word lists, so expect less from real ones. The usual mistakes are channels that mix topics and names that mislead, such as Primitive Technology under Tech.
 
@@ -62,7 +62,11 @@ The same month it was tried on 160 real channels found by searching YouTube for 
 
 Eighteen topics such as Design, Engineering and Philosophy were added later that month, with more words for AI and Maths, after 3Blue1Brown and an AI channel got no suggestion. When a description names several topics, the one it names first counts for a little more. The words were tuned on 41 real channels. On 14 others, too few to give a rate, Suggest groups places 6 instead of 5, all rightly.
 
-A channel can fit several topics. The likeliest comes first in the Group menu. When what is saved doesn't settle it, the menu reads the channel's feed, or its page of uploads when the feed fails, for at most 2.5 seconds together. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
+A channel can fit several topics. The Group menu shows up to four, likeliest first. Groups the user has on those topics come first in the list. New ones, which pressing creates, come last, right above New group. The user picks, so weak evidence is enough there. Only topics with less than a third of the likeliest one's evidence are left out. Suggest groups ticks channels for the user, so it stays strict: it lists a channel under its other topics too, but unticked.
+
+When what is saved doesn't settle the topic, the menu reads the channel's public page of videos, for at most 2.5 seconds, and its feed if that fails. The page has the channel's description and tags as well as its titles. Tags are often the plainest evidence: a cook whose description only says "Subscribe" is tagged "Chef Cooking Food". Tags that YouTube fills in itself are ignored. Of 50 well-known channels, on some of which the words were tuned, 27 get no strict guess, and 2 get nothing in the menu.
+
+In a title about playing music, a game or film counts for little, because the Zelda theme on a harp is music. A channel with five titles that clearly name a topic is placed even when most of its videos are about something else. A sport such as Basketball is part of Sport, so the two don't compete, and only one of them is offered as a new group.
 
 The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
 

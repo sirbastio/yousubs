@@ -24,6 +24,9 @@ describe("finding the channel in YouTube's page data", () => {
     expect(channelFromBrowse(data)).toEqual(expected);
     const about = { metadata: { channelMetadataRenderer: { ...data.metadata.channelMetadataRenderer, description: "Tech" } } };
     expect(channelFromBrowse(about)).toEqual({ ...expected, description: "Tech" });
+    const tagged = (keywords: string) => ({ metadata: { channelMetadataRenderer: { ...data.metadata.channelMetadataRenderer, keywords } } });
+    expect(channelFromBrowse(tagged("Tech reviews"))).toEqual({ ...expected, tags: "Tech reviews" });
+    expect(channelFromBrowse(tagged("video, sharing, camera phone, video phone, free, upload"))).toEqual(expected);
   });
 
   test("on a page that isn't a channel", () => {

@@ -1,13 +1,17 @@
 import { useEffect, useState } from "preact/hooks";
 import { type Library, groupsOf } from "../library";
-import { type LikelyTopics, SOME, learnGroups, likelyTopics } from "../suggest";
+import { SOME, learnGroups, likelyTopics } from "../suggest";
+import type { Topic } from "../topic-words";
 import type { Learned } from "../topics";
 import type { PageChannel } from "../youtube-data";
-import { readFeed, readUploads } from "./videos";
+import { readAbout } from "./videos";
 
-type Fitting = LikelyTopics & { learned: Learned };
+interface Fitting {
+  topics: Topic[];
+  learned: Learned;
+}
 
-const none: Fitting = { sure: [], likely: [], learned: {} };
+const none: Fitting = { topics: [], learned: {} };
 
 // Decided once, when the menu opens, so that no row moves while it is being used. Undefined until then.
 export function useLikelyTopics(library: Library, channel: PageChannel): Fitting | undefined {
@@ -15,8 +19,8 @@ export function useLikelyTopics(library: Library, channel: PageChannel): Fitting
   const [topics, setTopics] = useState<Fitting | undefined>(canSuggest ? undefined : none);
   useEffect(() => {
     if (!canSuggest) return;
-    Promise.all([likelyTopics(channel, readFeed, readUploads), learnGroups(library, SOME)])
-      .then(([topics, learned]) => setTopics({ ...topics, learned }))
+    Promise.all([likelyTopics(channel, readAbout), learnGroups(library, SOME)])
+      .then(([topics, learned]) => setTopics({ topics, learned }))
       .catch(() => setTopics(none));
   }, []);
   return topics;

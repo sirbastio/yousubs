@@ -63,7 +63,7 @@
 > It fetches:
 > - /feed/channels (subscription IDs, names, avatars, descriptions); /feed/subscriptions with groups (video/channel IDs for new-video counts); signed-in.
 > - /feed/history (watch history: video IDs/watch %) on open Groups/group pages for progress/hiding watched; signed-in, off via Hide watched.
-> - Public /feeds/videos.xml & signed-out /playlist upload/Shorts (videos, lengths, dates) & /channel/*/videos on hover (animated thumbnails).
+> - Public /feeds/videos.xml & signed-out /playlist upload/Shorts (videos, lengths, dates) & /channel/*/videos on hover (previews) or Group (topic).
 > - Signed-in /playlist uploads/Shorts when ⋯ is pressed (video menu).
 
 **Remote code:** none.

@@ -105,38 +105,28 @@ test("a group whose name says nothing is about what the channels in it are about
   expect(await names(MOST)).toEqual({ study: [] });
 
   const learned = await learnGroups(library, SOME);
-  const { likely } = await likelyTopics({ id: "x", name: "3Blue1Brown", avatar: null, description: "Topics in math." }, noPage, noPage);
-  expect(likely.flatMap((topic) => groupsOn(library.groups, topic, learned)).map(({ name }) => name)).toEqual(["Study"]);
+  const topics = await likelyTopics({ id: "x", name: "3Blue1Brown", avatar: null, description: "Topics in math." }, noPage);
+  expect(topics.flatMap((topic) => groupsOn(library.groups, topic, learned)).map(({ name }) => name)).toEqual(["Study"]);
 });
 
-test("the Group button reads a channel's feed when its name doesn't settle the topic", async () => {
+test("the Group button reads a channel's page when what is known doesn't settle the topic", async () => {
   const andrew = { id: "andrew", name: "Andrew Smith", avatar: null };
-  const read = vi.fn(async () => ({
-    videos: ["How I would learn programming", "Day in the life of a developer", "I quit my job", "The best desk"].map((title) => ({
-      ...video(title, "news"),
-      channel: andrew,
-    })),
-    complete: true,
-  }));
-  const { sure, likely } = await likelyTopics(andrew, read, noPage);
-  expect(sure).toEqual([]);
-  expect(likely[0]?.name).toBe("Coding");
+  const titles = ["How I would learn programming", "Day in the life of a developer", "I quit my job", "The best desk"];
+  const read = vi.fn(async () => ({ titles }));
+  expect((await likelyTopics(andrew, read))[0]?.name).toBe("Coding");
 
   read.mockClear();
-  const about = await likelyTopics({ ...andrew, description: "Software engineer sharing coding tips." }, read, noPage);
-  expect(about.sure[0]?.name).toBe("Coding");
+  const [topic] = await likelyTopics({ ...andrew, description: "Software engineer sharing coding tips." }, read);
+  expect(topic?.name).toBe("Coding");
   expect(read).not.toHaveBeenCalled();
 });
 
-test("a feed that fails is made up for by the channel's page", async () => {
-  const titles = ["Chess openings", "Best chess traps", "My chess set"];
-  const readPage = async () => titles.map((title) => video(title, "chess"));
-  const failing = () => Promise.reject(new Error("503"));
-  const { sure } = await likelyTopics({ id: "chess", name: "Knight Moves", avatar: null }, failing, readPage);
-  expect(sure[0]?.name).toBe("Chess");
+test("a channel's own tags count", async () => {
+  const nick = { id: "nick", name: "Nick DiGiovanni", avatar: null, description: "Subscribe before everyone else" };
+  const read = async () => ({ titles: ["Last To Stop", "10 Levels"], tags: 'Chef Cooking Food "Healthy Recipe" Grill' });
+  expect((await likelyTopics(nick, read))[0]?.name).toBe("Cooking");
 });
 
-test("a feed and a page that fail leave no suggestion", async () => {
-  const topics = await likelyTopics({ id: "x", name: "Quiet", avatar: null }, noPage, noPage);
-  expect(topics).toEqual({ sure: [], likely: [] });
+test("a page that fails leaves no suggestion", async () => {
+  expect(await likelyTopics({ id: "x", name: "Quiet", avatar: null }, noPage)).toEqual([]);
 });

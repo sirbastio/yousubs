@@ -5,6 +5,8 @@ import { type Topic, topics } from "./topic-words";
 export interface Evidence {
   name: string;
   description?: string | undefined;
+  // What the channel calls itself to YouTube's search.
+  tags?: string | undefined;
   titles?: string[];
 }
 
@@ -13,14 +15,20 @@ const DESCRIPTION = { strong: 3, weak: 1 };
 // Among several topics, a description tends to name the main one first: "math, or adjacent fields like physics".
 const NAMED_FIRST = 1;
 const ALL_TITLES = { strong: 6, weak: 2 };
+// Some channels list hundreds of tags.
+const MOST_FROM_TAGS = 6;
 const FEWEST_TITLES = 3;
+// A channel that does many things can still be about one of them.
+const OFTEN = { titles: 5, worth: 2 };
 interface Certainty {
   enough: number;
   lead: number;
 }
 const SURE: Certainty = { enough: 4, lead: 2 };
-// Enough to put a group the user already has higher in a menu.
-export const LIKELY: Certainty = { enough: 2, lead: 1 };
+// Enough for the Group menu, where the user picks: one plain word in a third of the titles, or a hint of it elsewhere.
+export const LIKELY: Certainty = { enough: 1, lead: 0 };
+// Next to a topic this much likelier, another one is noise.
+const TIMES_LIKELIER = 3;
 
 // Letters and digits of the Latin, Cyrillic, Arabic and Hindi scripts, as plain ranges because \p{Script} is slow here.
 // Japanese, Korean and Chinese put no spaces between words, so there a word may start and end anywhere.
@@ -57,27 +65,36 @@ const count = (words: RegExp, text: string): number => new Set(text.match(words)
 // Some names run their words together: TechLinked.
 const spaced = (name: string): string => `${name}\n${name.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")}`;
 
+export const isRelated = (one: Topic, other: Topic): boolean => one.partOf === other.name || other.partOf === one.name;
+
 // The likeliest topic comes first. With no clear first there is no guess at all.
-export function guessTopics({ name, description = "", titles = [] }: Evidence, { enough, lead } = SURE): Topic[] {
+export function guessTopics({ name, description = "", tags = "", titles = [] }: Evidence, { enough, lead } = SURE): Topic[] {
   if (MADE_FOR_MUSIC.test(name)) return topics.filter((topic) => topic.name === "Music");
-  const texts = { name: simplify(spaced(name)), description: simplify(description), titles: titles.map(simplify) };
+  const texts = { name: simplify(spaced(name)), description: simplify(description), tags: simplify(tags), titles: titles.map(simplify) };
+  const music = finders().find(({ topic }) => topic.name === "Music")!;
+  // The Zelda theme on a harp is music, not gaming.
+  const played = texts.titles.map((title) => count(music.strong, title) > 0);
   const places = finders().map(({ strong }) => texts.description.search(strong));
   const named = places.filter((place) => place >= 0);
   const earliest = named.length > 1 ? Math.min(...named) : undefined;
   const ranked = finders()
     .map(({ topic, strong, weak }, index) => {
       const score = (text: string, worth: typeof NAME) => count(strong, text) * worth.strong + count(weak, text) * worth.weak;
-      const ofTitles = texts.titles.map((title) =>
-        count(strong, title) > 0 ? ALL_TITLES.strong : count(weak, title) > 0 ? ALL_TITLES.weak : 0,
-      );
+      const ofTitles = texts.titles.map((title, index) => {
+        if (count(strong, title) === 0) return count(weak, title) > 0 ? ALL_TITLES.weak : 0;
+        return played[index] && topic !== music.topic ? ALL_TITLES.weak : ALL_TITLES.strong;
+      });
       const fromTitles = ofTitles.reduce((sum, one) => sum + one, 0) / Math.max(FEWEST_TITLES, titles.length);
+      const fromTags = Math.min(MOST_FROM_TAGS, score(texts.tags, DESCRIPTION));
+      const often = ofTitles.filter((one) => one === ALL_TITLES.strong).length >= OFTEN.titles ? OFTEN.worth : 0;
       const first = places[index] === earliest ? NAMED_FIRST : 0;
-      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + first + fromTitles };
+      return { topic, score: score(texts.name, NAME) + score(texts.description, DESCRIPTION) + fromTags + first + fromTitles + often };
     })
     .sort((a, b) => b.score - a.score);
-  const [first, second] = ranked;
-  if (first!.score - second!.score < lead) return [];
-  return ranked.filter(({ score }) => score >= enough).map(({ topic }) => topic);
+  const first = ranked[0]!;
+  const second = ranked.find(({ topic }) => topic !== first.topic && !isRelated(topic, first.topic))!;
+  if (first.score - second.score < lead) return [];
+  return ranked.filter(({ score }) => score >= Math.max(enough, first.score / TIMES_LIKELIER)).map(({ topic }) => topic);
 }
 
 export const guessTopic = (evidence: Evidence): Topic | null => guessTopics(evidence)[0] ?? null;
