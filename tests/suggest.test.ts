@@ -1,8 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Feed } from "../src/feed";
 import { addToGroup, createGroup, importSubscriptions } from "../src/library";
-import { loadDescriptions, rememberDescriptions, saveLibrary } from "../src/state";
-import { likelyTopics, suggestTopics } from "../src/suggest";
+import { loadDescriptions, rememberDescriptions, rememberFeeds, saveLibrary } from "../src/state";
+import { MOST, SOME, learnGroups, likelyTopics, suggestTopics } from "../src/suggest";
+import { groupsOn } from "../src/topics";
 
 let saved: Record<string, Record<string, unknown>>;
 const area = (name: string) => ({
@@ -71,16 +72,41 @@ test("when YouTube doesn't answer, it stops after a while with what the names sa
   vi.restoreAllMocks();
 });
 
-test("a description goes when its channel joins a group or leaves YouSubs", async () => {
+test("a description goes when its channel leaves YouSubs", async () => {
   await rememberDescriptions(channels.map((channel) => ({ ...channel, avatar: null, description: "x".repeat(500) })));
   expect((await loadDescriptions()).news).toHaveLength(200);
   await saveLibrary((library) => addToGroup(createGroup(library, { id: "g", name: "G" }), [channels[0]!], "g"));
-  expect(Object.keys(await loadDescriptions())).toEqual(["beans", "chess", "quiet"]);
+  expect(Object.keys(await loadDescriptions())).toEqual(["news", "beans", "chess", "quiet"]);
   await saveLibrary((library) => importSubscriptions(library, "a", channels.slice(0, 2), true));
-  expect(Object.keys(await loadDescriptions())).toEqual(["beans"]);
-  await rememberDescriptions([{ ...channels[1]!, avatar: null }]);
+  expect(Object.keys(await loadDescriptions())).toEqual(["news", "beans"]);
+  await rememberDescriptions(channels.slice(0, 2).map((channel) => ({ ...channel, avatar: null })));
   expect(await loadDescriptions()).toEqual({});
   expect(JSON.stringify(saved.sync)).not.toContain("xxx");
+});
+
+test("a group whose name says nothing is about what the channels in it are about", async () => {
+  const people = [
+    ["a", "Anna", "Calculus and algebra lessons."],
+    ["b", "Ben", "Geometry and maths, explained simply."],
+    ["c", "Cleo", "Physics and chemistry for school."],
+    ["d", "Dan", "Physics experiments."],
+    ["e", "Eve", "Chess openings and chess traps."],
+  ].map(([id, name, description]) => ({ id: id!, name: name!, avatar: null, description: description! }));
+  const study = { id: "study", name: "Study", icon: "learning" };
+  const football = { id: "football", name: "Football" };
+  const groups = createGroup(createGroup({ groups: [], channels: {} }, study), football);
+  const library = addToGroup(addToGroup(groups, people, "study"), people, "football");
+  await saveLibrary(() => library);
+  await rememberDescriptions(people);
+  await rememberFeeds({});
+  const names = async (share: number) =>
+    Object.fromEntries(Object.entries(await learnGroups(library, share)).map(([id, topics]) => [id, topics.map(({ name }) => name)]));
+  expect(await names(SOME)).toEqual({ study: ["Maths", "Science"] });
+  expect(await names(MOST)).toEqual({ study: [] });
+
+  const learned = await learnGroups(library, SOME);
+  const { likely } = await likelyTopics({ id: "x", name: "3Blue1Brown", avatar: null, description: "Topics in math." }, noPage, noPage);
+  expect(likely.flatMap((topic) => groupsOn(library.groups, topic, learned)).map(({ name }) => name)).toEqual(["Study"]);
 });
 
 test("the Group button reads a channel's feed when its name doesn't settle the topic", async () => {

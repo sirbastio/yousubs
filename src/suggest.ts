@@ -1,8 +1,8 @@
 import { type Feed, type FeedResult, type Video, loadFeeds } from "./feed";
-import type { ChannelRef } from "./library";
+import { type ChannelRef, type Library, channelsIn } from "./library";
 import { LONGEST_DESCRIPTION, loadDescriptions, rememberFeeds, rememberedFeeds } from "./state";
 import type { Topic } from "./topic-words";
-import { LIKELY, guessTopics } from "./topics";
+import { LIKELY, type Learned, guessTopics, saysNoTopic } from "./topics";
 import type { PageChannel } from "./youtube-data";
 
 export interface TopicChannels {
@@ -19,6 +19,26 @@ export async function guessFromSaved(channels: ChannelRef[]) {
   const guess = ({ id, name }: ChannelRef, videos = feeds[id] ?? []): Topic[] =>
     guessTopics({ name, description: descriptions[id], titles: videos.map(({ title }) => title) });
   return { feeds, guess };
+}
+
+const FEWEST_TO_LEARN_FROM = 2;
+// How much of a group a topic has to be. A menu only puts the group higher, while Suggest groups ticks the channels.
+export const SOME = 1 / 4;
+export const MOST = 1 / 2;
+
+export async function learnGroups(library: Library, share: number): Promise<Learned> {
+  const groups = library.groups
+    .filter(({ name }) => saysNoTopic(name))
+    .map(({ id }) => ({ id, channels: channelsIn(library, id) }));
+  const { guess } = await guessFromSaved(groups.flatMap(({ channels }) => channels));
+  return Object.fromEntries(
+    groups.map(({ id, channels }) => {
+      const found = channels.flatMap((channel) => guess(channel).slice(0, 1));
+      const alike = (topic: Topic) => found.filter((one) => one === topic).length;
+      const enough = (topic: Topic) => alike(topic) >= FEWEST_TO_LEARN_FROM && alike(topic) > found.length * share;
+      return [id, [...new Set(found)].filter(enough)];
+    }),
+  );
 }
 
 export interface LikelyTopics {

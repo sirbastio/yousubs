@@ -70,6 +70,8 @@ Video titles matter most when there is no description. So for channels that noth
 
 A group counts as being on a topic by its name, or by its icon if the name says nothing. A group on part of a topic, such as Football, doesn't get every sport.
 
+When the name says nothing, as with Study, the group is about what the channels in it are about. A topic counts when at least two of them are on it, and more than a quarter of those with a clear topic. The Group menu then marks the group as suggested. Suggest groups ticks channels for the user, so there the topic must be more than half of the group. For this the short descriptions of grouped channels are kept too, on the user's computer. A group with fewer than two clear channels teaches nothing.
+
 ## Watched videos are hidden unless the user turns it off
 
 The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Hide watched is on at first, because most people open a group to find something new. What it reads stays on the computer. Each YouTube account has its own switch, and turning it off deletes what was kept and stops the reading.

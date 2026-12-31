@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type Channel, addToGroup, createGroup, groupNameProblem, groupsOf } from "../library";
 import { changeLibrary, newGroupId, useYouSubs } from "../state";
-import { type TopicChannels, suggestTopics } from "../suggest";
-import { groupOn } from "../topics";
+import { MOST, type TopicChannels, learnGroups, suggestTopics } from "../suggest";
+import { type Learned, groupOn } from "../topics";
 import { ChannelAvatar } from "./channel-avatar";
 import { focusFirst } from "./focus";
 import { GroupIcon } from "./group-icon";
@@ -14,7 +14,7 @@ import { PILL, PILL_SMALL_FILLED } from "./looks";
 const FEWEST_FOR_A_NEW_GROUP = 2;
 const channelCount = (count: number): string => (count === 1 ? "1 channel" : `${count} channels`);
 
-function SuggestedGroup({ topic, channels, lessLikely }: TopicChannels) {
+function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels & { learned: Learned }) {
   const { library } = useYouSubs();
   const [name, setName] = useState(topic.name);
   const [icon, setIcon] = useState<string | undefined>(topic.icon);
@@ -22,7 +22,7 @@ function SuggestedGroup({ topic, channels, lessLikely }: TopicChannels) {
   const [problem, setProblem] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const adding = useRef(false);
-  const existing = useMemo(() => groupOn(library.groups, topic), [library.groups]);
+  const existing = useMemo(() => groupOn(library.groups, topic, learned), [library.groups]);
   if (added) {
     return (
       <p ref={focusFirst} class="suggested" tabIndex={-1}>
@@ -128,19 +128,21 @@ function SuggestedGroup({ topic, channels, lessLikely }: TopicChannels) {
 export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone: () => void }) {
   const { library } = useYouSubs();
   const [reading, setReading] = useState({ read: 0, total: 0 });
-  const [found, setFound] = useState<{ topics: TopicChannels[]; unread: number } | null>(null);
+  const [found, setFound] = useState<{ topics: TopicChannels[]; unread: number; learned: Learned } | null>(null);
   useEffect(() => {
     const leaving = new AbortController();
+    const learning = learnGroups(library, MOST).catch(() => ({}));
     void suggestTopics(channels, {
       read: (channel) => readFeed(channel, true),
       readPage,
       onProgress: (read, total) => setReading({ read, total }),
       signal: leaving.signal,
-    }).then(({ topics, unread }) => {
+    }).then(async ({ topics, unread }) => {
+      const learned: Learned = await learning;
       const worthIt = topics.filter(
-        ({ topic, channels }) => channels.length >= FEWEST_FOR_A_NEW_GROUP || groupOn(library.groups, topic),
+        ({ topic, channels }) => channels.length >= FEWEST_FOR_A_NEW_GROUP || groupOn(library.groups, topic, learned),
       );
-      if (!leaving.signal.aborted) setFound({ topics: worthIt, unread });
+      if (!leaving.signal.aborted) setFound({ topics: worthIt, unread, learned });
     });
     return () => leaving.abort();
   }, []);
@@ -172,7 +174,7 @@ export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone:
           </p>
         )}
         {found?.topics.map((suggestion) => (
-          <SuggestedGroup key={suggestion.topic.name} {...suggestion} />
+          <SuggestedGroup key={suggestion.topic.name} {...suggestion} learned={found.learned} />
         ))}
         {found && found.unread > 0 && (
           <p class="notice above" role="status">

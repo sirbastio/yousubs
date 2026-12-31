@@ -82,13 +82,27 @@ export function guessTopics({ name, description = "", titles = [] }: Evidence, {
 
 export const guessTopic = (evidence: Evidence): Topic | null => guessTopics(evidence)[0] ?? null;
 
+const namedIn = (name: string) => finders().filter(({ names }) => count(names, simplify(name)) > 0);
+
+// As with Study or Favourites.
+export const saysNoTopic = (name: string): boolean => namedIn(name).length === 0 && !guessTopic({ name });
+
+// What groups are about by the channels in them, by group ID.
+export type Learned = Record<string, Topic[]>;
+
 // A group on part of a topic, such as Football, doesn't stand for all of it.
 function topicOf({ name, icon }: Group): Topic | undefined {
-  const named = finders().filter(({ names }) => count(names, simplify(name)) > 0);
+  const named = namedIn(name);
   if (named.length > 0) return named.length === 1 ? named[0]!.topic : undefined;
   return guessTopic({ name }) ? undefined : topics.find((topic) => topic.icon === icon);
 }
 
-export const groupOn = (groups: Group[], topic: Topic): Group | undefined =>
+export const groupOn = (groups: Group[], topic: Topic, learned: Learned = {}): Group | undefined =>
   groups.find(({ name }) => simplify(name.trim()) === simplify(topic.name)) ??
-  groups.find((group) => topicOf(group) === topic);
+  groups.find((group) => topicOf(group) === topic) ??
+  groups.find(({ id }) => learned[id]?.includes(topic));
+
+export const groupsOn = (groups: Group[], topic: Topic, learned: Learned): Group[] => {
+  const first = groupOn(groups, topic);
+  return [...(first ? [first] : []), ...groups.filter((group) => group !== first && learned[group.id]?.includes(topic))];
+};
