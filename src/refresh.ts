@@ -1,6 +1,6 @@
 import { accountCode } from "./account";
 import { SUBSCRIPTION_CHANGES } from "./addresses";
-import { askYouTube } from "./bridge";
+import { askYouTube, browseYouTube } from "./bridge";
 import { withFailure, withList } from "./latest";
 import { importSubscriptions, unsubscribedSince } from "./library";
 import {
@@ -14,7 +14,7 @@ import {
   saveRefresh,
   setState,
 } from "./state";
-import { readLatestVideos, readSubscriptions } from "./subscriptions";
+import { readLatestVideos, readRest, readSubscriptions, stillOwed } from "./subscriptions";
 
 const LOCK = "yousubs-refresh";
 const LATEST_LOCK = "yousubs-read-latest";
@@ -22,6 +22,7 @@ const MINUTE = 60_000;
 const WHEN_OPENING = MINUTE;
 const WHILE_BROWSING = 10 * MINUTE;
 const AFTER_FAILING = 60 * MINUTE;
+const WHOLE_LIST = 60 * MINUTE;
 const TIME_TO_REGISTER = 3000;
 
 async function fetchPage<Page extends { account: string }>(
@@ -63,9 +64,21 @@ async function refresh(every: number): Promise<void> {
     const last = (await loadRefreshes())[account];
     if (last && every > 0 && isRecent(last, every)) return;
     const read = Date.now();
-    const before = { gone: last?.gone ?? [], partial: last?.partial ?? false, problem: null };
-    const list = await fetchPage("/feed/channels", accountId, (html) => readSubscriptions(html, sidebar));
-    if (!list) return saveRefresh(account, { ...before, read, failed: true });
+    const { gone: goneBefore = [], partial = false, readAll } = last ?? {};
+    const before = { gone: goneBefore, partial, problem: null, readAll, goBackTo: last?.goBackTo };
+    const page = await fetchPage("/feed/channels", accountId, (html) => readSubscriptions(html, sidebar));
+    if (!page) return saveRefresh(account, { ...before, read, failed: true });
+    const goBackTo = stillOwed(page, last?.goBackTo);
+    const isDue = every === 0 || goBackTo !== undefined || !readAll || read > readAll + WHOLE_LIST;
+    // Someone looking at the list would see it change its order.
+    const readsAll = page.cutOff && isDue && location.pathname !== "/feed/channels";
+    const list = readsAll
+      ? await readRest(page, sidebar, {
+          ask: browseYouTube,
+          goBackTo,
+          onSwitch: (from) => saveRefresh(account, { read: 0, failed: false, ...before, goBackTo: from }),
+        })
+      : page;
     const { problem } = await saveLibrary((library) =>
       importSubscriptions(library, account, list.channels, list.complete),
     );
@@ -76,7 +89,15 @@ async function refresh(every: number): Promise<void> {
     const gone = list.complete
       ? unsubscribedSince(currentLibrary(), account, list.channels).map((channel) => channel.id)
       : before.gone.filter((id) => !listed.has(id));
-    await saveRefresh(account, { read, failed: false, gone, partial: list.more, problem: null });
+    await saveRefresh(account, {
+      read,
+      failed: false,
+      gone,
+      partial: page.cutOff && !readsAll ? partial || !readAll : list.cutOff,
+      problem: null,
+      readAll: readsAll ? read : readAll,
+      goBackTo: readsAll ? list.goBackTo : goBackTo,
+    });
   });
   await refreshLatest(accountId, account);
 }

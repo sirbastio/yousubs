@@ -136,7 +136,7 @@ describe("finding the channel in YouTube's page data", () => {
     const contents = [{ itemSectionRenderer: { contents: [shelf] } }];
     const tabs = [{ tabRenderer: { content: { sectionListRenderer: { contents } } } }];
     const data = { contents: { twoColumnBrowseResultsRenderer: { tabs } } };
-    expect(subscriptionsFromPage(data)).toEqual({ rows: 2, more: false, channels: [expected] });
+    expect(subscriptionsFromPage(data)).toEqual({ rows: 2, more: false, next: null, channels: [expected] });
   });
 });
 
