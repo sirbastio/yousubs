@@ -154,7 +154,7 @@ export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[
       button={
         <>
           <FolderIcon />
-          <span class="pill-text">Add to group</span>
+          <span class="pill-text">Group</span>
           <DownIcon />
         </>
       }
@@ -214,7 +214,7 @@ export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
       button={
         <>
           {grouped ? look !== "small" && <CheckIcon /> : <FolderIcon />}
-          <span class="pill-text">{grouped ?? "Add to group"}</span>
+          <span class="pill-text">{grouped ?? "Group"}</span>
           <DownIcon />
         </>
       }
