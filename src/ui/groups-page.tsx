@@ -1,10 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
-import { type Video, latestVideos } from "../feed";
+import { type Video, latestVideos, trendingFirst } from "../feed";
 import { readHistoryWhileOpen } from "../history";
 import { newVideosIn } from "../latest";
 import { type Channel, type Group, channelsIn } from "../library";
 import { rememberedFeeds, useYouSubs } from "../state";
-import { noNewest } from "../wording";
+import { noTrending } from "../wording";
 import { type ListedCard, WATCHED_FROM } from "../youtube-data";
 import { useColumns } from "./columns";
 import { GroupCount } from "./group-count";
@@ -16,13 +16,13 @@ import { MoreWhenNear, VideoCard, useFeeds, useLengths, useListed, usePercent } 
 // About a row, so that a visit reads few groups that are never looked at.
 const LOAD_AHEAD = "500px";
 
-interface NewestProps {
+interface TrendingProps {
   channels: Channel[];
   remembered: Record<string, Video[]> | null;
   listed: Map<string, ListedCard>;
 }
 
-function Newest({ channels, remembered, listed }: NewestProps) {
+function Trending({ channels, remembered, listed }: TrendingProps) {
   const { account, watched, showLive } = useYouSubs();
   const watchedHere = account ? watched[account] : undefined;
   const hideWatched = account !== null && !watchedHere?.off;
@@ -33,7 +33,7 @@ function Newest({ channels, remembered, listed }: NewestProps) {
 
   const found = channels.flatMap(({ id }) => result?.fresh[id] ?? remembered?.[id] ?? []);
   const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
-  const regular = latestVideos(unwatched);
+  const regular = trendingFirst(latestVideos(unwatched), found, Date.now());
   const finished = result?.waiting === 0;
   const aboutOf = useLengths(regular, columns, listed, finished);
   const videos = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);
@@ -43,9 +43,9 @@ function Newest({ channels, remembered, listed }: NewestProps) {
       {!near && <MoreWhenNear onNear={() => setNear(true)} ahead={LOAD_AHEAD} />}
       {failed.length > 0 && <NotLoaded channels={failed} onRetry={retry} />}
       {finished && videos.length === 0 ? (
-        failed.length < channels.length && <p class="quiet">{noNewest(found, unwatched)}</p>
+        failed.length < channels.length && <p class="quiet">{noTrending(found, unwatched)}</p>
       ) : (
-        <ul ref={list} class="videos" aria-label="Newest videos" aria-busy={near && !finished}>
+        <ul ref={list} class="videos" aria-label="Trending videos" aria-busy={near && !finished}>
           {videos.slice(0, columns).map((video) => (
             <VideoCard
               key={video.id}
@@ -63,7 +63,7 @@ function Newest({ channels, remembered, listed }: NewestProps) {
   );
 }
 
-interface RowProps extends Omit<NewestProps, "channels"> {
+interface RowProps extends Omit<TrendingProps, "channels"> {
   group: Group;
 }
 
@@ -83,7 +83,7 @@ function GroupRow({ group: { id, name, icon }, ...known }: RowProps) {
         {hasNew && <GroupCount library={library} view={id} latest={latestHere} />}
       </header>
       {channels.length > 0 ? (
-        <Newest channels={channels} {...known} />
+        <Trending channels={channels} {...known} />
       ) : (
         <p class="quiet">No channels yet. Use the Group button on any channel or video.</p>
       )}
@@ -106,7 +106,10 @@ export function GroupsPage() {
     <section class="group-view" aria-label="Groups">
       <div class="group-page">
         <header>
-          <h1>Groups</h1>
+          <div class="heading">
+            <h1>Groups</h1>
+            <span class="quiet">Trending videos</span>
+          </div>
         </header>
         {groups.length === 0 && (
           <p class="empty">No groups yet. To make one, press New group under Groups in YouTube's sidebar.</p>

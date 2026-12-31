@@ -143,7 +143,7 @@ YouTube deletes anything placed between its sidebar rows when it redraws them. T
 
 ## Groups opens a page, and only its arrow folds the list
 
-It works like YouTube's own Subscriptions row above it. The page has a row for each group, in the user's order, with one line of its newest videos. Ungrouped isn't on it, because it is a list to sort and not something to watch. Shorts aren't either, because they need a shelf of their own.
+It works like YouTube's own Subscriptions row above it. The page has a row for each group, in the user's order, with one line of its trending videos, ranked as on the group's Trending tab and without the ones watched. The newest are one click away, in the group. Ungrouped isn't on it, because it is a list to sort and not something to watch. Shorts aren't either, because they need a shelf of their own.
 
 A group's videos count as seen only once the group itself is opened, because one line rarely shows all the new ones.
 
