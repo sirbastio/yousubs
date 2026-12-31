@@ -16,6 +16,7 @@ type YouTubeApp = HTMLElement & {
   getState?(): { ui?: Record<string, unknown> };
   handleCommandWithCommandHandler?(command: unknown, element: HTMLElement): void;
 };
+type LoadingBar = HTMLElement & { start?(): void; finish?(): void };
 type SidebarRow = HTMLElement & { active?: boolean; polymerController?: { active?: boolean } };
 
 const find = (selector: string) => document.querySelector<YouTubeElement>(selector);
@@ -76,6 +77,12 @@ document.addEventListener(
   { once: true, capture: true },
 );
 
+// YouTube's own red bar along the top of the window.
+const loadingBar = () => document.querySelector<LoadingBar>("yt-page-navigation-progress");
+let loading = false;
+// YouTube ends its bar when its own page is ready, which can be before the videos in a group are.
+document.addEventListener("yt-navigate-finish", () => setTimeout(() => loading && loadingBar()?.start?.()));
+
 const UNSUBSCRIBE_PARAMS = "CgIIARgAKAE%3D";
 
 answerQuestions({
@@ -127,6 +134,12 @@ answerQuestions({
     const detail = { actionName: "yt-service-request", args: [app, command], optionalAction: false, returnValue: [] };
     app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
     return true;
+  },
+  loading: (isLoading) => {
+    loading = isLoading;
+    if (isLoading) loadingBar()?.start?.();
+    else loadingBar()?.finish?.();
+    return null;
   },
   listed: () => listedCards(openBrowsePage()?.data),
   play: ({ id, isShort }) => {

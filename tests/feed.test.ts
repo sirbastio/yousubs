@@ -116,6 +116,16 @@ describe("a group's latest videos", () => {
     expect(steps.at(-1)![0]).toBe(4);
   });
 
+  test("are settled once every channel has been asked, though one is still asked again", async () => {
+    const steps: [boolean, number][] = [];
+    await loadFeeds([a, { id: "UCgone", name: "Gone" }, b], read, {
+      pause,
+      onProgress: ({ settled, waiting }) => steps.push([settled, waiting]),
+    });
+    expect(steps[0]![0]).toBe(false);
+    expect(steps.find(([settled]) => settled)).toEqual([true, 1]);
+  });
+
   test("stop being asked for once the list is left", async () => {
     const leaving = new AbortController();
     const channels = Array.from({ length: 30 }, (_, i) => ({ id: `UC${i}`, name: `${i}` }));
@@ -124,7 +134,7 @@ describe("a group's latest videos", () => {
       onProgress: () => leaving.abort(),
       signal: leaving.signal,
     });
-    expect(asked).toBeLessThanOrEqual(6);
+    expect(asked).toBeLessThanOrEqual(12);
   });
 
   test("load a few channels at a time", async () => {
@@ -138,7 +148,7 @@ describe("a group's latest videos", () => {
       return nothing;
     });
     expect(most).toBeGreaterThan(1);
-    expect(most).toBeLessThanOrEqual(6);
+    expect(most).toBeLessThanOrEqual(12);
   });
 });
 

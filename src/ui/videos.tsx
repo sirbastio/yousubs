@@ -23,7 +23,7 @@ import { useColumns } from "./columns";
 import { HoverPreview } from "./hover-preview";
 import { ViewsIcon } from "./icons";
 import { Link } from "./link";
-import { NotLoaded, SHOW_EVERY, StillLoading } from "./loading";
+import { ComingVideos, NotLoaded, useLoadingBar } from "./loading";
 import { ShortsShelf } from "./shorts-shelf";
 import { Thumbnail } from "./thumbnail";
 import { VideoMenuButton } from "./video-menu";
@@ -33,6 +33,8 @@ const MOST_TRENDING = 50;
 // As on YouTube's homepage: two rows, or three videos when there is one column.
 const videosAboveShorts = (columns: number): number => (columns === 1 ? 3 : columns * 2);
 const LOAD_AHEAD = "1000px";
+// With nothing to show yet, slow channels are waited for no longer than this.
+const LONGEST_WAIT = 6000;
 const PAGES_AT_ONCE = 4;
 const MOST_LENGTH_PAGES = 60;
 
@@ -180,17 +182,30 @@ export function useFeeds(
     if (!ready) return;
     const leaving = new AbortController();
     let latest: FeedResult | null = null;
-    setResult(null);
-    const showing = setInterval(() => setResult(latest), SHOW_EVERY);
+    let shown = false;
+    const show = (next: FeedResult | null) => {
+      shown = next !== null;
+      setResult(next);
+    };
+    show(null);
+    const longest = setTimeout(() => !shown && show(latest), LONGEST_WAIT);
+    // Everything appears together, as on YouTube's own pages, and not channel by channel.
     const keep = (soFar: FeedResult) => {
+      if (soFar.settled && !latest?.settled) show(soFar);
       latest = soFar;
     };
     const load = async () => {
       const remembered = await rememberedFeeds(channels);
+      if (leaving.signal.aborted) return;
+      const known = Object.values(remembered);
+      // A few of many would only move when the rest came.
+      if (known.length * 2 >= channels.length) {
+        show({ videos: known.flat(), fresh: {}, failed: [], waiting: channels.length, settled: false });
+      }
       const loaded = await loadFeeds(channels, readFeed, { readPage, remembered, onProgress: keep, signal: leaving.signal });
-      clearInterval(showing);
+      clearTimeout(longest);
       if (!leaving.signal.aborted) {
-        setResult(loaded);
+        show(loaded);
         onLoaded?.(latestVideos(loaded.videos));
       }
       const changed = changedFeeds(loaded.fresh, remembered);
@@ -199,7 +214,7 @@ export function useFeeds(
     void load();
     return () => {
       leaving.abort();
-      clearInterval(showing);
+      clearTimeout(longest);
     };
   }, [channelIds, attempt, ready]);
   return [result, () => setAttempt(attempt + 1)];
@@ -237,13 +252,16 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
   const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
   const ordered = (videos: Video[]) => (trending ? trendingFirst(videos, result?.videos ?? [], Date.now()) : videos);
   const regular = ordered(latestVideos(unwatched));
-  const aboutOf = useLengths(regular, shown, listed, result?.waiting === 0);
+  const aboutOf = useLengths(regular, shown, listed, result?.settled === true);
   const wanted = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);
   const videos = trending ? wanted.slice(0, MOST_TRENDING) : wanted;
-
-  if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
   const shorts = showShorts ? ordered(latestShorts(unwatched)) : [];
   const nothing = videos.length === 0 && shorts.length === 0;
+  const finished = result?.waiting === 0;
+  const coming = nothing && !finished;
+  useLoadingBar(channels.length > 0 && (coming || !result?.settled));
+
+  if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
   const cards = videos.slice(0, shown).map((video, at) => (
     <VideoCard
       key={video.id}
@@ -255,25 +273,16 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
     />
   ));
   if (shorts.length > 0) cards.splice(videosAboveShorts(columns), 0, <ShortsShelf key="shorts" shorts={shorts} />);
-  if (!result || (result.waiting > 0 && nothing)) {
-    return (
-      <p class="empty" role="status">
-        Loading videos from {channels.length === 1 ? "1 channel" : `${channels.length} channels`}…
-      </p>
-    );
-  }
-  const finished = result.waiting === 0;
   return (
     <>
-      {!finished && <StillLoading loaded={channels.length - result.waiting} total={channels.length} />}
       {finished && result.failed.length > 0 && <NotLoaded channels={result.failed} onRetry={retry} />}
-      {nothing && result.failed.length < channels.length && (
+      {finished && nothing && result.failed.length < channels.length && (
         <p class="empty" role="status">
           {nothingToShow(found, unwatched, search.trim(), (video) => aboutOf(video).isLive === true)}
         </p>
       )}
-      <ul ref={list} class="videos">
-        {cards}
+      <ul ref={list} class="videos" aria-label="Videos" aria-busy={!finished}>
+        {coming ? <ComingVideos count={columns * 3} /> : cards}
       </ul>
       {videos.length > shown && (
         <MoreWhenNear key={`${shown} ${search}`} onNear={() => setPaging({ search, shown: shown + PAGE_SIZE })} />

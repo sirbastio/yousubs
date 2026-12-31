@@ -17,9 +17,11 @@ export interface FeedResult {
   fresh: Record<string, Video[]>;
   failed: ChannelRef[];
   waiting: number;
+  // Every channel has been asked once. The ones still waiting are asked again.
+  settled: boolean;
 }
 
-const PARALLEL_REQUESTS = 6;
+const PARALLEL_REQUESTS = 12;
 const FRESH_FOR = 5 * 60_000;
 const SECOND = 1000;
 const LONGEST_PAUSE = 4;
@@ -163,6 +165,7 @@ export async function loadFeeds(
   const fresh: Record<string, Video[]> = {};
   const failed: ChannelRef[] = [];
   const pages = new Set<string>();
+  const tried = new Set<string>();
   const keep = (id: string, read: Video[]) => {
     // YouTube's feeds don't say how long a video is.
     const lengths = new Map(remembered[id]?.map((video) => [video.id, video.length]));
@@ -179,11 +182,13 @@ export async function loadFeeds(
     fresh: { ...fresh },
     failed: [...failed],
     waiting: waiting.size,
+    settled: tried.size === channels.length,
   });
   await readEach(channels, {
     read,
     onRead: ({ id }, { videos, complete }) => {
       const known = found.get(id) ?? remembered[id] ?? [];
+      tried.add(id);
       keep(id, complete ? videos : withoutRepeats([...known, ...videos]));
       onProgress(soFar());
     },
@@ -191,13 +196,16 @@ export async function loadFeeds(
       const { id } = channel;
       if (!found.has(id) && remembered[id]) found.set(id, remembered[id]);
       if (givenUp && waiting.delete(id) && !found.has(id)) failed.push(channel);
+      const canReadPage = readPage && !pages.has(id) && pages.size < MOST_PAGES && !givenUp;
+      if (!canReadPage) tried.add(id);
       onProgress(soFar());
-      if (!readPage || pages.has(id) || pages.size === MOST_PAGES || givenUp) return;
+      if (!canReadPage) return;
       pages.add(id);
       const videos = await readPage(channel).catch(() => null);
+      tried.add(id);
       // The page only says roughly when a video came out, so what is known already wins.
       if (videos) keep(id, withoutRepeats([...videos, ...(found.get(id) ?? [])]));
-      if (videos) onProgress(soFar());
+      onProgress(soFar());
     },
     signal,
     pause,

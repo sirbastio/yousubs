@@ -137,7 +137,6 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .switch input:checked { background: var(--yousubs-accent); }
 .switch input:checked::before { translate: 16px; }
 .empty { padding: 48px 0; overflow-wrap: anywhere; text-align: center; color: var(--yousubs-quiet); font-size: 16px; }
-.still-loading { position: absolute; margin-top: -14px; font-size: 12px; line-height: 14px; }
 .notice.above { margin: 16px 0 0; }
 .notice a { color: var(--yousubs-accent); }
 .notice { margin-bottom: 24px; padding: 8px 16px; border-radius: 12px; background: var(--yousubs-chip); }

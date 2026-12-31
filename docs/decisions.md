@@ -115,6 +115,12 @@ The feeds are also unreliable. In December 2026 they answered most requests with
 
 Shorts count towards those 15. When a channel's feed contains Shorts, YouSubs also reads the feed of its regular videos, so hiding Shorts doesn't leave gaps. That feed's address (`UULF` in place of the channel ID's `UC`) isn't documented by YouTube.
 
+## Videos appear together, under YouTube's red bar
+
+YouTube keeps still while it reads a page, runs a red bar along the top, and then shows everything at once. YouSubs does the same with YouTube's own bar, which has a start and a finish. YouTube ends the bar when its own page is ready, so YouSubs starts it again if a group isn't.
+
+The videos remembered from last time show at once when most of a group's channels have some. Otherwise grey boxes stand in, for at most 6 seconds. Fresh videos replace either in one go, once every channel has been asked. Channels that failed are asked again without the bar, and what they bring shows at the end. 12 feeds are read at a time.
+
 ## Shorts have a shelf of their own
 
 Shorts sit on one shelf below the second row of videos, or the third video when there is one column, so they never mix with the videos. That is where YouTube's homepage has them. The shelf copies YouTube's icon, sizes and columns, and shows one row until the user asks for more. A Short opens in YouTube's Shorts player. Show Shorts is on at first, and YouSubs remembers it when it's turned off.

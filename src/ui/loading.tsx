@@ -1,20 +1,36 @@
+import { useEffect } from "preact/hooks";
+import { askYouTube } from "../bridge";
 import type { ChannelRef } from "../library";
 import { DIALOG_BUTTON_STRONG } from "./looks";
 
-export const SHOW_EVERY = 500;
+// What is ready sooner than this needs no bar.
+const BAR_AFTER = 100;
+let barsWanted = 0;
 
-export function StillLoading({ loaded, total }: { loaded: number; total: number }) {
-  return (
-    <p
-      class="still-loading quiet"
-      role="progressbar"
-      aria-label="Loading videos"
-      aria-valuenow={loaded}
-      aria-valuemax={total}
-    >
-      Loaded {loaded} of {total} channels…
-    </p>
-  );
+function wantBar(change: 1 | -1): void {
+  const before = barsWanted;
+  barsWanted += change;
+  if (before === 0 || barsWanted === 0) askYouTube("loading", barsWanted > 0);
+}
+
+// YouTube's red bar, for as long as anything is loading.
+export function useLoadingBar(isLoading: boolean): void {
+  useEffect(() => {
+    if (!isLoading) return;
+    let shown = false;
+    const soon = setTimeout(() => {
+      shown = true;
+      wantBar(1);
+    }, BAR_AFTER);
+    return () => {
+      clearTimeout(soon);
+      if (shown) wantBar(-1);
+    };
+  }, [isLoading]);
+}
+
+export function ComingVideos({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, at) => <li key={at} class="video-coming" aria-hidden="true" />);
 }
 
 export function NotLoaded({ channels, onRetry }: { channels: ChannelRef[]; onRetry: () => void }) {

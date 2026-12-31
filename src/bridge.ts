@@ -15,6 +15,7 @@ interface Questions {
   listed: { ask: null; answer: ListedCard[] };
   play: { ask: { id: string; isShort: boolean }; answer: "playing" | "unknown" | "off" };
   stop: { ask: null; answer: null };
+  loading: { ask: boolean; answer: null };
   // Without a menu, YouTube looks for the video on its own page.
   menu: { ask: { id: string; menu?: unknown }; answer: boolean };
 }
