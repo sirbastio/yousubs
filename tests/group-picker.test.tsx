@@ -11,7 +11,7 @@ const area = (name: string) => ({
   set: async (items: object) => void Object.assign(saved[name]!, structuredClone(items)),
 });
 
-test("the menu offers a new group for every topic that fits, likeliest first, above the other groups", async () => {
+test("the menu has the fitting groups first, and new ones for the other topics last", async () => {
   vi.stubGlobal("chrome", { storage: { sync: area("sync"), local: area("local") } });
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("navigator", { locks: { request: (_: string, work: () => unknown) => work() } });
@@ -28,15 +28,15 @@ test("the menu offers a new group for every topic that fits, likeliest first, ab
   document.body.append(page);
   render(<AddToGroupButton channels={[channel]} look="page" />, page);
   page.querySelector("[popover]")!.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open" }));
-  const rows = () => [...page.querySelectorAll(".picker-groups li")].map((row) => row.textContent);
+  const rows = () => [...page.querySelectorAll(".picker-group, .picker-new")].map((row) => row.textContent!.trim());
   await vi.waitFor(() =>
-    expect(rows()).toEqual(["CookingSuggested", "TravelSuggested", "BusinessSuggested", "Friends"]),
+    expect(rows()).toEqual(["TravelSuggested", "Friends", "CookingSuggested", "BusinessSuggested", "New group"]),
   );
 
   page.querySelector<HTMLElement>("[aria-label='Create Cooking, suggested']")!.click();
   await vi.waitFor(() => expect(currentLibrary().groups.map(({ name }) => name)).toEqual(["Friends", "Travel", "Cooking"]));
   await vi.waitFor(() => expect(page.querySelector("[aria-label^='Create Cooking']")).toBeNull());
-  expect(rows()).toEqual(["CookingSuggested", "TravelSuggested", "BusinessSuggested", "Friends"]);
-  expect(page.querySelector<HTMLInputElement>(".picker-groups input")!.checked).toBe(true);
+  expect(rows()).toEqual(["TravelSuggested", "Friends", "Cooking", "BusinessSuggested", "New group"]);
+  expect([...page.querySelectorAll<HTMLInputElement>(".picker-groups input")].map(({ checked }) => checked)).toEqual([false, false, true]);
   render(null, page);
 });
