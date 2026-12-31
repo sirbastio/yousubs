@@ -7,6 +7,7 @@ import { ChevronIcon, ShortsIcon } from "./icons";
 import { Link } from "./link";
 import { Thumbnail } from "./thumbnail";
 import { VideoMenuButton } from "./video-menu";
+import { OUTLINED } from "./looks";
 
 const MORE_ROWS = 3;
 
@@ -47,7 +48,7 @@ export function ShortsShelf({ shorts }: { shorts: Video[] }) {
       {(hasMore || rows > 1) && (
         <button
           type="button"
-          class="shorts-more"
+          class={`shorts-more ${OUTLINED}`}
           aria-expanded={!hasMore}
           onClick={({ currentTarget }) => {
             setRows(hasMore ? rows + MORE_ROWS : 1);

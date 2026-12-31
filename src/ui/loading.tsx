@@ -1,4 +1,5 @@
 import type { ChannelRef } from "../library";
+import { DIALOG_BUTTON_STRONG } from "./looks";
 
 export const SHOW_EVERY = 500;
 
@@ -20,7 +21,7 @@ export function NotLoaded({ channels, onRetry }: { channels: ChannelRef[]; onRet
   return (
     <p class="notice" role="status">
       Couldn't load videos from {channels.map((channel) => channel.name).join(", ")}.
-      <button type="button" class="text-button strong" onClick={onRetry}>
+      <button type="button" class={DIALOG_BUTTON_STRONG} onClick={onRetry}>
         Try again
       </button>
     </p>

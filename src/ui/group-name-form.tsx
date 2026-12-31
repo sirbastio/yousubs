@@ -2,6 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { groupNameProblem } from "../library";
 import { useYouSubs } from "../state";
 import { focusFirst } from "./focus";
+import { DIALOG_BUTTON, DIALOG_BUTTON_STRONG } from "./looks";
 
 interface Props {
   action: string;
@@ -49,10 +50,10 @@ export function GroupNameForm({ action, initial = "", renamingId, onSave, onDone
         </p>
       )}
       <div class="form-actions">
-        <button type="button" class="text-button" onClick={onDone}>
+        <button type="button" class={DIALOG_BUTTON} onClick={onDone}>
           Cancel
         </button>
-        <button type="submit" class="text-button strong">
+        <button type="submit" class={DIALOG_BUTTON_STRONG}>
           {action}
         </button>
       </div>

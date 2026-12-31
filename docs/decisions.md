@@ -147,6 +147,8 @@ Columns, spacing and text match YouTube's Subscriptions page as measured in Dece
 
 Colours and the basic text style come from the variables YouTube publishes to its own pages (`--yt-sys-…`), with fixed values as a fallback, so a change there shows here too. Its headings have no such variable, so their font, YouTube Marquee at its narrowest, is copied by hand.
 
+Buttons and tabs carry the class names of YouTube's own (`ytSpecButtonShapeNext…`, `ytChipShape…`), and YouSubs reads YouTube's rules for those from the page into its own part of it. YouTube's components themselves can't be used, because they only work with YouTube's data and code around them. If YouTube renames the classes, a plain look in a CSS layer takes over. The toolbar popup always has that look.
+
 The public feeds have no video lengths. They come from YouTube's own Subscriptions page, which is loaded underneath a group anyway, and for older videos from the channel's playlist page, once. Live videos have none.
 
 ## Hovering uses YouTube's own player, with YouTube's own command

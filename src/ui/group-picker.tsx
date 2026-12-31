@@ -10,6 +10,7 @@ import { GroupIcon } from "./group-icon";
 import { GroupNameForm } from "./group-name-form";
 import { CheckIcon, DownIcon, FolderIcon, PlusIcon } from "./icons";
 import { useLikelyTopics } from "./likely-topics";
+import { PILL, PILL_SMALL, PILL_SMALL_FILLED } from "./looks";
 import { Popover } from "./popover";
 
 // Unlike focusFirst this scrolls, because a new group goes to the end of a list that may be long.
@@ -149,7 +150,7 @@ export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[
   return (
     <Popover
       label="Add selected channels to a group"
-      class="pill small filled push-right"
+      class={`${PILL_SMALL_FILLED} push-right`}
       button={
         <>
           <FolderIcon />
@@ -195,9 +196,11 @@ function groupedText(library: Library, channels: PageChannel[]): string | null {
   return groups.length === 1 ? groups[0]!.name : `${groups.length} groups`;
 }
 
+const looks = { page: PILL, small: PILL_SMALL, "on-video": "pill on-video" };
+
 interface AddToGroupButtonProps {
   channels: PageChannel[];
-  look: "page" | "small" | "on-video";
+  look: keyof typeof looks;
 }
 
 export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
@@ -207,7 +210,7 @@ export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
   return (
     <Popover
       label={grouped ? `${grouped}. Change groups for ${names}` : `Add ${names} to a group`}
-      class={`pill ${look}`}
+      class={looks[look]}
       button={
         <>
           {grouped ? look !== "small" && <CheckIcon /> : <FolderIcon />}

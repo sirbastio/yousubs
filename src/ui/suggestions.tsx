@@ -9,6 +9,7 @@ import { GroupIcon } from "./group-icon";
 import { IconPicker } from "./icon-picker";
 import { Popover } from "./popover";
 import { readFeed } from "./videos";
+import { PILL, PILL_SMALL_FILLED } from "./looks";
 
 const FEWEST_FOR_A_NEW_GROUP = 2;
 const channelCount = (count: number): string => (count === 1 ? "1 channel" : `${count} channels`);
@@ -86,7 +87,7 @@ function SuggestedGroup({ topic, channels, lessLikely }: TopicChannels) {
         <span class="quiet">{channelCount(ticked.length)}</span>
         <button
           type="button"
-          class="pill small filled push-right"
+          class={`${PILL_SMALL_FILLED} push-right`}
           aria-label={existing ? `Add to group ${groupName}` : `Add group ${groupName}`}
           disabled={ticked.length === 0}
           onClick={add}
@@ -149,7 +150,7 @@ export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone:
           <h1 ref={focusFirst} tabIndex={-1}>
             Suggested groups
           </h1>
-          <button type="button" class="pill push-right" onClick={onDone}>
+          <button type="button" class={`${PILL} push-right`} onClick={onDone}>
             Done
           </button>
         </header>

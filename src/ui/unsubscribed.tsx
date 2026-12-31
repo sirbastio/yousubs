@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { type Channel, endSubscriptions, removeChannels } from "../library";
 import { changeLibrary } from "../state";
+import { DIALOG_BUTTON, DIALOG_BUTTON_STRONG } from "./looks";
 
 interface Props {
   account: string;
@@ -39,10 +40,10 @@ export function Unsubscribed({ account, gone, onDone }: Props) {
         ))}
       </ul>
       <div class="form-actions">
-        <button type="button" class="text-button" onClick={() => finish([])}>
+        <button type="button" class={DIALOG_BUTTON} onClick={() => finish([])}>
           Keep all
         </button>
-        <button type="button" class="text-button strong" disabled={chosen.length === 0} onClick={() => finish(chosen)}>
+        <button type="button" class={DIALOG_BUTTON_STRONG} disabled={chosen.length === 0} onClick={() => finish(chosen)}>
           Remove {chosen.length || ""} ticked
         </button>
       </div>

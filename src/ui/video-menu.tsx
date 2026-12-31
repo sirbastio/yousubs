@@ -5,6 +5,7 @@ import { showMessage } from "../state";
 import { pageData } from "../subscriptions";
 import { menuFromPage } from "../youtube-data";
 import { VideoMenuIcon } from "./icons";
+import { ROUND } from "./looks";
 
 const pages = new Map<string, Promise<unknown>>();
 
@@ -45,7 +46,7 @@ export function VideoMenuButton({ video }: { video: Video }) {
   return (
     <button
       type="button"
-      class="video-menu"
+      class={`video-menu ${ROUND}`}
       data-menu-of={video.id}
       aria-label={`More actions for ${video.title}`}
       aria-haspopup="menu"

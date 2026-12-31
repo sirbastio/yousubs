@@ -8,6 +8,7 @@ import { AddSelectedButton, AddToGroupButton } from "./group-picker";
 import { InactiveMark, useLastUploads } from "./inactive-mark";
 import { Link } from "./link";
 import { UnsubscribeButton } from "./unsubscribe-button";
+import { TEXT_BUTTON } from "./looks";
 
 interface Props {
   channels: Channel[];
@@ -74,7 +75,7 @@ export function Channels({ channels, view, search }: Props) {
           {view !== UNGROUPED && (
             <button
               type="button"
-              class="text-button"
+              class={TEXT_BUTTON}
               aria-label={`Remove ${channel.name} from this group`}
               onClick={() => void removeFromGroup(channel, view)}
             >

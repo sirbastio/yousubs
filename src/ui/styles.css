@@ -3,22 +3,41 @@
 h1, h2, h3, p, ul { margin: 0; padding: 0; font-weight: 400; }
 ul { list-style: none; }
 a { color: inherit; text-decoration: none; }
-button, input { font: inherit; color: inherit; }
-button { border: 0; background: none; padding: 0; cursor: pointer; }
+/* The look of buttons and tabs when YouTube's own styles for them can't be read. Those count for more than a layer. */
+@layer {
+  button, input { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; }
+  .pill { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--yousubs-chip); font-weight: 500; white-space: nowrap; }
+  .pill:hover { background: var(--yousubs-chip-hover); }
+  .pill.small { height: 32px; padding: 0 12px; font-size: 12px; }
+  .pill.filled { background: var(--yousubs-text); color: var(--yousubs-page); }
+  .pill.filled:hover { opacity: 0.9; }
+  .text-button { display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; height: 32px; border-radius: 16px; font-weight: 500; white-space: nowrap; }
+  .text-button:hover { background: var(--yousubs-chip); }
+  .text-button.strong { color: var(--yousubs-accent); }
+  .text-button.strong:hover { background: var(--yt-sys-color-baseline--suggested-action, rgb(6 95 212 / 0.15)); }
+  .chip { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--yousubs-chip); font-weight: 500; }
+  .chip:hover { background: var(--yousubs-chip-hover); }
+  .chip[aria-selected="true"] { background: var(--yousubs-text); color: var(--yousubs-page); }
+  .video-menu, .options { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+  .video-menu:hover, .options:hover { background: var(--yousubs-chip-hover); }
+  .shorts-more { display: flex; align-items: center; height: 40px; border: 1px solid var(--yousubs-line); border-radius: 20px; font-weight: 500; }
+  .shorts-more:hover { background: var(--yousubs-chip); }
+}
+.pill, .text-button, .chip, .options, .video-menu { flex: none; }
+.pill { display: inline-flex; gap: 6px; }
+.text-button { display: inline-flex; }
+.chip { padding: 0 12px; }
+button:disabled { pointer-events: none; }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 2px solid var(--yousubs-accent); outline-offset: 2px; }
 svg { flex: none; display: block; }
 input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 
-.pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--yousubs-chip); font-weight: 500; white-space: nowrap; }
-.pill:hover { background: var(--yousubs-chip-hover); }
 .pill svg { width: 20px; height: 20px; margin-left: -4px; }
 .pill .pill-text + svg { margin: 0 -6px 0 -2px; }
 .pill-text { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
-.pill.small { height: 32px; padding: 0 12px; font-size: 12px; }
 .pill.small svg { width: 16px; height: 16px; }
-.pill.filled { background: var(--yousubs-text); color: var(--yousubs-page); }
-.pill.filled:hover { opacity: 0.9; }
 .pill.on-video { background: rgb(60 60 60 / 0.8); color: #fff; }
 .pill.on-video:hover { background: rgb(80 80 80 / 0.9); }
 @media (max-height: 800px) {
@@ -26,10 +45,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
   .pill.on-video .pill-text, .pill.on-video .pill-text + svg { display: none; }
   .pill.on-video svg { margin: 0 -4px; }
 }
-.push-right { margin-left: auto; }
-.text-button { padding: 0 12px; height: 32px; border-radius: 16px; font-weight: 500; white-space: nowrap; }
-.text-button:hover:not(:disabled) { background: var(--yousubs-chip); }
-.text-button.strong { color: var(--yousubs-accent); }
+.pill.push-right, .options.push-right { margin-left: auto; }
 .quiet { color: var(--yousubs-quiet); }
 
 .popover { position: fixed; inset: auto; margin: 0; border: 0; padding: 8px 0; width: 260px; max-height: calc(100vh - 16px); overflow: auto; border-radius: 12px; background: var(--yousubs-raised); color: var(--yousubs-text); box-shadow: 0 4px 32px rgb(0 0 0 / 0.2); }
@@ -100,9 +116,6 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .group-view h1 { font-family: "YouTube Marquee", Roboto, sans-serif; font-variation-settings: "wdth" 25; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 14px; }
 .chips { display: flex; gap: 12px; }
-.chip { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--yousubs-chip); font-weight: 500; }
-.chip:hover { background: var(--yousubs-chip-hover); }
-.chip[aria-selected="true"] { background: var(--yousubs-text); color: var(--yousubs-page); }
 .search { position: relative; flex: 1 1 160px; max-width: 240px; }
 .search > svg { position: absolute; top: 7px; left: 11px; width: 18px; height: 18px; color: var(--yousubs-quiet); pointer-events: none; }
 .search input { display: block; width: 100%; height: 32px; padding: 0 34px 0 36px; border: 1px solid var(--yousubs-line); border-radius: 16px; background: transparent; appearance: none; }
@@ -112,8 +125,7 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .search button { position: absolute; top: 2px; right: 3px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
 .search button:hover { background: var(--yousubs-chip); }
 .search button svg { width: 18px; height: 18px; }
-.options { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
-.options:hover, .options[aria-expanded="true"] { background: var(--yousubs-chip); }
+.options[aria-expanded="true"] { background: var(--yousubs-chip); }
 .switch { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; white-space: nowrap; cursor: pointer; }
 .switch:hover { background: var(--yousubs-chip); }
 .switch input { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--yousubs-switch); cursor: pointer; }
@@ -157,12 +169,10 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .short .thumbnail img { aspect-ratio: 2 / 3; }
 .short-about { position: relative; margin-top: 8px; }
 .short h3 { margin: 0 36px 4px 0; }
-.video-menu { position: absolute; top: -6px; right: -10px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
-.video-menu:hover { background: var(--yousubs-chip-hover); }
+.video-menu { position: absolute; top: -6px; right: -10px; }
 .video-menu[aria-busy="true"] { opacity: 0.5; }
 .short .video-menu { top: 0; right: 0; }
-.shorts-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 360px; max-width: 100%; height: 40px; margin: 14px auto 0; border: 1px solid var(--yousubs-line); border-radius: 20px; font-weight: 500; }
-.shorts-more:hover { background: var(--yousubs-chip); }
+.shorts-more { justify-content: center; gap: 6px; width: 360px; max-width: 100%; margin: 14px auto 0; }
 .shorts-more svg { rotate: 180deg; }
 .shorts-more[aria-expanded="true"] svg { rotate: none; }
 .views { display: inline-flex; align-items: center; gap: 4px; }

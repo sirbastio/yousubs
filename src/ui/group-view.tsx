@@ -10,6 +10,7 @@ import { Popover } from "./popover";
 import { SearchBox } from "./search-box";
 import { Suggestions } from "./suggestions";
 import { Videos } from "./videos";
+import { PILL, ROUND, chip } from "./looks";
 
 type Tab = "videos" | "trending" | "channels";
 
@@ -54,7 +55,7 @@ export function GroupView({ view }: { view: string }) {
   if (suggesting) return <Suggestions channels={channels} onDone={() => setSuggesting(false)} />;
 
   const tabButton = (value: Tab, text: string) => (
-    <button type="button" role="tab" aria-selected={tab === value} class="chip" onClick={() => setTab(value)}>
+    <button type="button" role="tab" aria-selected={tab === value} class={chip(tab === value)} onClick={() => setTab(value)}>
       {text}
     </button>
   );
@@ -67,7 +68,7 @@ export function GroupView({ view }: { view: string }) {
             <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
           </div>
           {group && (
-            <Popover label={`Edit ${group.name}`} class="pill push-right" button="Edit">
+            <Popover label={`Edit ${group.name}`} class={`${PILL} push-right`} button="Edit">
               {(close) => <GroupMenu group={group} open close={close} />}
             </Popover>
           )}
@@ -75,7 +76,7 @@ export function GroupView({ view }: { view: string }) {
             <button
               ref={suggesting === false ? focusFirst : undefined}
               type="button"
-              class="pill push-right"
+              class={`${PILL} push-right`}
               onClick={() => setSuggesting(true)}
             >
               Suggest groups
@@ -107,7 +108,7 @@ export function GroupView({ view }: { view: string }) {
             />
           )}
           {tab !== "channels" && (
-            <Popover label="Options" class="options push-right" button={<OptionsIcon />}>
+            <Popover label="Options" class={`options ${ROUND} push-right`} button={<OptionsIcon />}>
               {() => (
                 <>
                   {account && (
