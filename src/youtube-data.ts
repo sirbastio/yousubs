@@ -30,6 +30,9 @@ function pageChannel(id: unknown, name: unknown, picture: unknown): PageChannel 
   return { id, name, avatar: typeof url === "string" ? url.replace(/^\/\//, "https://") : null };
 }
 
+// What YouTube fills in for channels that chose no tags.
+const DEFAULT_TAGS = /^video, sharing, camera phone/;
+
 export function channelFromBrowse(data: unknown): PageChannel | null {
   const channel = at(data, "metadata", "channelMetadataRenderer");
   const found = pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
@@ -39,7 +42,7 @@ export function channelFromBrowse(data: unknown): PageChannel | null {
     found && {
       ...found,
       ...(typeof description === "string" && description && { description }),
-      ...(typeof tags === "string" && tags && { tags }),
+      ...(typeof tags === "string" && tags && !DEFAULT_TAGS.test(tags) && { tags }),
     }
   );
 }

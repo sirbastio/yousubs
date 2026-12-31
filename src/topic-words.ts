@@ -17,8 +17,8 @@ export const topics: Topic[] = [
     aka: "games gamers videogames juegos videojuegos jogos jeux spiele giochi oyun игры ゲーム 게임 游戏",
     icon: "gaming",
     strong:
-      "grand_theft_auto counter_strike gears_of_war mario_party dark_souls free_fire csgo pubg standoff_2 standoff2 splatoon crusader_kings europa_universalis fighting_game* rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр стандофф* ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
-    weak: "game steam twitch rpg dlc boss mods modded fifa lore streamer* juego jogo jeu spiel zocken gamer*",
+      "among_us geoguessr gartic_phone fall_guys dead_by_daylight fnaf five_nights_at_freddy's poppy_playtime subnautica undertale deltarune stardew_valley hollow_knight silksong animal_crossing red_dead resident_evil assassin's_creed god_of_war final_fantasy kingdom_hearts the_sims cyberpunk_2077 baldur's_gate helldivers lethal_company phasmophobia palworld apex_legends rainbow_six smash_bros street_fighter tekken mortal_kombat bloodborne world_of_warcraft hearthstone nba_2k ea_fc clash_royale clash_of_clans brawl_stars tarkov black_ops modern_warfare mw2 mw3 mw4 half-life vrchat garry's_mod gmod monster_hunter metroid kirby honkai counterstrike factorio civ_6 total_war battle_royale chrono_trigger dragon_quest grand_theft_auto counter_strike gears_of_war mario_party dark_souls free_fire csgo pubg standoff_2 standoff2 splatoon crusader_kings europa_universalis fighting_game* rocket_league gaming games gameplay* videogame* video_game* minecraft fortnite roblox nintendo playstation ps4 ps5 xbox zelda pokemon super_mario mario_kart skyrim gta esports speedrun* let's_play* playthrough* walkthrough* valorant overwatch terraria elden_ring genshin call_of_duty league_of_legends counter-strike dota warzone videojuego* juegos jogos jeux_video videospiel* oyun* игры игр стандофф* ألعاب गेमिंग ゲーム 実況 マインクラフト 게임 游戏 遊戲",
+    weak: "impostor imposter crewmate mafia monopoly uno sonic halo diablo rust ark fps mmo mmorpg indie console controller level noob server servers played beating game steam twitch rpg dlc boss mods modded fifa lore streamer* juego jogo jeu spiel zocken gamer*",
   },
   {
     name: "Music",
@@ -500,6 +500,6 @@ export const topics: Topic[] = [
     aka: "entertaining variety",
     icon: "star",
     strong: "entertainment challenge challenges prank pranks last_to_leave game_show* gameshow* funny_videos celebrity",
-    weak: "reacting reacts reaction survived surviving guess extreme mukbang win wins ranking ranked vs funny",
+    weak: "quiz quizzes agree_or_disagree beat_the last_man_standing hide_and_seek try_not_to we_tried i_tried reacting reacts reaction survived surviving guess extreme mukbang win wins ranking ranked vs funny",
   },
 ];

@@ -137,6 +137,18 @@ describe("the looser guesses for the Group menu", () => {
     expect(likely({ name: "Better Stack", titles }).slice(0, 2).sort()).toEqual(["AI", "Coding"]);
   });
 
+  test("games by name are gaming", () => {
+    const titles = [
+      "SIDEMEN AMONG US DOOMSDAY",
+      "THE SIDEMEN CHRISTMAS QUIZ",
+      "SIDEMEN GTA V BINGO",
+      "SIDEMEN GARTIC PHONE IS BACK!!!",
+      "WE LET YOUTUBERS CONTROL SIDEMEN GEOGUESSR",
+      "SIDEMEN EXTREME BEER PONG",
+    ];
+    expect(likely({ name: "MoreSidemen", titles })[0]).toBe("Gaming");
+  });
+
   test("a varied channel gets each thing it does, by its titles and tags", () => {
     const titles = [
       "I Played The Best Player In Prison 1v1 Basketball!",

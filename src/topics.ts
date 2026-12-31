@@ -25,8 +25,8 @@ interface Certainty {
   lead: number;
 }
 const SURE: Certainty = { enough: 4, lead: 2 };
-// Enough for the Group menu, where the user picks.
-export const LIKELY: Certainty = { enough: 2, lead: 0 };
+// Enough for the Group menu, where the user picks: one plain word in a third of the titles, or a hint of it elsewhere.
+export const LIKELY: Certainty = { enough: 1, lead: 0 };
 // Next to a topic this much likelier, another one is noise.
 const TIMES_LIKELIER = 3;
 
