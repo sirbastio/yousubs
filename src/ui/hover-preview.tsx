@@ -17,6 +17,9 @@ function movingPicture({ id, channel }: Video): Promise<string | undefined> {
   return known.then((found) => found[id]);
 }
 
+const isOverMenu = (event: Event): boolean =>
+  event.composedPath().some((target) => target instanceof Element && target.matches(".video-menu"));
+
 function useHovered(card: RefObject<HTMLElement | null>): boolean {
   const [hovered, setHovered] = useState(false);
   useEffect(() => {
@@ -24,7 +27,9 @@ function useHovered(card: RefObject<HTMLElement | null>): boolean {
     // Moves between two cards are only seen inside the shadow root, and moves onto YouTube's player only outside of it.
     const places = [element.getRootNode(), document];
     let waiting = 0;
+    let inside = false;
     const stop = () => {
+      inside = false;
       clearTimeout(waiting);
       for (const place of places) place.removeEventListener("pointerover", moved, true);
       document.documentElement.removeEventListener("pointerleave", stop);
@@ -33,18 +38,18 @@ function useHovered(card: RefObject<HTMLElement | null>): boolean {
     // YouTube's player lies over the card, outside of it.
     const moved = (event: Event) => {
       const stays = (target: EventTarget) => target === element || (target instanceof Element && target.matches(PLAYER));
-      if (!event.composedPath().some(stays)) stop();
+      if (isOverMenu(event) || !event.composedPath().some(stays)) stop();
     };
     const enter = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || event.buttons > 0) return;
-      clearTimeout(waiting);
+      if (inside || isOverMenu(event) || event.pointerType !== "mouse" || event.buttons > 0) return;
+      inside = true;
       waiting = window.setTimeout(() => setHovered(true), BEFORE_PLAYING);
       for (const place of places) place.addEventListener("pointerover", moved, true);
       document.documentElement.addEventListener("pointerleave", stop);
     };
-    element.addEventListener("pointerenter", enter);
+    element.addEventListener("pointerover", enter);
     return () => {
-      element.removeEventListener("pointerenter", enter);
+      element.removeEventListener("pointerover", enter);
       stop();
     };
   }, []);

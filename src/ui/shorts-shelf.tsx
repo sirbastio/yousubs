@@ -6,6 +6,7 @@ import { HoverPreview } from "./hover-preview";
 import { ChevronIcon, ShortsIcon } from "./icons";
 import { Link } from "./link";
 import { Thumbnail } from "./thumbnail";
+import { VideoMenuButton } from "./video-menu";
 
 const MORE_ROWS = 3;
 
@@ -18,10 +19,13 @@ function Short({ short }: { short: Video }) {
         <Thumbnail id={short.id} isShort />
         <HoverPreview video={short} card={card} />
       </Link>
-      <h3>
-        <Link to={to}>{short.title}</Link>
-      </h3>
-      <p class="quiet">{viewCount(short.views)} views</p>
+      <div class="short-about">
+        <h3>
+          <Link to={to}>{short.title}</Link>
+        </h3>
+        <p class="quiet">{viewCount(short.views)} views</p>
+        <VideoMenuButton video={short} />
+      </div>
     </li>
   );
 }
