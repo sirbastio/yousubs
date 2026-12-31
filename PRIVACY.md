@@ -23,6 +23,7 @@ YouSubs has no server, analytics or ads. Its developer never receives any of you
 - YouTube's public video feeds for the channels in a group or in Ungrouped, when you open its Videos or Channels tab, for ungrouped channels when you press Suggest groups, and for a channel in no group when you press Add to group on it and nothing else shows what it's about. When a feed fails on the Videos tab, YouSubs reads that channel's public playlists of videos and Shorts instead, without your YouTube sign-in. It also reads them once for the lengths of videos it doesn't know yet.
 - The names, descriptions and video titles above, to guess what each channel is about. This happens in your browser. The guesses are not saved or sent anywhere.
 - A channel's public page of videos, without your YouTube sign-in, when you hold the mouse over one of its older videos, for the moving picture.
+- YouTube's own menu for a video, when you press ⋯ on it. If the Subscriptions page underneath doesn't have it, YouSubs reads the channel's playlist of videos or Shorts with your YouTube sign-in, because the menu depends on your account. Nothing from it is saved.
 - A shared group's link, when you open one. YouSubs saves nothing from it unless you press Add group. The group is then kept with your others.
 
 If you choose Export groups, YouSubs makes a file on your computer with the names, icons and IDs of your groups and the names and IDs of the channels in them. It says nothing about your YouTube account, which channels you subscribe to or what you've watched. The file goes nowhere unless you send it yourself. If you choose Import groups, YouSubs reads the file you pick on your computer and keeps its groups with your others.
@@ -31,7 +32,9 @@ If you choose Copy link, YouSubs puts a link on your clipboard that contains the
 
 When you hold the mouse over a recent video, YouSubs has YouTube's own preview player play it, with the command YouTube made for that. YouTube then learns about it as it does on its own pages. If you turned off Inline playback in YouTube's settings, nothing plays.
 
-YouSubs changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel.
+When you press ⋯ on a video, YouTube's own menu opens. What you choose there, such as Save to Watch later, is between you and YouTube, as on its own pages.
+
+YouSubs itself changes one thing in your YouTube account, and only when you ask: if you press Unsubscribe in Ungrouped and confirm, it has YouTube's page unsubscribe you from that channel.
 
 It only runs on `www.youtube.com`, and only makes requests to YouTube and its image servers.
 

@@ -5,12 +5,17 @@ import {
   channelsFromShort,
   channelsFromWatch,
   listedCards,
+  menuFromPage,
   playbackFromPage,
   sidebarSubscriptions,
 } from "./youtube-data";
 
 type YouTubeElement = HTMLElement & { data?: unknown };
-type YouTubeApp = HTMLElement & { polymerController?: YouTubeApp; getState?(): { ui?: Record<string, unknown> } };
+type YouTubeApp = HTMLElement & {
+  polymerController?: YouTubeApp;
+  getState?(): { ui?: Record<string, unknown> };
+  handleCommandWithCommandHandler?(command: unknown, element: HTMLElement): void;
+};
 type SidebarRow = HTMLElement & { active?: boolean; polymerController?: { active?: boolean } };
 
 const find = (selector: string) => document.querySelector<YouTubeElement>(selector);
@@ -42,9 +47,10 @@ function act(app: HTMLElement, actionName: string, args: unknown[]): void {
   app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
 }
 
+const controllerOf = (app: YouTubeApp): YouTubeApp => app.polymerController ?? app;
+
 function previewsAreOff(app: YouTubeApp): boolean {
-  const controller = app.polymerController ?? app;
-  return controller.getState?.().ui?.inlinePreviewIsEnabled === false;
+  return controllerOf(app).getState?.().ui?.inlinePreviewIsEnabled === false;
 }
 
 // As YouTube's own cards ask for it.
@@ -153,5 +159,17 @@ answerQuestions({
     const app = find("ytd-app");
     if (app) act(app, "yt-terminate-video-preview-action", []);
     return null;
+  },
+  menu: ({ id, menu = menuFromPage(openBrowsePage()?.data, id) }) => {
+    const app = find("ytd-app");
+    const controller = app && controllerOf(app);
+    // YouTube puts its menu next to this button.
+    const button = find("#yousubs-view")?.shadowRoot?.querySelector<HTMLElement>(`[data-menu-of="${CSS.escape(id)}"]`);
+    if (!menu || !button || !controller?.handleCommandWithCommandHandler) return false;
+    controller.handleCommandWithCommandHandler(menu, button);
+    // YouTube can't find the way back into the shadow root for the keyboard. A box the menu opened keeps the focus.
+    const goBack = () => setTimeout(() => document.activeElement === document.body && button.focus({ preventScroll: true }));
+    document.addEventListener("iron-overlay-closed", goBack, { once: true });
+    return true;
   },
 });
