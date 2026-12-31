@@ -29,7 +29,7 @@ Sort your channels into groups, right in YouTube's sidebar.
 | **Share** | Send a group as a link. Anyone with YouSubs can add it as their own. |
 | **Take it with you** | Groups sync through Chrome, or save them to a file. Open any of them from the toolbar. |
 
-Suggestions, the numbers, the toolbar menu, Trending, the ⋯ menu, unsubscribing from many at once, saving to a file and the options menu come with version 0.3.0. Until Google has reviewed it, the store has 0.2.0.
+Suggestions, the numbers, the toolbar menu, Trending, the ⋯ menu, unsubscribing from many at once, saving to a file and the options menu come with version 1.0.0. Until Google has reviewed it, the store has 0.2.0.
 
 <p align="center">
 <img src="docs/store/1-groups.png" width="49%" alt="Groups in YouTube's sidebar beside a group's videos">
