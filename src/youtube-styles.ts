@@ -1,4 +1,4 @@
-const PARTS = /ytSpecButtonShapeNext|ytChipShape/;
+const PARTS = /ytSpecButtonShapeNext|ytChipShape|contribYtLightShape/;
 
 // A media query stays around the rules it is about.
 export function partRules(rules: Iterable<CSSRule>): string[] {

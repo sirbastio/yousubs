@@ -48,6 +48,16 @@ function act(app: HTMLElement, actionName: string, args: unknown[]): void {
   app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
 }
 
+interface Sent {
+  ajaxPromise?: PromiseLike<{ data?: unknown }>;
+}
+
+function request(app: HTMLElement, command: object): Sent | undefined {
+  const detail = { actionName: "yt-service-request", args: [app, command], optionalAction: false, returnValue: [] as Sent[] };
+  app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
+  return detail.returnValue[0];
+}
+
 const controllerOf = (app: YouTubeApp): YouTubeApp => app.polymerController ?? app;
 
 function previewsAreOff(app: YouTubeApp): boolean {
@@ -131,8 +141,19 @@ answerQuestions({
       commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: `/${UNSUBSCRIBE}` } },
       unsubscribeEndpoint: { channelIds: [channelId], params: UNSUBSCRIBE_PARAMS },
     };
-    const detail = { actionName: "yt-service-request", args: [app, command], optionalAction: false, returnValue: [] };
-    app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
+    request(app, command);
+    return true;
+  },
+  browse: ({ token, reply }) => {
+    const app = find("ytd-app");
+    const sent = app && request(app, {
+      commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: "/youtubei/v1/browse" } },
+      continuationCommand: { token, request: "CONTINUATION_REQUEST_TYPE_BROWSE" },
+    });
+    if (!sent?.ajaxPromise) return false;
+    const answer = (data: unknown) =>
+      document.dispatchEvent(new CustomEvent(reply, { detail: JSON.stringify(data ?? null) }));
+    sent.ajaxPromise.then(({ data }) => answer(data), () => answer(null));
     return true;
   },
   loading: (isLoading) => {

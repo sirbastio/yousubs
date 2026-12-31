@@ -32,6 +32,10 @@ export interface Refresh {
   gone: string[];
   partial: boolean;
   problem: string | null;
+  // When a list longer than YouTube's page was last read to its end.
+  readAll?: number;
+  // The order YouTube's page had, while YouSubs has it in another.
+  goBackTo?: number;
 }
 
 const AVATARS_KEY = "avatars";

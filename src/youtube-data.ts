@@ -84,24 +84,53 @@ export function channelsFromShort(data: unknown): PageChannel[] {
   return only ? [only] : collaborators(command);
 }
 
-export function subscriptionsFromPage(data: unknown): { rows: number; more: boolean; channels: PageChannel[] } {
+function listedChannel(row: unknown): PageChannel | null {
+  const channel = pageChannel(at(row, "channelId"), at(row, "title", "simpleText"), at(row, "thumbnail"));
+  const description = textOf(at(row, "descriptionSnippet"));
+  return channel && description ? { ...channel, description } : channel;
+}
+
+export interface SubscriptionRows {
+  rows: number;
+  // What YouTube wants to be asked for the next part of the list.
+  next: string | null;
+  channels: PageChannel[];
+}
+
+const tokenIn = (value: unknown): string | null => {
+  const token = at(lockups(value, "continuationCommand")[0], "token");
+  return typeof token === "string" ? token : null;
+};
+
+const readRows = (rows: unknown[]) => ({
+  rows: rows.length,
+  channels: rows.map(listedChannel).filter((channel) => channel !== null),
+});
+
+export const moreSubscriptions = (data: unknown): SubscriptionRows => ({
+  ...readRows(lockups(data, "channelRenderer")),
+  next: tokenIn(lockups(data, "continuationItemRenderer")),
+});
+
+// The orders the page can be sorted in. YouTube lists A-Z last.
+export function subscriptionOrders(data: unknown): { token: string; chosen: boolean }[] {
+  const tabs = list(at(data, "contents", "twoColumnBrowseResultsRenderer", "tabs"));
+  const headers = tabs.map((tab) => at(tab, "tabRenderer", "content", "sectionListRenderer", "header"));
+  return lockups(headers, "listItemViewModel").flatMap((order) => {
+    const token = tokenIn(order);
+    return token ? [{ token, chosen: at(order, "isSelected") === true }] : [];
+  });
+}
+
+export function subscriptionsFromPage(data: unknown): SubscriptionRows & { more: boolean } {
   const sections = list(at(data, "contents", "twoColumnBrowseResultsRenderer", "tabs"))
     .flatMap((tab) => list(at(tab, "tabRenderer", "content", "sectionListRenderer", "contents")));
   const items = sections
     .flatMap((section) => list(at(section, "itemSectionRenderer", "contents")))
     .flatMap((shelf) => list(at(shelf, "shelfRenderer", "content", "expandedShelfContentsRenderer", "items")));
   const rows = items.map((item) => at(item, "channelRenderer")).filter((row) => row !== undefined);
-  return {
-    rows: rows.length,
-    more: [...sections, ...items].some((entry) => at(entry, "continuationItemRenderer") !== undefined),
-    channels: rows
-      .map((row) => {
-        const channel = pageChannel(at(row, "channelId"), at(row, "title", "simpleText"), at(row, "thumbnail"));
-        const description = textOf(at(row, "descriptionSnippet"));
-        return channel && description ? { ...channel, description } : channel;
-      })
-      .filter((channel) => channel !== null),
-  };
+  const promises = [...sections, ...items].filter((entry) => at(entry, "continuationItemRenderer") !== undefined);
+  return { ...readRows(rows), more: promises.length > 0, next: tokenIn(promises) };
 }
 
 // Shelves such as Most relevant sit above the newest-first list and repeat some of its videos.

@@ -51,8 +51,7 @@ Suggest groups, the numbers, the toolbar menu, saving to a file, and the options
 - Only the videos on YouTube's own Subscriptions page, about the newest 110, can play under the mouse. Most Shorts stay still, because that page only has about a dozen.
 - The ⋯ menu leaves out Hide, which only works on YouTube's own page. On Shorts, YouTube's menu is shorter than on videos.
 - A group shows each channel's 15 or so most recent videos, because that's all YouTube's feeds include.
-- YouTube's subscriptions page may stop at 200 channels. When it lists exactly 200, YouSubs adds them but doesn't look for ones you've unsubscribed from.
-- If you sort YouTube's All subscriptions page A-Z, it only sends 100 channels at first. Choose Most relevant there to bring in the rest.
+- With more than 200 subscriptions, YouTube only sends the rest of the list sorted A-Z. YouSubs reads it that way about once an hour and puts your own order on YouTube's All subscriptions page back afterwards.
 - Suggested groups are guesses from words, so check them before adding. Channels without a clear topic are left out, which is more common in languages other than English.
 - YouTube can change its pages at any time, which may hide the button or sidebar until YouSubs is updated.
 - Uninstalling may delete your groups. Export them first if you want them back.

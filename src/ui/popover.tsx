@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Light } from "./light";
 
 const GAP = 8;
 
@@ -62,6 +63,7 @@ export function Popover({ label, class: className, button, children }: Props) {
         aria-expanded={open}
       >
         {button}
+        <Light on={className} />
       </button>
       <div
         ref={panel}

@@ -9,6 +9,7 @@ import { GroupIcon } from "./group-icon";
 import { IconPicker } from "./icon-picker";
 import { Popover } from "./popover";
 import { readFeed, readPage } from "./videos";
+import { Light } from "./light";
 import { PILL, PILL_SMALL_FILLED } from "./looks";
 
 const FEWEST_FOR_A_NEW_GROUP = 2;
@@ -93,6 +94,7 @@ function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels 
           onClick={add}
         >
           {existing ? "Add to group" : "Add group"}
+          <Light on={PILL_SMALL_FILLED} />
         </button>
       </div>
       {problem && (
@@ -155,6 +157,7 @@ export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone:
           </h1>
           <button type="button" class={`${PILL} push-right`} onClick={onDone}>
             Done
+            <Light on={PILL} />
           </button>
         </header>
         {!found && reading.total > 0 && (

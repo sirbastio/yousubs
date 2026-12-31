@@ -26,6 +26,9 @@ a { color: inherit; text-decoration: none; }
 }
 .pill, .text-button, .chip, .options, .video-menu { flex: none; }
 .pill { display: inline-flex; gap: 6px; }
+/* The light goes over the button's own colour and under its text. */
+.pill, .shorts-more { position: relative; isolation: isolate; }
+.light { position: absolute; z-index: -1; }
 .text-button { display: inline-flex; }
 .chip { padding: 0 12px; }
 button:disabled { pointer-events: none; }
@@ -139,7 +142,6 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .empty { padding: 48px 0; overflow-wrap: anywhere; text-align: center; color: var(--yousubs-quiet); font-size: 16px; }
 .empty button { margin-top: 16px; }
 .notice.above { margin: 16px 0 0; }
-.notice a { color: var(--yousubs-accent); }
 .notice { margin-bottom: 24px; padding: 8px 16px; border-radius: 12px; background: var(--yousubs-chip); }
 
 .videos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 16px; }
