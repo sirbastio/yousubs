@@ -125,6 +125,8 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .search button { position: absolute; top: 2px; right: 3px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
 .search button:hover { background: var(--yousubs-chip); }
 .search button svg { width: 18px; height: 18px; }
+/* Taller than the tabs beside it, which would otherwise move down when it shows. */
+.options { margin-block: -4px; }
 .options[aria-expanded="true"] { background: var(--yousubs-chip); }
 .switch { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; white-space: nowrap; cursor: pointer; }
 .switch:hover { background: var(--yousubs-chip); }
