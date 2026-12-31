@@ -1,7 +1,7 @@
 import { UNSUBSCRIBE } from "./addresses";
 import { askYouTube } from "./bridge";
-import { type ChannelRef, endSubscriptions } from "./library";
-import { changeLibrary, showMessage } from "./state";
+import { type ChannelRef, endSubscriptions, importSubscriptions } from "./library";
+import { changeLibrary, currentState, rememberAvatars, showMessage } from "./state";
 
 const LOCK = "yousubs-unsubscribe";
 const LONGEST_WAIT = 10_000;
@@ -24,7 +24,21 @@ function youTubeAccepts(channelId: string): Promise<boolean> {
 }
 
 export async function unsubscribe(account: string, { id, name }: ChannelRef): Promise<void> {
-  const accepted = await navigator.locks.request(LOCK, () => youTubeAccepts(id));
-  if (accepted) await changeLibrary((library) => endSubscriptions(library, account, [id]));
-  else showMessage(`Couldn't unsubscribe from ${name}. Try again.`);
+  const avatar = currentState().avatars[id] ?? null;
+  const remove = () => changeLibrary((library) => endSubscriptions(library, account, [id]));
+  const putBack = async () => {
+    if (await changeLibrary((library) => importSubscriptions(library, account, [{ id, name }], false))) {
+      await rememberAvatars([{ id, name, avatar }]);
+    }
+  };
+  if (!(await remove())) return;
+  // YouTube is only asked once it's too late to undo, because subscribing again would lose the channel's bell setting.
+  const askNow = async () => {
+    const accepted = await navigator.locks.request(LOCK, () => youTubeAccepts(id));
+    // A refresh in the meantime puts the channel back.
+    if (accepted) return void (await remove());
+    await putBack();
+    showMessage(`Couldn't unsubscribe from ${name}. Try again.`);
+  };
+  showMessage(`Unsubscribing from ${name}`, { undo: putBack, otherwise: askNow });
 }

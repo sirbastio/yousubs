@@ -7,7 +7,7 @@ export interface PageChannel extends ChannelRef {
   description?: string;
 }
 
-const CHANNEL_ID = /^UC[\w-]{22}$/;
+export const CHANNEL_ID = /^UC[\w-]{22}$/;
 
 function at(value: unknown, ...path: (string | number)[]): unknown {
   let current = value;
@@ -31,7 +31,9 @@ function pageChannel(id: unknown, name: unknown, picture: unknown): PageChannel 
 
 export function channelFromBrowse(data: unknown): PageChannel | null {
   const channel = at(data, "metadata", "channelMetadataRenderer");
-  return pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
+  const found = pageChannel(at(channel, "externalId"), at(channel, "title"), at(channel, "avatar"));
+  const description = at(channel, "description");
+  return found && typeof description === "string" && description ? { ...found, description } : found;
 }
 
 function collaborators(command: unknown): PageChannel[] {
@@ -193,7 +195,7 @@ export function uploadsFromPage(data: unknown, shorts: string[], channel: Channe
   });
 }
 
-export const WATCHED_FROM = 90;
+export const WATCHED_FROM = 70;
 
 function percentWatched(card: unknown): number {
   const bar = overlays(card)

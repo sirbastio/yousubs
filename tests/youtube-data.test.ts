@@ -20,6 +20,8 @@ describe("finding the channel in YouTube's page data", () => {
   test("on a channel page", () => {
     const data = { metadata: { channelMetadataRenderer: { externalId: id, title: "Marques Brownlee", avatar: picture } } };
     expect(channelFromBrowse(data)).toEqual(expected);
+    const about = { metadata: { channelMetadataRenderer: { ...data.metadata.channelMetadataRenderer, description: "Tech" } } };
+    expect(channelFromBrowse(about)).toEqual({ ...expected, description: "Tech" });
   });
 
   test("on a page that isn't a channel", () => {

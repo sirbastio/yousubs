@@ -9,7 +9,12 @@ export function Message() {
   }, [message]);
   return (
     <div ref={toast} popover="manual" class="toast" role="alert">
-      {message}
+      {message?.text}
+      {message?.undo && (
+        <button type="button" class="text-button" onClick={message.undo}>
+          Undo
+        </button>
+      )}
       <button type="button" class="text-button" onClick={() => showMessage(null)}>
         Dismiss
       </button>

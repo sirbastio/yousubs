@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Feed } from "../src/feed";
 import { addToGroup, createGroup, importSubscriptions } from "../src/library";
 import { loadDescriptions, rememberDescriptions, saveLibrary } from "../src/state";
-import { suggestTopics } from "../src/suggest";
+import { likelyTopics, suggestTopics } from "../src/suggest";
 
 let saved: Record<string, Record<string, unknown>>;
 const area = (name: string) => ({
@@ -78,4 +78,28 @@ test("a description goes when its channel joins a group or leaves YouSubs", asyn
   await rememberDescriptions([{ ...channels[1]!, avatar: null }]);
   expect(await loadDescriptions()).toEqual({});
   expect(JSON.stringify(saved.sync)).not.toContain("xxx");
+});
+
+test("Add to group reads a channel's feed when its name doesn't settle the topic", async () => {
+  const andrew = { id: "andrew", name: "Andrew Smith", avatar: null };
+  const read = vi.fn(async () => ({
+    videos: ["How I would learn programming", "Day in the life of a developer", "I quit my job", "The best desk"].map((title) => ({
+      ...video(title, "news"),
+      channel: andrew,
+    })),
+    complete: true,
+  }));
+  const { sure, likely } = await likelyTopics(andrew, read);
+  expect(sure).toEqual([]);
+  expect(likely[0]?.name).toBe("Coding");
+
+  read.mockClear();
+  const about = await likelyTopics({ ...andrew, description: "Software engineer sharing coding tips." }, read);
+  expect(about.sure[0]?.name).toBe("Coding");
+  expect(read).not.toHaveBeenCalled();
+});
+
+test("a feed that fails leaves no suggestion", async () => {
+  const topics = await likelyTopics({ id: "x", name: "Quiet", avatar: null }, () => Promise.reject(new Error("no")));
+  expect(topics).toEqual({ sure: [], likely: [] });
 });

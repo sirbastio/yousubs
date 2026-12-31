@@ -1,9 +1,11 @@
 import { type ComponentChildren, render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { addressOf } from "./addresses";
-import { hasNewVideos } from "./latest";
+import { lastAccount } from "./latest";
 import { UNGROUPED, channelsIn } from "./library";
 import { start, useYouSubs } from "./state";
+import { BackupButtons, IMPORT_PAGE, ImportPage } from "./ui/backup";
+import { GroupCount } from "./ui/group-count";
 import { GroupIcon } from "./ui/group-icon";
 import styles from "./ui/styles.css";
 import { spaceUsed } from "./wording";
@@ -53,25 +55,18 @@ function Sync() {
 }
 
 function Popup() {
-  const { library, latest } = useYouSubs();
-  const row = (view: string, name: string, children: ComponentChildren) => {
-    const isNew = Object.values(latest).some((list) => hasNewVideos(list, library, view));
-    return (
-      <li key={view}>
-        <button type="button" class="side-link" onClick={() => void openGroup(view)}>
-          {children}
-          <span class="side-name" title={name}>
-            {name}
-          </span>
-          {isNew ? (
-            <span class="side-count side-new" role="img" aria-label="New videos" />
-          ) : (
-            <span class="side-count">{channelsIn(library, view).length}</span>
-          )}
-        </button>
-      </li>
-    );
-  };
+  const { library, latest, refreshes } = useYouSubs();
+  const row = (view: string, name: string, children: ComponentChildren) => (
+    <li key={view}>
+      <button type="button" class="side-link" onClick={() => void openGroup(view)}>
+        {children}
+        <span class="side-name" title={name}>
+          {name}
+        </span>
+        <GroupCount library={library} view={view} latest={latest[lastAccount(refreshes)]} />
+      </button>
+    </li>
+  );
   return (
     <main class="popup">
       <h1>
@@ -92,6 +87,7 @@ function Popup() {
       )}
       <Sync />
       <footer class="popup-links">
+        <BackupButtons openTab={(url) => void openTab(url)} />
         <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/reviews`)}>
           Leave a review
         </button>
@@ -112,7 +108,7 @@ async function run(): Promise<void> {
   sheet.replaceSync(styles);
   root.adoptedStyleSheets = [sheet];
   document.body.append(host);
-  render(<Popup />, root);
+  render(location.hash === IMPORT_PAGE ? <ImportPage /> : <Popup />, root);
 }
 
 void run();

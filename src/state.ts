@@ -11,13 +11,18 @@ interface State {
   library: Library;
   avatars: Record<string, string>;
   lastUploads: Record<string, LastUpload>;
-  message: string | null;
+  message: Message | null;
   account: string | null;
   refreshes: Record<string, Refresh>;
   latest: Record<string, Latest>;
   groupsOpen: boolean;
   showShorts: boolean;
   watched: Record<string, Watched>;
+}
+
+export interface Message {
+  text: string;
+  undo?: () => void;
 }
 
 export interface Refresh {
@@ -38,7 +43,8 @@ const GROUPS_OPEN_KEY = "groupsOpen";
 const SHOW_SHORTS_KEY = "showShorts";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
-const LONGEST_DESCRIPTION = 200;
+const SAVE_LENGTHS_AFTER = 5000;
+export const LONGEST_DESCRIPTION = 200;
 
 const store = createStore(
   { get: () => chrome.storage.sync.get(null), set: (items) => chrome.storage.sync.set(items) },
@@ -59,6 +65,7 @@ let state: State = {
 };
 const listeners = new Set<() => void>();
 let messageTimer = 0;
+let unlessUndone: (() => void) | undefined;
 
 export function setState(change: Partial<State>): void {
   state = { ...state, ...change };
@@ -80,10 +87,19 @@ export function useYouSubs(): State {
   return state;
 }
 
-export function showMessage(message: string | null): void {
+// `otherwise` runs once the message goes away in any way but Undo.
+export function showMessage(text: string | null, choice?: { undo: () => void; otherwise?: () => void }): void {
   clearTimeout(messageTimer);
-  setState({ message });
-  if (message) messageTimer = window.setTimeout(() => setState({ message: null }), MESSAGE_TIME);
+  const before = unlessUndone;
+  unlessUndone = choice?.otherwise;
+  const undo = choice && (() => {
+    unlessUndone = undefined;
+    showMessage(null);
+    choice.undo();
+  });
+  setState({ message: text === null ? null : { text, undo } });
+  if (text !== null) messageTimer = window.setTimeout(() => showMessage(null), MESSAGE_TIME);
+  before?.();
 }
 
 async function loadLocal<T>(key: string): Promise<Record<string, T>> {
@@ -234,8 +250,20 @@ export const rememberFeeds = (found: Record<string, Video[]>): Promise<void> =>
     await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(all.filter(([id]) => isShown(id))) });
   });
 
-export const rememberLengths = (lengths: Record<string, string>): Promise<void> =>
+let newLengths: Record<string, string> = {};
+let savingLengths = 0;
+
+// The remembered videos are one large item, so lengths that are found shortly after each other are saved together.
+export function rememberLengths(lengths: Record<string, string>): void {
+  Object.assign(newLengths, lengths);
+  savingLengths ||= window.setTimeout(() => void saveLengths().catch(() => {}), SAVE_LENGTHS_AFTER);
+}
+
+const saveLengths = (): Promise<void> =>
   navigator.locks.request("yousubs-feeds", async () => {
+    const lengths = newLengths;
+    newLengths = {};
+    savingLengths = 0;
     const feeds = Object.entries(await loadLocal<RememberedVideo[]>(FEEDS_KEY)).map(([id, videos]) => [
       id,
       videos.map((video) => (lengths[video.id] ? { ...video, length: lengths[video.id] } : video)),
@@ -243,5 +271,6 @@ export const rememberLengths = (lengths: Record<string, string>): Promise<void> 
     await chrome.storage.local.set({ [FEEDS_KEY]: Object.fromEntries(feeds) });
   });
 
+export const currentState = (): State => state;
 export const currentLibrary = (): Library => state.library;
 export const newGroupId = (): string => crypto.randomUUID().slice(0, 8);

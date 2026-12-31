@@ -44,7 +44,7 @@ export function groupNameProblem(library: Library, name: string, renamingId?: st
   return isTaken(library, name, renamingId) ? "That name is already used" : null;
 }
 
-function freeGroupName(library: Library, wanted: string): string {
+export function freeGroupName(library: Library, wanted: string): string {
   let name = wanted;
   for (let number = 2; isTaken(library, name); number++) {
     const ending = ` ${number}`;
@@ -194,5 +194,6 @@ export function channelsIn(library: Library, view: string): Channel[] {
   );
 }
 
-const byName = (channels: Channel[]): Channel[] =>
-  channels.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+// Much faster than localeCompare, which looks the language's rules up again for every pair of names.
+const alphabet = new Intl.Collator(undefined, { sensitivity: "base" });
+const byName = (channels: Channel[]): Channel[] => channels.sort((a, b) => alphabet.compare(a.name, b.name));

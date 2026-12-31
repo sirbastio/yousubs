@@ -24,12 +24,12 @@ Sort your channels into groups, right in YouTube's sidebar.
 | **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves. Suggest groups sorts them by topic, for you to check and add. Add to group puts the ones that fit a channel first, or offers to create one. |
 | **Watch** | Open a group for its latest videos, newest first, with Shorts on a shelf of their own. Hold the mouse over a video to preview it. |
 | **Hide** | Leave out videos you've already watched, and turn Shorts off. |
-| **Find** | Search inside a group. A blue dot marks groups with new videos, and a moon marks channels with nothing new in six months. |
+| **Find** | Search inside a group. A blue number counts a group's new videos, and a moon marks channels with nothing new in six months. |
 | **Make it yours** | Pick from over 100 icons and drag groups into any order. |
 | **Share** | Send a group as a link. Anyone with YouSubs can add it as their own. |
-| **Take it with you** | Groups sync through Chrome. Open any of them from the toolbar. |
+| **Take it with you** | Groups sync through Chrome, or save them to a file. Open any of them from the toolbar. |
 
-The toolbar menu and the options menu for Hide watched and Shorts come with version 0.3.0, which is on its way to the store.
+Suggest groups, the numbers, the toolbar menu, saving to a file, and the options menu for Hide watched and Shorts come with version 0.3.0, which is on its way to the store.
 
 <p align="center">
 <img src="docs/store/1-groups.png" width="49%" alt="Groups in YouTube's sidebar beside a group's videos">
@@ -41,7 +41,7 @@ The toolbar menu and the options menu for Hide watched and Shorts come with vers
 ## Good to know
 
 - **What it reads:** your YouTube subscriptions and watch history, to fill your groups and hide what you've seen. YouSubs has no server, so none of it reaches the developer. [PRIVACY.md](PRIVACY.md) has the full list.
-- **Adding a channel to a group never subscribes you**, and taking it out never unsubscribes you.
+- **Adding a channel to a group never subscribes you**, and removing it never unsubscribes you. Remove and Unsubscribe can both be undone for a few seconds.
 - **On a video by several creators**, Add to group asks which one.
 - **If you unsubscribe on YouTube**, an ungrouped channel goes too. For a grouped one, a small note asks whether to keep it.
 
@@ -54,7 +54,7 @@ The toolbar menu and the options menu for Hide watched and Shorts come with vers
 - If you sort YouTube's All subscriptions page A-Z, it only sends 100 channels at first. Choose Most relevant there to bring in the rest.
 - Suggested groups are guesses from words, so check them before adding. Channels without a clear topic are left out, which is more common in languages other than English.
 - YouTube can change its pages at any time, which may hide the button or sidebar until YouSubs is updated.
-- Uninstalling may delete your groups.
+- Uninstalling may delete your groups. Export them first if you want them back.
 
 </details>
 

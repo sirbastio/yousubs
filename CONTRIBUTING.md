@@ -22,7 +22,7 @@ Chrome identifies a copy installed this way by its folder path. Groups only sync
 
 `npm run live -- 3 7` runs only the scenarios whose names start with 3 or 7. Screenshots go to the folder it prints, or to `EVIDENCE_DIR`. Set `CHROMIUM_PATH` to use a Chromium you already have.
 
-The code runs in two places. `page.ts` runs inside YouTube's page, where it can read YouTube's own data and move between pages. `content.tsx` runs in the extension's separate world, where it draws the interface and saves groups. They talk through `bridge.ts`.
+The code runs in two places. `page.ts` runs inside YouTube's page, where it can read YouTube's own data and move between pages. `content.tsx` runs in the extension's separate world, where it draws the interface and saves groups. They talk through `bridge.ts`. Outside YouTube, `popup.tsx` is the toolbar popup, and `background.ts` puts the number on the toolbar icon.
 
 ## Try changes
 

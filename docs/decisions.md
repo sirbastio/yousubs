@@ -2,7 +2,9 @@
 
 ## Groups are separate from YouTube subscriptions
 
-Adding a channel to a group never subscribes to it, and taking it out never unsubscribes. The one thing YouSubs changes in a YouTube account is a subscription the user ends with the Unsubscribe button in Ungrouped, after confirming.
+Adding a channel to a group never subscribes to it, and removing it never unsubscribes. The one thing YouSubs changes in a YouTube account is a subscription the user ends with the Unsubscribe button in Ungrouped, after confirming.
+
+Remove and Unsubscribe both show a message with Undo for 8 seconds. YouTube is only asked to unsubscribe when that message goes away, because subscribing again would lose the channel's bell setting. If the tab closes first, the user stays subscribed and the channel comes back to Ungrouped at the next refresh.
 
 That button hands YouTube's page the same command its own button uses, so YouTube sends the request and YouSubs never handles login details.
 
@@ -26,13 +28,23 @@ They are outline icons in the weight YouTube's sidebar uses, so a group looks li
 
 The whole row is the handle, so there is no extra icon. A drag is saved once, when the group is dropped. It is saved as "before these groups" rather than as a position, so a group added, deleted or moved on another computer in the meantime isn't lost or misplaced. Touch scrolls the sidebar instead of dragging, so the group's menu has Move up and Move down, which also serve keyboards and screen readers.
 
-## A dot marks groups with new videos
+## A number marks groups with new videos
 
 One read of YouTube's Subscriptions page lists the latest videos from every subscription, so YouSubs doesn't have to ask each channel. It reads the page at most every ten minutes, only when signed in and only if there is a group. After a failed read it waits an hour and says nothing.
 
 The page gives dates as translated text, so YouSubs goes by order instead. Opening a group saves the IDs of the newest videos, and anything listed above them later is new. Several IDs are kept in case one of those videos is deleted, or stays on top because it is live. The Most relevant shelf above the list is skipped, because it isn't in order. A new group starts with nothing new.
 
-The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they never light the dot.
+The number takes the place of the grey channel count and is filled in, so the two differ by more than colour. It stops at 99+. The page lists only about the last 110 videos, so after a few days nothing the user has seen may be left on it. YouSubs then can't know how many it missed and shows what the list holds with a plus, such as 12+.
+
+The list and what has been seen stay on this computer, because they change too often for Chrome's sync storage. Channels the user doesn't subscribe to aren't on that page, so they are never counted.
+
+When several YouTube accounts share a Chrome profile, the sidebar shows the numbers of the one signed in. The toolbar popup and icon can't see that, so they use the account whose subscriptions were read last, which is the one last used on YouTube. Adding the accounts together would show videos the user can't find or clear without switching.
+
+## The toolbar icon shows the total
+
+A video whose channel is in two groups counts once, and still counts until both are opened. If a group's number is a minimum, so is the total. Nothing shows at zero.
+
+Only an extension's background worker can set this number. The worker reads what is in Chrome's storage and asks YouTube nothing, so the total is what was known when YouTube was last open. It can't find new videos while YouTube is closed. Doing that would mean requests nobody asked for, and more permissions.
 
 ## Searching never loses a tick
 
@@ -46,7 +58,7 @@ In December 2026 this was tried on 123 well-known channels it had not been tuned
 
 The same month it was tried on 160 real channels found by searching YouTube for random dictionary words. It placed 38% with video titles, and 97% of those were right. Words were then added from its mistakes on half of them. On the other half it now places 46%, and 95% are right.
 
-A channel can fit several topics. The likeliest comes first in Add to group. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
+A channel can fit several topics. The likeliest comes first in Add to group. When what is saved doesn't settle it, Add to group reads the channel's feed, for at most 1.5 seconds. It also accepts weaker evidence than Suggest groups, because a wrong guess there only moves a group the user already has up a menu. On the 123 channels above, by name and video titles, that places 76% instead of 49%, and 89% of those are right. If the user has no group that fits, the likeliest topic is offered above New group, and pressing it creates the group. Suggest groups lists the channel under the others too, unticked, so that it joins a second group only when the user says so.
 
 The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
 
@@ -58,7 +70,7 @@ A group counts as being on a topic by its name, or by its icon if the name says 
 
 The public feeds don't say what the user has watched, so YouSubs has to read their YouTube history page. Hide watched is on at first, because most people open a group to find something new. What it reads stays on the computer. Each YouTube account has its own switch, and turning it off deletes what was kept and stops the reading.
 
-The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. For the red bar it also keeps how much was watched of up to 500 that were started. A video counts as watched from 90%, because few people sit through the credits. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
+The page lists about the last 100 videos, so YouSubs keeps the IDs of watched ones, up to 2,000 per account, and nothing else about them. For the red bar it also keeps how much was watched of up to 500 that were started. A video counts as watched from 70%, because someone who got that far has usually seen what they came for. The page is over 3 MB, so it is read only while a group's videos are open, at most once a minute, and not for ten minutes after a failure. Shorts are listed differently there and are never hidden as watched.
 
 ## A channel is inactive only when its feed proves it
 
@@ -73,6 +85,21 @@ There is no server to keep shared groups on, so the link holds the group's name,
 Anyone can make a link, so YouSubs treats it as untrusted. It limits the size before and after unpacking, checks every ID and name, and refuses the whole link if something is wrong. A link can't rename a channel the user already has. Nothing is saved until they press Add group, and adding never subscribes to anything.
 
 The `1.` at the start is the format's version. Change it if the format changes, so that older copies of YouSubs refuse the link and don't misread it.
+
+## A backup file only ever adds
+
+Export groups writes every group in order, with its ID, name, icon and channels, as readable JSON. Subscriptions, account codes and everything YouSubs remembers from YouTube are left out, because they come back by themselves.
+
+Importing never removes, renames or reorders anything, and the same file twice adds nothing the second time:
+
+- A group with the same ID is the same group, even if it has been renamed since. Otherwise one with the same name is, ignoring capitals. It keeps its name, icon and place, and gains the channels it lacks.
+- Two groups in the file never become one. If a name is already used by another of them, the new group gets a number.
+- Any other group is added after the existing ones, with the ID it had.
+- A channel YouSubs knows keeps its name. One the user doesn't subscribe to joins its group and isn't subscribed to.
+
+The file is as untrusted as a shared link. Its size, version and every ID, name and icon are checked, and one fault refuses the whole file. An icon this version doesn't know is kept, as it is in storage. All groups and their channels are saved in one write, so if storage is full nothing changes. Raise the version in the file if the format changes, so that older copies of YouSubs refuse it.
+
+On some systems Chrome closes the popup when a file dialog opens, which would lose the import. Import groups therefore opens the popup's own page in a tab, where the file is chosen and the result shown. Exporting works from the popup itself: the download finishes even if the popup closes at once.
 
 ## Videos come from YouTube's public feeds, not its API
 
@@ -128,7 +155,7 @@ YouTube's subscriptions page may stop at 200 channels. When the list has exactly
 
 ## The toolbar popup is a shortcut, not a second home
 
-It lists the groups, opens one on YouTube, and shows how full sync storage is. Making and changing groups stays on YouTube. Chrome doesn't tell extensions whether sync is on, so the popup says what sync needs and links to Chrome's own setting. It needs no permission: a YouTube tab in front is asked to open the group by message, and anything else gets a new tab.
+It lists the groups, opens one on YouTube, and shows how full sync storage is. Making and changing groups stays on YouTube, except for importing a backup. Chrome doesn't tell extensions whether sync is on, so the popup says what sync needs and links to Chrome's own setting. It needs no permission: a YouTube tab in front is asked to open the group by message, and anything else gets a new tab.
 
 ## Staging is local, and main is production
 
