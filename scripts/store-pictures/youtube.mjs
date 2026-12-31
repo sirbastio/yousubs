@@ -1,4 +1,4 @@
-import { channels, groups } from "./sample.mjs";
+import { groups } from "./sample.mjs";
 
 // Stands in for the pages YouTube only shows someone signed in, with the parts YouSubs looks for. Everything else, such
 // as channel pages, video feeds and pictures, comes from YouTube.
@@ -24,10 +24,10 @@ const card = ({ id, channel, percent }) => ({
     } } } } } } },
   },
 });
-const subscriptions = (avatars) => ({
+const subscriptions = ({ channels, avatars, descriptions }) => ({
   contents: { twoColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: { sectionListRenderer: { contents: [{ itemSectionRenderer: { contents: [
     { shelfRenderer: { content: { expandedShelfContentsRenderer: { items: channels.map(({ id, name }) => ({
-      channelRenderer: { channelId: id, title: { simpleText: name }, thumbnail: { thumbnails: [{ url: avatars[id] }] } },
+      channelRenderer: { channelId: id, title: { simpleText: name }, thumbnail: { thumbnails: [{ url: avatars[id] }] }, descriptionSnippet: { runs: [{ text: descriptions[id] }] } },
     })) } } } },
   ] } }] } } } }] } },
 });
@@ -50,13 +50,13 @@ function page(videos, dark) {
   <script>window.ytcfg = { get: (key) => ({ LOGGED_IN: true, DATASYNC_ID: "${ACCOUNT}" })[key] }; document.querySelector("ytd-browse").data = ${JSON.stringify({ contents: videos.map(card) })};</script></body></html>`;
 }
 
-// `look` can change between pages: `dark`, the channels' `avatars`, and the newest `videos` with how much was watched.
+// `look` can change between pages: `dark`, the subscribed `channels`, their `avatars` and `descriptions`, and the newest `videos` with how much was watched.
 export async function answerAsYouTube(context, look) {
   const html = (body) => ({ contentType: "text/html", body });
   await context.route("https://www.youtube.com/feed/**", (route) => {
     const { pathname } = new URL(route.request().url());
     if (route.request().resourceType() === "document") return route.fulfill(html(page(look.videos, look.dark)));
-    if (pathname === "/feed/channels") return route.fulfill(html(answerPage(subscriptions(look.avatars))));
+    if (pathname === "/feed/channels") return route.fulfill(html(answerPage(subscriptions(look))));
     const listed = pathname === "/feed/history" ? look.videos.filter(({ percent }) => percent) : look.videos;
     return route.fulfill(html(answerPage({ contents: listed.map(card) })));
   });

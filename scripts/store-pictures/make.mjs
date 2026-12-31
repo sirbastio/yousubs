@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
-import { channels } from "./sample.mjs";
+import { channels, newcomer } from "./sample.mjs";
 import { ACCOUNT, answerAsYouTube, savedGroups } from "./youtube.mjs";
 
 const PICTURES = "docs/store";
@@ -16,7 +16,7 @@ const fonts = [400, 500, 700, 800]
   .join("");
 
 const extension = resolve("dist");
-const look = { dark: false, avatars: {}, videos: [] };
+const look = { channels, dark: false, avatars: {}, descriptions: {}, videos: [] };
 const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "yousubs-pictures-")), {
   channel: "chromium",
   executablePath: process.env.CHROMIUM_PATH,
@@ -29,7 +29,7 @@ await answerAsYouTube(context, look);
 const page = await context.newPage();
 page.setDefaultTimeout(15_000);
 
-// Reads the avatars and newest videos from inside a YouTube page, as the extension does.
+// Reads the avatars, descriptions and newest videos from inside a YouTube page, as the extension does.
 async function readChannels() {
   await page.goto("https://www.youtube.com/feed/subscriptions");
   const read = await page.evaluate(async (ids) => {
@@ -44,17 +44,19 @@ async function readChannels() {
     const one = async (id) => {
       const about = await text(`/channel/${id}`);
       const avatar = /"avatar":\{"thumbnails":\[\{"url":"([^"]+)"/.exec(about)?.[1];
+      const description = JSON.parse(/"channelMetadataRenderer":\{"title":"(?:[^"\\]|\\.)*","description":("(?:[^"\\]|\\.)*")/.exec(about)?.[1] ?? '""');
       const uploads = await text(`/playlist?list=${id.replace(/^UC/, "UULF")}`);
       const videos = [...new Set([...uploads.matchAll(/"contentId":"([\w-]{11})"/g)].map(([, video]) => video))];
-      return { id, avatar, videos: videos.slice(0, 5) };
+      return { id, avatar, description, videos: videos.slice(0, 5) };
     };
     const found = [];
     for (let at = 0; at < ids.length; at += 5) found.push(...(await Promise.all(ids.slice(at, at + 5).map(one))));
     return found;
-  }, channels.map(({ id }) => id));
+  }, [...new Set([...channels, ...newcomer].map(({ id }) => id))]);
   look.avatars = Object.fromEntries(read.map(({ id, avatar }) => [id, avatar]));
+  look.descriptions = Object.fromEntries(read.map(({ id, description }) => [id, description]));
   const watched = { "UC6107grRI4m0o2-emgoDnAA": 62, "UCsXVk37bltHxD1rDPwtNM8Q": 35 };
-  look.videos = read.flatMap(({ id, videos }) =>
+  look.videos = read.filter(({ id }) => channels.some((channel) => channel.id === id)).flatMap(({ id, videos }) =>
     videos.map((video, at) => ({ id: video, channel: id, percent: at === 0 ? watched[id] : 0 })),
   );
 }
@@ -63,24 +65,25 @@ async function readChannels() {
 const letters = [...createHash("sha256").update(extension).digest("hex").slice(0, 32)];
 const id = letters.map((digit) => String.fromCharCode(97 + Number.parseInt(digit, 16))).join("");
 
-async function saveSampleGroups() {
+async function saveSampleGroups(groups, sorted) {
   await page.goto(`chrome-extension://${id}/manifest.json`);
   const account = createHash("sha256").update(ACCOUNT).digest("hex").slice(0, 8);
   const buckets = {};
-  for (const channel of channels.filter(({ group }) => group)) {
+  for (const channel of sorted.filter(({ group }) => group)) {
     let hash = 0;
     for (const character of channel.id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
     (buckets[`c${hash % 64}`] ??= {})[channel.id] = [channel.name, account, channel.group];
   }
   const listed = look.videos;
   const ids = listed.map(({ id }) => id);
-  const seen = Object.fromEntries(savedGroups().map(([id]) => [id, ["tech", "music"].includes(id) ? ["older"] : ids]));
+  const seen = Object.fromEntries(groups.map(([id]) => [id, ["tech", "music"].includes(id) ? ["older"] : ids]));
   await page.evaluate(
     async ([sync, local]) => {
+      await Promise.all([chrome.storage.sync.clear(), chrome.storage.local.clear()]);
       await chrome.storage.sync.set(sync);
       await chrome.storage.local.set(local);
     },
-    [{ groups: savedGroups(), ...buckets }, { avatars: look.avatars, latest: { [account]: { read: Date.now(), failed: false, videos: listed, seen } } }],
+    [{ groups, ...buckets }, { avatars: look.avatars, latest: { [account]: { read: Date.now(), failed: false, videos: listed, seen } } }],
   );
 }
 
@@ -140,7 +143,7 @@ await tile.screenshot({ path: `${PICTURES}/tile.png`, scale: "css" });
 await tile.close();
 
 await readChannels();
-await saveSampleGroups();
+await saveSampleGroups(savedGroups(), channels);
 const view = page.locator("#yousubs-view");
 const sidebar = page.locator("#yousubs-sidebar");
 
@@ -155,22 +158,25 @@ await compose("1-groups", {
   ],
   notes: [
     { text: "Your groups", x: 452, y: 32, arrows: [[684, 64, 958, 66, 924, 232]] },
-    { text: "Their videos", x: 1016, y: 32, arrows: [[1190, 94, 1222, 190, 1192, 286]] },
+    { text: "Their videos", x: 1016, y: 32, arrows: [[1200, 94, 1226, 172, 1174, 196]] },
   ],
 });
 
-await open(`/channel/${channels[0].id}`, { width: 1400, height: 800 });
+await saveSampleGroups(savedGroups(), channels.slice(1));
+await open(`/channel/${channels[0].id}`, { width: 1400, height: 1000 });
 await page.addStyleTag({ content: "ytd-channel-video-player-renderer { display: none !important; }" });
 await page.waitForTimeout(3000);
 await page.locator("#yousubs-button button").first().click();
+await page.locator("#yousubs-button .suggested-mark").first().waitFor();
 const button = await page.locator("#yousubs-button").boundingBox();
 await compose("2-add-to-group", {
   title: "Add any channel",
   points: ["Two clicks", "Shorts too"],
-  ui: [{ image: await photo({ x: button.x - 302, y: button.y - 153, width: 600, height: 537 }), x: 452, y: 112, width: 768 }],
-  notes: [{ text: "Just one button", x: 976, y: 28, arrows: [[1236, 92, 1270, 330, 990, 334]] }],
+  ui: [{ image: await photo({ x: button.x - 326, y: button.y - 153, width: 680, height: 609 }), x: 452, y: 112, width: 768 }],
+  notes: [{ text: "Suggested for you", x: 938, y: 28, arrows: [[1210, 92, 1254, 330, 1124, 406]] }],
 });
 
+await saveSampleGroups(savedGroups(), channels);
 await open("/feed/subscriptions?yousubs=science", { width: 800, height: 800 });
 await view.locator(".video").first().waitFor();
 await view.getByRole("button", { name: "Edit Science" }).click();
@@ -211,19 +217,18 @@ await compose("4-hide-watched-and-shorts", {
 });
 
 look.dark = true;
-await open("/feed/subscriptions?yousubs=ungrouped", { width: 830, height: 760 });
+look.channels = newcomer;
+await saveSampleGroups([], []);
+await open("/feed/subscriptions?yousubs=ungrouped", { width: 830, height: 1100 });
 await view.locator(".channel").first().waitFor();
-for (const name of ["CrashCourse", "TED", "Vsauce"]) await view.getByRole("checkbox", { name: `Select ${name}` }).check();
-await view.getByRole("button", { name: "Add selected channels to a group" }).click();
-await compose("5-sort-many", {
+await view.getByRole("button", { name: "Suggest groups" }).click();
+await view.locator(".suggested").first().waitFor({ timeout: 30_000 });
+await compose("5-suggested-groups", {
   dark: true,
-  title: "Sort many at once",
-  points: ["Tick, pick, done", "Dark theme too"],
+  title: "Sorted for you",
+  points: ["By topic", "You choose", "Dark theme too"],
   ui: [{ image: await photo({ x: 240, y: 72, width: 590, height: 560 }), x: 452, y: 40, width: 800 }],
-  notes: [
-    { text: "Tick some", x: 672, y: 428, arrows: [[790, 430, 806, 384, 744, 381]] },
-    { text: "Pick a group", x: 1030, y: 516, arrows: [[1124, 518, 1106, 424, 1014, 407]] },
-  ],
+  notes: [],
 });
 
 await context.close();

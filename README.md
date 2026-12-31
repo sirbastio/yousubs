@@ -9,7 +9,7 @@ Sort your channels into groups, right in YouTube's sidebar.
 
 **[Add to Chrome, it's free](https://chromewebstore.google.com/detail/yousubs/klilmdjnbbkaabpcmaamfmagnmjieocn)** · [Website](https://sirbastio.github.io/yousubs/) · [Privacy](PRIVACY.md)
 
-<img src="docs/readme/demo.webp" width="760" alt="Channels sort themselves into groups, one is added in two clicks, a group opens, and watched videos are hidden">
+<img src="docs/readme/demo.webp" width="760" alt="Channels sort themselves into groups, one is added to a suggested group, a group opens, and watched videos are hidden">
 
 </div>
 
@@ -29,11 +29,11 @@ Sort your channels into groups, right in YouTube's sidebar.
 | **Share** | Send a group as a link. Anyone with YouSubs can add it as their own. |
 | **Take it with you** | Groups sync through Chrome, or save them to a file. Open any of them from the toolbar. |
 
-Suggest groups, the numbers, the toolbar menu, saving to a file, and the options menu for Hide watched and Shorts come with version 0.3.0, which is on its way to the store. The ⋯ menu, unsubscribing from many at once, hiding live videos, Trending, and the Groups page with the trending videos of every group come after that.
+Suggestions, the numbers, the toolbar menu, Trending, the ⋯ menu, unsubscribing from many at once, saving to a file and the options menu come with version 1.0.0. Until Google has reviewed it, the store has 0.2.0.
 
 <p align="center">
 <img src="docs/store/1-groups.png" width="49%" alt="Groups in YouTube's sidebar beside a group's videos">
-<img src="docs/store/2-add-to-group.png" width="49%" alt="The Add to group button on a channel page">
+<img src="docs/store/2-add-to-group.png" width="49%" alt="The Group button on a channel page, with the groups that fit marked Suggested">
 <img src="docs/store/3-toolbar-and-icons.png" width="49%" alt="The toolbar menu and the icon picker">
 <img src="docs/store/4-hide-watched-and-shorts.png" width="49%" alt="The options menu with Hide watched and Show Shorts">
 </p>

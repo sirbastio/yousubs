@@ -20,6 +20,8 @@
 > - Add channels from their page, a video or a Short
 > - Sort many channels at once, with suggestions by topic
 > - Hide watched videos and Shorts
+> - Find the videos doing better than usual
+> - Unsubscribe from many at once
 > - Search inside a group
 > - See how many videos are new
 > - Jump to any group from the toolbar

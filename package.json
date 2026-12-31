@@ -1,11 +1,14 @@
 {
   "name": "yousubs",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Chrome extension that sorts YouTube channels into your own groups, inside YouTube",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/sirbastio/yousubs.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sirbastio/yousubs.git"
+  },
   "scripts": {
     "dev": "node --watch-path=src --watch-path=static scripts/build.mjs --local",
     "build": "node scripts/build.mjs",
