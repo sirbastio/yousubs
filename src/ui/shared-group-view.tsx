@@ -26,8 +26,10 @@ export function SharedGroupView({ code }: { code: string }) {
       <div class="group-page">
         <header>
           <GroupIcon icon={group.icon} />
-          <h1>{group.name}</h1>
-          <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
+          <div class="heading">
+            <h1>{group.name}</h1>
+            <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
+          </div>
           <button type="button" class="pill filled push-right" onClick={add}>
             Add group
           </button>

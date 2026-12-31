@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { changedFeeds, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds, parseFeed } from "../src/feed";
+import {
+  changedFeeds,
+  createFeedReader,
+  createPageReader,
+  latestShorts,
+  latestVideos,
+  loadFeeds,
+  parseFeed,
+  trendingFirst,
+} from "../src/feed";
 
 const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
   <entry>
@@ -275,4 +284,18 @@ test("only feeds that differ from the remembered ones are saved again", () => {
     UCa: [{ ...video, length: "1:00" }],
     UCc: [],
   });
+});
+
+test("trending videos are the ones with the most views a day, and a first day counts as a whole one", () => {
+  const now = Date.parse("2026-12-31T12:00:00Z");
+  const video = (id: string, daysAgo: number, views: number) => ({
+    id,
+    title: id,
+    published: now - daysAgo * 24 * 60 * 60_000,
+    views,
+    isShort: false,
+    channel: a,
+  });
+  const videos = [video("hour", 1 / 24, 900), video("old hit", 300, 60_000), video("week", 7, 14_000), video("day", 1, 1000)];
+  expect(trendingFirst(videos, now).map(({ id }) => id)).toEqual(["week", "day", "hour", "old hit"]);
 });

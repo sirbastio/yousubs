@@ -215,3 +215,11 @@ const newestFirst = (videos: Video[]): Video[] => [...videos].sort((a, b) => b.p
 
 export const latestVideos = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => !video.isShort));
 export const latestShorts = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => video.isShort));
+
+const DAY = 24 * 60 * 60 * SECOND;
+
+// Views a day, so an old video with many views doesn't stay on top. A video's first day counts as a whole one.
+const pace = ({ views, published }: Video, now: number): number => views / Math.max(1, (now - published) / DAY);
+
+export const trendingFirst = (videos: Video[], now: number): Video[] =>
+  [...videos].sort((a, b) => pace(b, now) - pace(a, now));

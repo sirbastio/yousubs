@@ -11,7 +11,7 @@ import { SearchBox } from "./search-box";
 import { Suggestions } from "./suggestions";
 import { Videos } from "./videos";
 
-type Tab = "videos" | "channels";
+type Tab = "videos" | "trending" | "channels";
 
 interface SwitchProps {
   text: string;
@@ -44,7 +44,7 @@ export function GroupView({ view }: { view: string }) {
   const watchedHere = account ? watched[account] : undefined;
   const hideWatched = !watchedHere?.off;
   const channels = channelsIn(library, view);
-  const hasVideosToHide = hideWatched && tab === "videos" && channels.length > 0;
+  const hasVideosToHide = hideWatched && tab !== "channels" && channels.length > 0;
   useEffect(() => {
     if (account && hasVideosToHide) return readHistoryWhileOpen(account);
   }, [account, hasVideosToHide]);
@@ -62,8 +62,10 @@ export function GroupView({ view }: { view: string }) {
     <section class="group-view" aria-label={name}>
       <div class="group-page">
         <header>
-          <h1>{name}</h1>
-          <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
+          <div class="heading">
+            <h1>{name}</h1>
+            <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
+          </div>
           {group && (
             <Popover label={`Edit ${group.name}`} class="pill push-right" button="Edit">
               {(close) => <GroupMenu group={group} open close={close} />}
@@ -94,16 +96,17 @@ export function GroupView({ view }: { view: string }) {
         <div class="view-bar">
           <div class="chips" role="tablist" aria-label={`${name} contents`}>
             {tabButton("videos", "Videos")}
+            {tabButton("trending", "Trending")}
             {tabButton("channels", "Channels")}
           </div>
           {channels.length > 0 && (
             <SearchBox
-              label={tab === "videos" ? "Search videos" : "Search channels"}
+              label={tab === "channels" ? "Search channels" : "Search videos"}
               search={search}
               onSearch={setSearch}
             />
           )}
-          {tab === "videos" && (
+          {tab !== "channels" && (
             <Popover label="Options" class="options push-right" button={<OptionsIcon />}>
               {() => (
                 <>
@@ -123,8 +126,9 @@ export function GroupView({ view }: { view: string }) {
           )}
         </div>
         <div role="tabpanel">
-          {tab === "videos" && (
+          {tab !== "channels" && (
             <Videos
+              trending={tab === "trending"}
               channels={channels}
               showShorts={showShorts}
               showLive={showLive}

@@ -8,6 +8,7 @@ import {
   latestShorts,
   latestVideos,
   loadFeeds,
+  trendingFirst,
 } from "../feed";
 import type { Channel, ChannelRef } from "../library";
 import { askYouTube } from "../bridge";
@@ -27,6 +28,7 @@ import { ShortsShelf } from "./shorts-shelf";
 import { Thumbnail } from "./thumbnail";
 
 const PAGE_SIZE = 60;
+const MOST_TRENDING = 50;
 // As on YouTube's homepage: two rows, or three videos when there is one column.
 const videosAboveShorts = (columns: number): number => (columns === 1 ? 3 : columns * 2);
 const LOAD_AHEAD = "1000px";
@@ -66,14 +68,22 @@ function MoreWhenNear({ onNear }: { onNear: () => void }) {
   return <div ref={end} />;
 }
 
-function VideoCard({ video, length, percent }: { video: Video; length?: string | undefined; percent: number }) {
+interface CardProps {
+  video: Video;
+  length?: string | undefined;
+  percent: number;
+  rank?: number | undefined;
+}
+
+function VideoCard({ video, length, percent, rank }: CardProps) {
   const to = { kind: "video", id: video.id } as const;
   const card = useRef<HTMLLIElement>(null);
   return (
     <li ref={card} class="video">
-      <Link to={to} class="thumbnail" label={[video.title, length].filter(Boolean).join(", ")}>
+      <Link to={to} class="thumbnail" label={[rank && `Number ${rank}`, video.title, length].filter(Boolean).join(", ")}>
         <Thumbnail id={video.id} isShort={false} />
         <HoverPreview video={video} card={card} />
+        {rank && <span class="rank">{rank}</span>}
         {length && <span class="length">{length}</span>}
         {percent > 0 && (
           <span class="progress" role="img" aria-label={`${percent}% watched`}>
@@ -145,6 +155,7 @@ function useLengths(videos: Video[], shown: number, listed: Map<string, ListedCa
 
 interface Props {
   channels: Channel[];
+  trending: boolean;
   showShorts: boolean;
   showLive: boolean;
   hideWatched: boolean;
@@ -153,7 +164,7 @@ interface Props {
   onLoaded: (videos: Video[]) => void;
 }
 
-export function Videos({ channels, showShorts, showLive, hideWatched, watched, search, onLoaded }: Props) {
+export function Videos({ channels, trending, showShorts, showLive, hideWatched, watched, search, onLoaded }: Props) {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [columns, list] = useColumns();
@@ -196,19 +207,22 @@ export function Videos({ channels, showShorts, showLive, hideWatched, watched, s
   const seen = useMemo(() => new Set(watched?.ids), [watched]);
   const percentOf = (id: string) => (seen.has(id) ? 100 : (watched?.partly?.[id] ?? listed.get(id)?.percent ?? 0));
   const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
-  const regular = latestVideos(unwatched);
+  const ordered = (videos: Video[]) => (trending ? trendingFirst(videos, Date.now()) : videos);
+  const regular = ordered(latestVideos(unwatched));
   const aboutOf = useLengths(regular, shown, listed, result?.waiting === 0);
-  const videos = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);
+  const wanted = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);
+  const videos = trending ? wanted.slice(0, MOST_TRENDING) : wanted;
 
   if (channels.length === 0) return <p class="empty">No channels here yet, so there are no videos to show.</p>;
-  const shorts = showShorts ? latestShorts(unwatched) : [];
+  const shorts = showShorts ? ordered(latestShorts(unwatched)) : [];
   const nothing = videos.length === 0 && shorts.length === 0;
-  const cards = videos.slice(0, shown).map((video) => (
+  const cards = videos.slice(0, shown).map((video, at) => (
     <VideoCard
       key={video.id}
       video={video}
       length={aboutOf(video).length}
       percent={percentOf(video.id)}
+      rank={trending ? at + 1 : undefined}
     />
   ));
   if (shorts.length > 0) cards.splice(videosAboveShorts(columns), 0, <ShortsShelf key="shorts" shorts={shorts} />);
