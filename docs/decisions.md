@@ -123,6 +123,10 @@ Shorts sit on one shelf below the second row of videos, or the third video when 
 
 They can't be watched at any time like the rest, and one can stay on top for days. Options has a switch to show them. The public feeds don't say which videos these are, but YouTube's pages show a word where the length would be, in any language. YouSubs takes that from the pages it already reads for lengths, so a live video that isn't on the Subscriptions page may show for a moment first. It isn't remembered with a group's videos, because a live video becomes an ordinary one when it ends. Hidden videos don't count as new, and do once they have ended.
 
+## Trending compares a video with its own channel
+
+YouTube gives no trending score, so YouSubs makes one from the videos it already has, about the latest 15 from each channel, with no new request. A video's views are divided by the channel's usual views (the middle one of those 15, with Shorts apart), or the biggest channel would always lead. That is then divided by its age in days, or old hits would stay on top. The first three days count the same, to give a new video time to grow. It shows the top 50. Hide watched, Shorts and live videos work as on the Videos tab.
+
 ## Subscriptions appear by themselves
 
 One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks when the user opens YouTube or comes back to its tab (at most once a minute), every ten minutes while they browse, and a few seconds after they subscribe or unsubscribe. YouTube doesn't tell a page about a subscription made on another device, so opening or returning is the first chance to notice one. After a failed read it waits an hour. The page is about 3 MB, which is why it isn't read more often.

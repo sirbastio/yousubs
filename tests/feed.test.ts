@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { changedFeeds, createFeedReader, createPageReader, latestShorts, latestVideos, loadFeeds, parseFeed } from "../src/feed";
+import {
+  changedFeeds,
+  createFeedReader,
+  createPageReader,
+  latestShorts,
+  latestVideos,
+  loadFeeds,
+  parseFeed,
+  trendingFirst,
+} from "../src/feed";
 
 const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
   <entry>
@@ -274,5 +283,37 @@ test("only feeds that differ from the remembered ones are saved again", () => {
   expect(changedFeeds({ UCa: [{ ...video, length: "1:00" }], UCc: [] }, remembered)).toEqual({
     UCa: [{ ...video, length: "1:00" }],
     UCc: [],
+  });
+});
+
+describe("trending videos", () => {
+  const now = Date.parse("2026-12-31T12:00:00Z");
+  const video = (id: string, daysAgo: number, views: number, channel = a, isShort = false) => ({
+    id,
+    title: id,
+    published: now - daysAgo * 24 * 60 * 60_000,
+    views,
+    isShort,
+    channel,
+  });
+  const ranked = (videos: ReturnType<typeof video>[], all = videos) => trendingFirst(videos, all, now).map(({ id }) => id);
+  const usual = (views: number, channel = a, isShort = false) =>
+    [20, 30, 40, 50, 60].map((days) => video(`${channel.id}${days}`, days, views, channel, isShort));
+
+  test("do well for their own channel, however big it is", () => {
+    const small = video("small hit", 2, 5000, a);
+    const big = video("big as usual", 2, 1_000_000, b);
+    expect(ranked([big, small], [big, small, ...usual(1000, a), ...usual(1_000_000, b)])).toEqual(["small hit", "big as usual"]);
+  });
+
+  test("fall with age, but not in their first three days", () => {
+    const videos = [video("old hit", 300, 20_000), video("week", 7, 3000), video("two days", 2, 2000), video("today", 0.5, 1500)];
+    expect(ranked(videos, [...videos, ...usual(1000)])).toEqual(["two days", "today", "week", "old hit"]);
+  });
+
+  test("compare Shorts with Shorts, and cope with no views at all", () => {
+    const regular = video("regular", 1, 3000);
+    expect(ranked([video("none", 1, 0), regular], [regular, ...usual(1000), ...usual(900_000, a, true)])).toEqual(["regular", "none"]);
+    expect(ranked([video("none", 1, 0)])).toEqual(["none"]);
   });
 });
