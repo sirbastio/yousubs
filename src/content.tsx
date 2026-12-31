@@ -11,6 +11,7 @@ import { Message } from "./ui/message";
 import { openDestination } from "./ui/link";
 import { SharedGroupView } from "./ui/shared-group-view";
 import { Sidebar } from "./ui/sidebar";
+import { Updated, wasUpdated } from "./ui/updated";
 import styles from "./ui/styles.css";
 import { readYouTubeStyles, youTubeStyles } from "./youtube-styles";
 
@@ -90,7 +91,8 @@ function placeView(openView: string | null, shared: string | null): void {
     return view.element.remove();
   }
   if (view.element.parentElement !== pages) pages.append(view.element);
-  if (openView === GROUPS) view.show(<GroupsPage key={GROUPS} />);
+  if (wasUpdated()) view.show(<Updated key="updated" />);
+  else if (openView === GROUPS) view.show(<GroupsPage key={GROUPS} />);
   else if (openView !== null) view.show(<GroupView key={openView} view={openView} />);
   else if (shared !== null) view.show(<SharedGroupView key={shared} code={shared} />);
   const title = `${titleOf(openView)} - YouSubs`;
