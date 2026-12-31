@@ -41,8 +41,8 @@ export function nothingToShow(
     : `${everything} but the ${kinds}. ${turnOn}`;
 }
 
-// For a group's line of newest videos, which never has Shorts.
-export function noNewest(videos: Video[], unwatched: Video[]): string {
+// For a group's line of trending videos, which never has Shorts.
+export function noTrending(videos: Video[], unwatched: Video[]): string {
   if (videos.length === 0) return "No videos yet.";
   if (videos.every((video) => video.isShort)) return "Only Shorts lately.";
   return unwatched.every((video) => video.isShort)
