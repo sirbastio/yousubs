@@ -1,7 +1,7 @@
 import { useRef, useState } from "preact/hooks";
 import { type Channel, UNGROUPED } from "../library";
 import { removeFromGroup } from "../remove-from-group";
-import { searchFor, toggleShown } from "../search";
+import { searchFor, setTicked, toggleShown } from "../search";
 import { useYouSubs } from "../state";
 import { ChannelAvatar } from "./channel-avatar";
 import { AddSelectedButton, AddToGroupButton } from "./group-picker";
@@ -55,11 +55,7 @@ export function Channels({ channels, view, search }: Props) {
                 type="checkbox"
                 aria-label={`Select ${channel.name}`}
                 checked={chosen.includes(channel.id)}
-                onChange={(event) =>
-                  setChosen(
-                    event.currentTarget.checked ? [...chosen, channel.id] : chosen.filter((id) => id !== channel.id),
-                  )
-                }
+                onChange={(event) => setChosen(setTicked(chosen, channel.id, event.currentTarget.checked))}
               />
             </label>
           )}

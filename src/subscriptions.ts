@@ -103,7 +103,7 @@ export async function readRest(
 }
 
 export function readLatestVideos(html: string): { account: string; videos: ListedVideo[] } | null {
-  const account = ACCOUNT.exec(html)?.[1];
-  const videos = videosFromPage(pageData(html));
-  return account && videos.length > 0 ? { account, videos } : null;
+  const page = accountPage(html);
+  const videos = videosFromPage(page?.data);
+  return page && videos.length > 0 ? { account: page.account, videos } : null;
 }

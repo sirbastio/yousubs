@@ -14,7 +14,7 @@ export interface TopicChannels {
 
 const LONGEST_READ = 20_000;
 
-export async function guessFromSaved(channels: ChannelRef[]) {
+async function guessFromSaved(channels: ChannelRef[]) {
   const [descriptions, feeds] = await Promise.all([loadDescriptions(), rememberedFeeds(channels)]);
   const guess = ({ id, name }: ChannelRef, videos = feeds[id] ?? []): Topic[] =>
     guessTopics({ name, description: descriptions[id], titles: videos.map(({ title }) => title) });
@@ -59,7 +59,7 @@ export async function likelyTopics(
   return guessTopics(evidence, LIKELY);
 }
 
-export function byTopic(channels: ChannelRef[], guess: (channel: ChannelRef) => Topic[]): TopicChannels[] {
+function byTopic(channels: ChannelRef[], guess: (channel: ChannelRef) => Topic[]): TopicChannels[] {
   const found = new Map<Topic, TopicChannels>();
   for (const channel of channels) {
     guess(channel).forEach((topic, place) => {

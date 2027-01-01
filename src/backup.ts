@@ -1,5 +1,7 @@
+import { isRecord } from "./is-record";
 import { type ChannelRef, type Group, type Library, MAX_GROUP_NAME, addToGroup, channelsIn, createGroup, freeGroupName } from "./library";
 import { MAX_CHANNEL_NAME, readName } from "./share";
+import { countOf } from "./wording";
 import { CHANNEL_ID } from "./youtube-data";
 
 export interface SavedGroup extends Group {
@@ -44,9 +46,6 @@ async function parse(file: Blob): Promise<unknown> {
   return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()));
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const matches = (value: unknown, pattern: RegExp): value is string => typeof value === "string" && pattern.test(value);
 
 function readGroup(saved: unknown): SavedGroup {
@@ -76,15 +75,13 @@ export function importGroups(library: Library, saved: SavedGroup[]): Library {
   }, library);
 }
 
-const count = (number: number, thing: string): string => `${number} ${thing}${number === 1 ? "" : "s"}`;
-
 export function whatWasAdded(before: Library, after: Library): string {
   const groups = after.groups.length - before.groups.length;
   const channels = Object.values(after.channels).filter(({ id, groupIds }) =>
     before.groups.some((group) => groupIds.includes(group.id) && !before.channels[id]?.groupIds.includes(group.id)),
   ).length;
   if (groups === 0 && channels === 0) return "Nothing to add. You already have everything in this file.";
-  const toExisting = `${count(channels, "channel")} to groups you already had`;
-  if (channels === 0) return `Added ${count(groups, "group")}.`;
-  return groups === 0 ? `Added ${toExisting}.` : `Added ${count(groups, "group")}, and ${toExisting}.`;
+  const toExisting = `${countOf(channels, "channel")} to groups you already had`;
+  if (channels === 0) return `Added ${countOf(groups, "group")}.`;
+  return groups === 0 ? `Added ${toExisting}.` : `Added ${countOf(groups, "group")}, and ${toExisting}.`;
 }

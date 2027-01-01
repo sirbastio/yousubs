@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { addSharedGroup } from "../library";
 import { type SharedGroup, decodeGroup } from "../share";
 import { changeLibrary, newGroupId } from "../state";
+import { countOf } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { GroupIcon } from "./group-icon";
 import { Link, openDestination } from "./link";
@@ -30,7 +31,7 @@ export function SharedGroupView({ code }: { code: string }) {
           <GroupIcon icon={group.icon} />
           <div class="heading">
             <h1>{group.name}</h1>
-            <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
+            <span class="quiet">{countOf(channels.length, "channel")}</span>
           </div>
           <button type="button" class={`${PILL_FILLED} push-right`} onClick={add}>
             Add group

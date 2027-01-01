@@ -1,4 +1,5 @@
-import { type Channel, type Group, type Library } from "./library";
+import { isRecord } from "./is-record";
+import type { Channel, Group, Library } from "./library";
 import { WAS_UPDATED } from "./wording";
 
 export interface Area {
@@ -25,9 +26,6 @@ function bucketOf(channelId: string): string {
 
 const isSavedGroup = (value: unknown): value is [string, string, unknown?] =>
   Array.isArray(value) && typeof value[0] === "string" && typeof value[1] === "string";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function readChannels(saved: unknown): Record<string, Channel> {
   if (!isRecord(saved)) return {};
