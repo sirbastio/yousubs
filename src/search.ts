@@ -17,6 +17,9 @@ export function searchFor(search: string): (text: string) => boolean {
   };
 }
 
+export const setTicked = (ticked: string[], id: string, on: boolean): string[] =>
+  on ? [...ticked, id] : ticked.filter((other) => other !== id);
+
 export function toggleShown(ticked: string[], shown: string[]): string[] {
   const hidden = ticked.filter((id) => !shown.includes(id));
   return hidden.length === ticked.length ? [...ticked, ...shown] : hidden;

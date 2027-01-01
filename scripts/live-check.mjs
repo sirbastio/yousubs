@@ -14,8 +14,8 @@ mkdirSync(evidence, { recursive: true });
 
 const MKBHD = { handle: "@mkbhd", id: "UCBJycsmduvYEL83R_U4JriQ", name: "Marques Brownlee" };
 const VERITASIUM = { handle: "@veritasium", id: "UCHnyfMqiRRG1u-2MsSQLbXA", name: "Veritasium" };
-// Always has a live stream or two.
-const LOFI_GIRL = { handle: "@LofiGirl", id: "UCSJ4gkVC6NrvII8umztf0Ow", name: "Lofi Girl" };
+// Goes live every day, so its newest videos have a live one.
+const ABC_NEWS = { handle: "@ABCNews", id: "UCBi2mrWuNuyYy4gbM6fU18Q", name: "ABC News" };
 const KURZGESAGT = { handle: "@kurzgesagt", id: "UCsXVk37bltHxD1rDPwtNM8Q", name: "Kurzgesagt – In a Nutshell" };
 
 // Chrome names the extension's world after the extension.
@@ -47,6 +47,20 @@ function driver(page) {
   const picker = page.locator("#yousubs-button .popover");
   const sidebar = page.locator("#yousubs-sidebar");
   const view = page.locator("#yousubs-view");
+  // With groups or suggestions to choose from, the name is only asked for after pressing New group.
+  const newGroupInput = async () => {
+    const input = picker.getByRole("textbox", { name: "Group name" });
+    const another = picker.getByRole("button", { name: "New group" });
+    await input.or(another).waitFor();
+    if (await another.isVisible()) await another.press("Enter");
+    await input.waitFor();
+    return input;
+  };
+  const nameNewGroup = async (name) => {
+    const input = await newGroupInput();
+    await input.fill(name);
+    await input.press("Enter");
+  };
   return {
     button,
     picker,
@@ -56,14 +70,11 @@ function driver(page) {
       await page.goto(`https://www.youtube.com/${address}`);
       await button.or(sidebar).first().waitFor({ state: "attached" });
     },
+    newGroupInput,
+    nameNewGroup,
     addToNewGroup: async (name) => {
       await button.click();
-      const input = picker.getByRole("textbox", { name: "Group name" });
-      const another = picker.getByRole("button", { name: "New group" });
-      await input.or(another).waitFor();
-      if (await another.isVisible()) await another.click();
-      await input.fill(name);
-      await input.press("Enter");
+      await nameNewGroup(name);
       await picker.getByRole("checkbox", { name, exact: true }).waitFor();
       await page.keyboard.press("Escape");
     },
@@ -182,9 +193,7 @@ async function pretendWatched(page, videos) {
       const contentImage = { thumbnailViewModel: { overlays } };
       return { lockupViewModel: { contentId, contentType: "LOCKUP_CONTENT_TYPE_VIDEO", contentImage } };
     });
-    const config = JSON.stringify({ DATASYNC_ID: FIRST_ACCOUNT });
-    const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${JSON.stringify({ contents })};</script>`;
-    return route.fulfill({ contentType: "text/html", body });
+    return route.fulfill(pageHolding({ contents }, FIRST_ACCOUNT));
   });
   return asked;
 }
@@ -336,7 +345,7 @@ const scenarios = {
   async "live videos stay hidden until asked for, and Trending numbers its videos"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);
-    await run(saved([MKBHD, VERITASIUM, LOFI_GIRL].map((channel) => [channel, "", "g1"]), [["g1", "Mix"]]));
+    await run(saved([MKBHD, VERITASIUM, ABC_NEWS].map((channel) => [channel, "", "g1"]), [["g1", "Mix"]]));
     await on.openGroup("Mix");
     await on.allLoaded();
     await page.waitForTimeout(PAUSE);
@@ -349,7 +358,7 @@ const scenarios = {
     await shot("without-live");
     await on.setOption("Show live and upcoming", true);
     const shown = await lengths();
-    assert.ok(shown.without > 0, "Lofi Girl should be live");
+    assert.ok(shown.without > 0, "ABC News should be live");
     await shot("with-live");
     await on.setOption("Show live and upcoming", false);
     await on.view.getByRole("tab", { name: "Trending" }).click();
@@ -744,8 +753,7 @@ const scenarios = {
     assert.deepEqual(await on.picker.locator(".creator-name").allInnerTexts(), ["Beta Squad", "KSI", "Deji"]);
     await shot("which-channel");
     await on.picker.getByRole("button", { name: "KSI" }).click();
-    await on.picker.getByLabel("Group name").fill("Funny");
-    await page.keyboard.press("Enter");
+    await on.nameNewGroup("Funny");
     await on.button.getByText("1 of 3 grouped").waitFor();
     await on.visit("channel/UCGmnsW623G1r-Chmo5RB4Yw");
     await on.button.getByText("Funny").waitFor();
@@ -812,7 +820,7 @@ const scenarios = {
     await on.visit(MKBHD.handle);
     await on.button.focus();
     await page.keyboard.press("Enter");
-    await on.picker.getByLabel("Group name").waitFor();
+    await on.newGroupInput();
     await page.keyboard.type("Tech");
     await page.evaluate(() => {
       const form = document.querySelector("#yousubs-button").shadowRoot.querySelector("form");
@@ -821,8 +829,7 @@ const scenarios = {
     });
     await on.picker.getByRole("checkbox", { name: "Tech" }).waitFor();
     assert.equal(await on.sidebar.locator("a", { hasText: "Tech" }).count(), 1);
-    await page.keyboard.press("Enter");
-    await on.picker.getByLabel("Group name").waitFor();
+    await on.picker.locator("input:focus").and(on.picker.getByRole("checkbox", { name: "Tech" })).waitFor();
     await page.keyboard.press("Escape");
     await on.picker.waitFor({ state: "hidden" });
   },
@@ -945,8 +952,9 @@ const scenarios = {
     await on.button.click();
     const muted = () => page.evaluate(() => document.querySelector("video").muted);
     const before = await muted();
-    await on.picker.getByLabel("Group name").pressSequentially("mfkc");
-    assert.equal(await on.picker.getByLabel("Group name").inputValue(), "mfkc");
+    const input = await on.newGroupInput();
+    await input.pressSequentially("mfkc");
+    assert.equal(await input.inputValue(), "mfkc");
     assert.equal(await muted(), before);
     assert.equal(await page.evaluate(() => document.fullscreenElement), null);
   },

@@ -42,7 +42,7 @@ export function Sidebar({ openView }: { openView: string | null }) {
           class="side-arrow"
           aria-label="List of groups"
           aria-expanded={groupsOpen}
-          onClick={() => void setGroupsOpen(!groupsOpen)}
+          onClick={() => setGroupsOpen(!groupsOpen)}
         >
           <ChevronIcon />
         </button>

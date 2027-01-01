@@ -1,6 +1,7 @@
 import { type ComponentChildren, render } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { addressOf } from "./addresses";
+import { YOUTUBE, addressOf } from "./addresses";
+import type { OpenGroupMessage } from "./bridge";
 import { lastAccount } from "./latest";
 import { UNGROUPED, channelsIn } from "./library";
 import { start, useYouSubs } from "./state";
@@ -10,9 +11,10 @@ import { GroupIcon } from "./ui/group-icon";
 import styles from "./ui/styles.css";
 import { spaceUsed } from "./wording";
 
-const YOUTUBE = "https://www.youtube.com";
 const SYNC_SETTINGS = "chrome://settings/syncSetup";
-const STORE_PAGE = `https://chromewebstore.google.com/detail/${chrome.runtime.id}`;
+// A copy loaded from a folder has another ID, which the store doesn't know.
+const STORE_PAGE = "https://chromewebstore.google.com/detail/klilmdjnbbkaabpcmaamfmagnmjieocn";
+const FEEDBACK = "https://github.com/sirbastio/yousubs/issues/new";
 
 async function openTab(url: string): Promise<void> {
   await chrome.tabs.create({ url });
@@ -22,7 +24,8 @@ async function openTab(url: string): Promise<void> {
 // A YouTube tab that is already in front opens the group itself, so it doesn't have to load again.
 async function openGroup(view: string): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const opened = tab?.id !== undefined && (await chrome.tabs.sendMessage(tab.id, { open: view }).catch(() => false));
+  const message: OpenGroupMessage = { open: view };
+  const opened = tab?.id !== undefined && (await chrome.tabs.sendMessage(tab.id, message).catch(() => false));
   if (opened) window.close();
   else await openTab(YOUTUBE + addressOf({ kind: "group", view }));
 }
@@ -91,7 +94,7 @@ function Popup() {
         <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/reviews`)}>
           Leave a review
         </button>
-        <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/support`)}>
+        <button type="button" class="text-button" onClick={() => void openTab(FEEDBACK)}>
           Send feedback
         </button>
       </footer>

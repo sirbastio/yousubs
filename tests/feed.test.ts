@@ -9,6 +9,7 @@ import {
   loadFeeds,
   parseFeed,
   trendingFirst,
+  uploadsWith,
 } from "../src/feed";
 
 const entry = (id: string, published: string, kind: "watch" | "shorts" = "watch", title = `Video ${id}`) => `
@@ -240,6 +241,20 @@ describe("when YouTube's feeds keep failing", () => {
   test("a page without videos doesn't count as an answer", async () => {
     const readPage = createPageReader(async () => []);
     expect((await loadFeeds([a], failing(Infinity), { readPage, pause })).failed).toEqual([a]);
+  });
+
+  test("a video that Shorts crowd out of a channel's uploads is looked up without them", async () => {
+    const lists: string[] = [];
+    const list = (name: string, ids: string[]) => async () => {
+      lists.push(name);
+      return parseFeed(feed(...ids.map((id) => entry(id, "2026-12-20T10:00:00+00:00"))), a);
+    };
+    const read = async (ids: string[]) =>
+      (await uploadsWith(ids, a, list("all", ["v1"]), list("no Shorts", ["v1", "v0"]))).map(({ id }) => id);
+    expect(await read(["v1"])).toEqual(["v1"]);
+    expect(lists).toEqual(["all"]);
+    expect(await read(["v1", "v0"])).toContain("v0");
+    expect(lists).toEqual(["all", "all", "no Shorts"]);
   });
 
   test("nothing more is asked once the list is left", async () => {

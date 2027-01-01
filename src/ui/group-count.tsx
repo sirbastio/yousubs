@@ -3,7 +3,13 @@ import { type Library, channelsIn } from "../library";
 import { useYouSubs } from "../state";
 import { newCount } from "../wording";
 
-export function GroupCount({ library, view, latest }: { library: Library; view: string; latest?: Latest }) {
+interface Props {
+  library: Library;
+  view: string;
+  latest: Latest | undefined;
+}
+
+export function GroupCount({ library, view, latest }: Props) {
   const { showLive } = useYouSubs();
   const found = newVideosIn(latest, library, [view], showLive);
   if (found.count === 0) return <span class="side-count">{channelsIn(library, view).length}</span>;

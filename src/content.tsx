@@ -1,6 +1,6 @@
 import { type VNode, render } from "preact";
 import { GROUPS, sharedAt, viewAt } from "./addresses";
-import { askYouTube } from "./bridge";
+import { type OpenGroupMessage, askYouTube } from "./bridge";
 import { UNGROUPED } from "./library";
 import { refreshOnOpening, refreshOnSubscribing, refreshWhileBrowsing } from "./refresh";
 import { currentLibrary, markSeen, onChange, start } from "./state";
@@ -128,8 +128,7 @@ async function run(): Promise<void> {
     refreshSoon();
     void refreshWhileBrowsing();
   });
-  // The toolbar popup asks the YouTube tab in front to open a group.
-  chrome.runtime.onMessage.addListener((message: { open?: unknown }, _sender, answer) => {
+  chrome.runtime.onMessage.addListener((message: Partial<OpenGroupMessage> | undefined, _sender, answer) => {
     if (typeof message?.open !== "string") return;
     openDestination({ kind: "group", view: message.open });
     answer(true);

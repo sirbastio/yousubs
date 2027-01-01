@@ -1,15 +1,13 @@
 import type { Video } from "./feed";
 import type { NewVideos } from "./latest";
-
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
+import { DAY, HOUR, MINUTE } from "./time";
 
 const units: [string, number][] = [
   ["y", 365 * DAY],
   ["mo", 30 * DAY],
   ["w", 7 * DAY],
   ["d", DAY],
-  ["h", 60 * MINUTE],
+  ["h", HOUR],
   [" min", MINUTE],
 ];
 
@@ -55,8 +53,10 @@ export function spaceUsed(bytes: number, quota: number): { percent: number; text
   return { percent, text: percent === 0 ? "Less than 1% full" : `${percent}% full` };
 }
 
+export const countOf = (number: number, thing: string): string => `${number} ${thing}${number === 1 ? "" : "s"}`;
+
 export const nameOrCount = (channels: { name: string }[]): string =>
-  channels.length === 1 ? channels[0]!.name : `${channels.length} channels`;
+  channels.length === 1 ? channels[0]!.name : countOf(channels.length, "channel");
 
 export const viewCount = (views: number): string => compact.format(views);
 

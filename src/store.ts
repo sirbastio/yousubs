@@ -1,9 +1,17 @@
-import { type Channel, type Group, type Library } from "./library";
+import { isRecord } from "./is-record";
+import type { Channel, Group, Library } from "./library";
 import { WAS_UPDATED } from "./wording";
 
+type Items = Record<string, unknown>;
+
 export interface Area {
-  get(): Promise<Record<string, unknown>>;
-  set(items: Record<string, unknown>): Promise<void>;
+  get(): Promise<Items>;
+  set(items: Items): Promise<void>;
+}
+
+interface SavedLibrary {
+  synced: Items;
+  ungrouped: Items;
 }
 
 export interface Store {
@@ -26,9 +34,6 @@ function bucketOf(channelId: string): string {
 const isSavedGroup = (value: unknown): value is [string, string, unknown?] =>
   Array.isArray(value) && typeof value[0] === "string" && typeof value[1] === "string";
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 function readChannels(saved: unknown): Record<string, Channel> {
   if (!isRecord(saved)) return {};
   const channels: Record<string, Channel> = {};
@@ -41,7 +46,7 @@ function readChannels(saved: unknown): Record<string, Channel> {
   return channels;
 }
 
-function decode(items: Record<string, unknown>, ungrouped: unknown): Library {
+function decode(items: Items, ungrouped: unknown): Library {
   const savedGroups = Array.isArray(items[GROUPS_KEY]) ? items[GROUPS_KEY] : [];
   const groups: Group[] = savedGroups
     .filter(isSavedGroup)
@@ -51,9 +56,9 @@ function decode(items: Record<string, unknown>, ungrouped: unknown): Library {
   return { groups, channels };
 }
 
-function encode(library: Library): { synced: Record<string, unknown>; ungrouped: Record<string, unknown> } {
-  const buckets: Record<string, Record<string, unknown>> = Object.fromEntries(bucketKeys.map((key) => [key, {}]));
-  const ungrouped: Record<string, unknown> = {};
+function encode(library: Library): SavedLibrary {
+  const buckets: Record<string, Items> = Object.fromEntries(bucketKeys.map((key) => [key, {}]));
+  const ungrouped: Items = {};
   for (const { id, name, subscribedBy, groupIds } of Object.values(library.channels)) {
     const place = groupIds.length > 0 ? buckets[bucketOf(id)]! : ungrouped;
     place[id] = [name, subscribedBy.join(","), ...groupIds];

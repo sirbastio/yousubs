@@ -1,5 +1,5 @@
 import { useRef, useState } from "preact/hooks";
-import { type ChannelRef, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
+import { type ChannelRef, type Group, type Library, addToGroup, createGroup, groupsOf, setMembership } from "../library";
 import { changeLibrary, newGroupId, rememberAvatars, useYouSubs } from "../state";
 import type { Topic } from "../topic-words";
 import { groupOn, groupsOn, isRelated } from "../topics";
@@ -19,6 +19,23 @@ const MOST_SUGGESTED = 4;
 // Unlike focusFirst this scrolls, because a new group goes to the end of a list that may be long.
 const focusMade = (element: HTMLElement | null): void => element?.focus();
 
+interface FittingTopic {
+  topic: Topic;
+  groups: Group[];
+}
+
+// The topics a new group could be for: none that a group covers, and only one of those that are part of each other.
+function topicsToOffer(fits: FittingTopic[]): Topic[] {
+  const covered = fits.filter(({ groups }) => groups.length > 0).map(({ topic }) => topic);
+  const offers: Topic[] = [];
+  for (const { topic, groups } of fits) {
+    if (covered.length + offers.length >= MOST_SUGGESTED) break;
+    if (groups.length > 0 || [...covered, ...offers].some((other) => isRelated(topic, other))) continue;
+    offers.push(topic);
+  }
+  return offers;
+}
+
 function GroupPicker({ channel }: { channel: PageChannel }) {
   const { library } = useYouSubs();
   const [naming, setNaming] = useState<boolean>();
@@ -32,15 +49,8 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   const fits = fitting.topics.map((topic) => ({ topic, groups: groupsOn(before, topic, fitting.learned) }));
   const fittingIds = new Set(fits.flatMap(({ groups }) => groups.map(({ id }) => id)));
   const first = [...fittingIds].flatMap((id) => library.groups.filter((group) => group.id === id));
-  const covered = fits.filter(({ groups }) => groups.length > 0).map(({ topic }) => topic);
-  const offers: Topic[] = [];
-  for (const { topic, groups } of fits) {
-    const isExtra = covered.length + offers.length >= MOST_SUGGESTED;
-    if (groups.length > 0 || isExtra || [...covered, ...offers].some((other) => isRelated(topic, other))) continue;
-    offers.push(topic);
-  }
   // One that was just made is in the list above.
-  const missing = offers.filter((topic) => !groupOn(library.groups, topic));
+  const missing = topicsToOffer(fits).filter((topic) => !groupOn(library.groups, topic));
   const isNaming = naming ?? (library.groups.length === 0 && missing.length === 0);
 
   const createAndAdd = async (name: string, icon?: string) => {
@@ -118,7 +128,12 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   );
 }
 
-function SharedGroupPicker({ channels, onAdded }: { channels: ChannelRef[]; onAdded: () => void }) {
+interface SelectedProps {
+  channels: ChannelRef[];
+  onAdded: () => void;
+}
+
+function SelectedPicker({ channels, onAdded }: SelectedProps) {
   const { library } = useYouSubs();
   const [naming, setNaming] = useState(library.groups.length === 0);
   const add = async (change: (library: Library) => Library) => {
@@ -159,7 +174,7 @@ function SharedGroupPicker({ channels, onAdded }: { channels: ChannelRef[]; onAd
   );
 }
 
-export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[]; onAdded: () => void }) {
+export function AddSelectedButton({ channels, onAdded }: SelectedProps) {
   return (
     <Popover
       label="Add selected channels to a group"
@@ -172,7 +187,7 @@ export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[
         </>
       }
     >
-      {() => <SharedGroupPicker channels={channels} onAdded={onAdded} />}
+      {() => <SelectedPicker channels={channels} onAdded={onAdded} />}
     </Popover>
   );
 }

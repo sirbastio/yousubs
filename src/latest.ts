@@ -1,14 +1,18 @@
+import type { VideoLength } from "./feed";
 import type { Group, Library } from "./library";
 
-export interface ListedVideo {
+export interface ListedVideo extends Pick<VideoLength, "isLive"> {
   id: string;
   channel: string;
-  isLive?: true;
 }
 
-export interface Latest {
+// When a page of YouTube's was last read, and whether that worked.
+export interface LastRead {
   read: number;
   failed: boolean;
+}
+
+export interface Latest extends LastRead {
   videos: ListedVideo[];
   seen: Record<string, string[]>;
 }
@@ -73,5 +77,5 @@ export function newVideosIn(
 }
 
 // The one last used on YouTube, because each read of the subscriptions is for the account signed in at the time.
-export const lastAccount = (refreshes: Record<string, { read: number }>): string =>
+export const lastAccount = (refreshes: Record<string, Pick<LastRead, "read">>): string =>
   Object.entries(refreshes).sort(([, a], [, b]) => b.read - a.read)[0]?.[0] ?? "";

@@ -1,20 +1,33 @@
 import type { ListedVideo } from "./latest";
 import {
   type PageChannel,
+  type SubscriptionOrder,
   moreSubscriptions,
   subscriptionOrders,
   subscriptionsFromPage,
   videosFromPage,
 } from "./youtube-data";
 
-export interface SubscriptionList {
+// A page YouTube made for the account that is signed in.
+export interface SignedInPage {
   account: string;
+}
+
+interface AccountPage extends SignedInPage {
+  data: unknown;
+}
+
+interface LatestVideosPage extends SignedInPage {
+  videos: ListedVideo[];
+}
+
+export interface SubscriptionList extends SignedInPage {
   channels: PageChannel[];
   complete: boolean;
   // YouTube sent only part of the list, or may have.
   cutOff: boolean;
   next: string | null;
-  orders: { token: string; chosen: boolean }[];
+  orders: SubscriptionOrder[];
   // The order the page was asked to go back to. Only the next visit can tell whether it did.
   goBackTo?: number;
 }
@@ -34,7 +47,7 @@ export function pageData(html: string): unknown {
   }
 }
 
-export function accountPage(html: string): { account: string; data: unknown } | null {
+export function accountPage(html: string): AccountPage | null {
   const account = ACCOUNT.exec(html)?.[1];
   const data = pageData(html);
   return account && data ? { account, data } : null;
@@ -102,8 +115,8 @@ export async function readRest(
   }
 }
 
-export function readLatestVideos(html: string): { account: string; videos: ListedVideo[] } | null {
-  const account = ACCOUNT.exec(html)?.[1];
-  const videos = videosFromPage(pageData(html));
-  return account && videos.length > 0 ? { account, videos } : null;
+export function readLatestVideos(html: string): LatestVideosPage | null {
+  const page = accountPage(html);
+  const videos = videosFromPage(page?.data);
+  return page && videos.length > 0 ? { account: page.account, videos } : null;
 }

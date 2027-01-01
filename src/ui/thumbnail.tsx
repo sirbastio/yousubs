@@ -4,7 +4,12 @@ const MISSING_PICTURE_WIDTH = 120;
 const upright = ["oar2", "hq720"];
 const wide = ["hq720", "mqdefault"];
 
-export function Thumbnail({ id, isShort }: { id: string; isShort: boolean }) {
+interface Props {
+  id: string;
+  isShort: boolean;
+}
+
+export function Thumbnail({ id, isShort }: Props) {
   const [missing, setMissing] = useState(false);
   const [best, fallback] = isShort ? upright : wide;
   return (

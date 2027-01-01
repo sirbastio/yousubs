@@ -1,6 +1,7 @@
-import type { Video } from "./feed";
+import type { Video, VideoLength } from "./feed";
 import type { ListedVideo } from "./latest";
 import type { ChannelRef } from "./library";
+import { DAY, HOUR, MINUTE, SECOND } from "./time";
 
 export interface PageChannel extends ChannelRef {
   avatar: string | null;
@@ -108,8 +109,19 @@ export interface SubscriptionRows {
   channels: PageChannel[];
 }
 
+interface SubscriptionsPage extends SubscriptionRows {
+  // YouTube promises more rows than these.
+  more: boolean;
+}
+
+// One of the orders the page can be sorted in.
+export interface SubscriptionOrder {
+  token: string;
+  chosen: boolean;
+}
+
 const tokenIn = (value: unknown): string | null => {
-  const token = at(lockups(value, "continuationCommand")[0], "token");
+  const token = at(findAll(value, "continuationCommand")[0], "token");
   return typeof token === "string" ? token : null;
 };
 
@@ -119,21 +131,21 @@ const readRows = (rows: unknown[]) => ({
 });
 
 export const moreSubscriptions = (data: unknown): SubscriptionRows => ({
-  ...readRows(lockups(data, "channelRenderer")),
-  next: tokenIn(lockups(data, "continuationItemRenderer")),
+  ...readRows(findAll(data, "channelRenderer")),
+  next: tokenIn(findAll(data, "continuationItemRenderer")),
 });
 
-// The orders the page can be sorted in. YouTube lists A-Z last.
-export function subscriptionOrders(data: unknown): { token: string; chosen: boolean }[] {
+// YouTube lists A-Z last.
+export function subscriptionOrders(data: unknown): SubscriptionOrder[] {
   const tabs = list(at(data, "contents", "twoColumnBrowseResultsRenderer", "tabs"));
   const headers = tabs.map((tab) => at(tab, "tabRenderer", "content", "sectionListRenderer", "header"));
-  return lockups(headers, "listItemViewModel").flatMap((order) => {
+  return findAll(headers, "listItemViewModel").flatMap((order) => {
     const token = tokenIn(order);
     return token ? [{ token, chosen: at(order, "isSelected") === true }] : [];
   });
 }
 
-export function subscriptionsFromPage(data: unknown): SubscriptionRows & { more: boolean } {
+export function subscriptionsFromPage(data: unknown): SubscriptionsPage {
   const sections = list(at(data, "contents", "twoColumnBrowseResultsRenderer", "tabs"))
     .flatMap((tab) => list(at(tab, "tabRenderer", "content", "sectionListRenderer", "contents")));
   const items = sections
@@ -144,17 +156,18 @@ export function subscriptionsFromPage(data: unknown): SubscriptionRows & { more:
   return { ...readRows(rows), more: promises.length > 0, next: tokenIn(promises) };
 }
 
-// Shelves such as Most relevant sit above the newest-first list and repeat some of its videos.
-function lockups(value: unknown, kind = "lockupViewModel", withShelves = false): unknown[] {
+// Everything YouTube calls `kind`, however deep it sits. Shelves such as Most relevant sit above the newest-first list
+// and repeat some of its videos.
+function findAll(value: unknown, kind: string, withShelves = false): unknown[] {
   if (typeof value !== "object" || value === null) return [];
   return Object.entries(value).flatMap(([key, inner]) => {
     if (key === "richShelfRenderer" && !withShelves) return [];
-    return key === kind ? [inner] : lockups(inner, kind, withShelves);
+    return key === kind ? [inner] : findAll(inner, kind, withShelves);
   });
 }
 
 const videoCards = (data: unknown, withShelves = false): unknown[] =>
-  lockups(data, "lockupViewModel", withShelves).filter(
+  findAll(data, "lockupViewModel", withShelves).filter(
     (lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO",
   );
 
@@ -175,12 +188,10 @@ export function videosFromPage(data: unknown): ListedVideo[] {
     );
 }
 
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
 const LENGTHS: Record<string, number> = {
-  second: 1000,
+  second: SECOND,
   minute: MINUTE,
-  hour: 60 * MINUTE,
+  hour: HOUR,
   day: DAY,
   week: 7 * DAY,
   month: 30 * DAY,
@@ -194,14 +205,14 @@ const SIZES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e
 const shortId = (card: unknown): unknown => at(card, "onTap", "innertubeCommand", "reelWatchEndpoint", "videoId");
 
 export const shortsFromPage = (data: unknown): string[] =>
-  lockups(data, "shortsLockupViewModel")
+  findAll(data, "shortsLockupViewModel")
     .map(shortId)
     .filter((id): id is string => typeof id === "string");
 
 const overlays = (card: unknown): unknown[] => list(at(card, "contentImage", "thumbnailViewModel", "overlays"));
 
 // A live or upcoming video has a word there instead, in the page's language.
-function lengthOf(card: unknown): { length?: string; isLive?: true } {
+function lengthOf(card: unknown): VideoLength {
   const badges = overlays(card)
     .flatMap((overlay) => list(at(overlay, "thumbnailBottomOverlayViewModel", "badges")))
     .map((badge) => at(badge, "thumbnailBadgeViewModel", "text"))
@@ -254,6 +265,10 @@ export interface CardColours {
   quiet: string;
 }
 
+interface Coloured {
+  colours?: CardColours;
+}
+
 // YouTube writes a colour as one number, with how solid it is first. CSS has that last.
 export function cssColour(value: unknown): string | null {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 0xffffffff) return null;
@@ -261,7 +276,7 @@ export function cssColour(value: unknown): string | null {
   return `#${argb.slice(2)}${argb.slice(0, 2)}`;
 }
 
-function coloursOf(card: unknown): { colours?: CardColours } {
+function coloursOf(card: unknown): Coloured {
   const pair = (name: string): string | null => {
     const [light, dark] = ["light", "dark"].map((theme) => cssColour(at(card, "themedPalette", `${theme}ThemePalette`, name)));
     return light && dark ? `light-dark(${light}, ${dark})` : null;
@@ -270,12 +285,9 @@ function coloursOf(card: unknown): { colours?: CardColours } {
   return glow && text && quiet ? { colours: { glow, text, quiet } } : {};
 }
 
-export interface ListedCard {
+export interface ListedCard extends VideoLength, Coloured {
   id: string;
   percent: number;
-  length?: string;
-  isLive?: true;
-  colours?: CardColours;
 }
 
 export const listedCards = (data: unknown): ListedCard[] =>
@@ -284,9 +296,8 @@ export const listedCards = (data: unknown): ListedCard[] =>
     return typeof id === "string" && id ? [{ id, percent: percentWatched(card), ...lengthOf(card), ...coloursOf(card) }] : [];
   });
 
-export interface HoverLook {
+export interface HoverLook extends Coloured {
   moving?: string;
-  colours?: CardColours;
 }
 
 // The moving picture and colours YouTube shows when the mouse is over a video on its channel's page.
@@ -307,7 +318,7 @@ export interface Playback {
 
 export function playbackFromPage(data: unknown, id: string, isShort: boolean): Playback | null {
   if (isShort) {
-    const short = lockups(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
+    const short = findAll(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
     const inline = at(short, "inlinePlayerData", "onVisible", "innertubeCommand");
     return inline ? { title: at(short, "accessibilityText"), inline, open: at(short, "onTap", "innertubeCommand") } : null;
   }
@@ -335,7 +346,7 @@ function withoutHide(command: unknown): unknown {
 export function menuFromPage(data: unknown, id: string): unknown {
   const video = videoCards(data, true).find((card) => at(card, "contentId") === id);
   const button = at(video, "metadata", "lockupMetadataViewModel", "menuButton", "buttonViewModel");
-  const short = video ? undefined : lockups(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
+  const short = video ? undefined : findAll(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
   return withoutHide(at(button, "onTap", "innertubeCommand") ?? at(short, "menuOnTap", "innertubeCommand"));
 }
 

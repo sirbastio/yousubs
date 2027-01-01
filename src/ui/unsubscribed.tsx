@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { type Channel, endSubscriptions, removeChannels } from "../library";
+import { setTicked } from "../search";
 import { changeLibrary } from "../state";
 import { DIALOG_BUTTON, DIALOG_BUTTON_STRONG } from "./looks";
 
@@ -28,11 +29,7 @@ export function Unsubscribed({ account, gone, onDone }: Props) {
               <input
                 type="checkbox"
                 checked={chosen.includes(channel.id)}
-                onChange={(event) =>
-                  setChosen(
-                    event.currentTarget.checked ? [...chosen, channel.id] : chosen.filter((id) => id !== channel.id),
-                  )
-                }
+                onChange={(event) => setChosen(setTicked(chosen, channel.id, event.currentTarget.checked))}
               />
               <span>{channel.name}</span>
             </label>

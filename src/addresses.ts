@@ -6,7 +6,7 @@ export const UNSUBSCRIBE = `${SUBSCRIPTION_CHANGES}unsubscribe`;
 export function addressOf(destination: Destination): string {
   switch (destination.kind) {
     case "group":
-      return `/feed/subscriptions?yousubs=${encodeURIComponent(destination.view)}`;
+      return `${SUBSCRIPTIONS}?yousubs=${encodeURIComponent(destination.view)}`;
     case "channel":
       return `/channel/${destination.id}`;
     case "video":
@@ -16,9 +16,15 @@ export function addressOf(destination: Destination): string {
   }
 }
 
+// Every upload of a channel, the ones that aren't Shorts, and only its Shorts.
+export type UploadsList = "UU" | "UULF" | "UUSH";
+
+export const uploadsListId = (channelId: string, list: UploadsList): string => channelId.replace(/^UC/, list);
+
 // The page with every group. Group IDs are eight characters, so none can be this.
 export const GROUPS = "groups";
 
+export const YOUTUBE = "https://www.youtube.com";
 const SUBSCRIPTIONS = "/feed/subscriptions";
 const SHARED = "#yousubs=";
 
@@ -27,7 +33,7 @@ export function viewAt(address: string): string | null {
   return url.pathname === SUBSCRIPTIONS ? url.searchParams.get("yousubs") || null : null;
 }
 
-export const shareLink = (code: string): string => `https://www.youtube.com${SUBSCRIPTIONS}${SHARED}${code}`;
+export const shareLink = (code: string): string => `${YOUTUBE}${SUBSCRIPTIONS}${SHARED}${code}`;
 
 export function sharedAt(address: string): string | null {
   const { pathname, hash } = new URL(address);

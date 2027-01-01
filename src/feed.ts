@@ -1,14 +1,19 @@
+import { uploadsListId } from "./addresses";
 import type { ChannelRef } from "./library";
+import { DAY, MINUTE, SECOND } from "./time";
 
-export interface Video {
+export interface VideoLength {
+  length?: string;
+  // Only true for now, so it is never remembered.
+  isLive?: true;
+}
+
+export interface Video extends VideoLength {
   id: string;
   title: string;
   published: number;
   views: number;
   isShort: boolean;
-  length?: string;
-  // Only true for now, so it is never remembered.
-  isLive?: true;
   channel: ChannelRef;
 }
 
@@ -22,8 +27,7 @@ export interface FeedResult {
 }
 
 const PARALLEL_REQUESTS = 12;
-const FRESH_FOR = 5 * 60_000;
-const SECOND = 1000;
+const FRESH_FOR = 5 * MINUTE;
 const LONGEST_PAUSE = 4;
 const MOST_TRIES = 12;
 const MOST_RETRIES = 300;
@@ -78,7 +82,7 @@ export function createFeedReader(fetchFeed: FetchFeed, now = Date.now): ReadFeed
     });
     if (latestOnly || !latest.some((video) => video.isShort)) return { videos: latest, complete: true };
     const onlyShorts = latest.every((video) => video.isShort);
-    const withoutShorts = await readList(`playlist_id=${channel.id.replace(/^UC/, "UULF")}`, (xml) => {
+    const withoutShorts = await readList(`playlist_id=${uploadsListId(channel.id, "UULF")}`, (xml) => {
       if (xml === null && !onlyShorts) throw new Error(`No feed without Shorts for ${channel.name}`);
       return xml === null ? [] : parseFeed(xml, channel);
     }).catch(() => null);
@@ -96,6 +100,18 @@ export function createPageReader(fetchPage: ReadPage, now = Date.now): ReadPage 
       if (videos.length === 0) throw new Error(`No videos on the page of ${channel.name}`);
       return videos;
     });
+}
+
+// A list goes back a hundred uploads. When most of those are Shorts, older videos are only on the one without Shorts.
+export async function uploadsWith(
+  videoIds: string[],
+  channel: ChannelRef,
+  readUploads: ReadPage,
+  readWithoutShorts: ReadPage,
+): Promise<Video[]> {
+  const uploads = await readUploads(channel).catch(() => []);
+  if (videoIds.every((videoId) => uploads.some(({ id }) => id === videoId))) return uploads;
+  return [...uploads, ...(await readWithoutShorts(channel).catch(() => []))];
 }
 
 function withoutRepeats(videos: Video[]): Video[] {
@@ -223,8 +239,6 @@ const newestFirst = (videos: Video[]): Video[] => [...videos].sort((a, b) => b.p
 
 export const latestVideos = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => !video.isShort));
 export const latestShorts = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => video.isShort));
-
-const DAY = 24 * 60 * 60 * SECOND;
 
 const FIRST_DAYS = 3;
 
