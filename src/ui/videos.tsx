@@ -233,7 +233,8 @@ export function useFeeds(
       const changed = changedFeeds(loaded.fresh, remembered);
       if (Object.keys(changed).length > 0) await rememberFeeds(changed);
     };
-    void load();
+    // What was found is shown by then, and only remembering it can fail.
+    void load().catch(() => {});
     return () => {
       leaving.abort();
       clearTimeout(longest);

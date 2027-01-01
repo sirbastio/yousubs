@@ -44,9 +44,6 @@ const DESCRIPTIONS_KEY = "descriptions";
 const FEEDS_KEY = "feeds";
 const REFRESHES_KEY = "refreshes";
 const LATEST_KEY = "latest";
-const GROUPS_OPEN_KEY = "groupsOpen";
-const SHOW_SHORTS_KEY = "showShorts";
-const SHOW_LIVE_KEY = "showLive";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 const SAVE_LENGTHS_AFTER = 5000;
@@ -119,23 +116,20 @@ export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
 export const loadLatest = () => loadLocal<Latest>(LATEST_KEY);
 export const loadWatched = () => loadLocal<Watched>(WATCHED_KEY);
 
-const isOn = async (key: string, atFirst = true): Promise<boolean> =>
-  ((await chrome.storage.local.get(key))[key] ?? atFirst) === true;
+const isOn = async (name: Switch, atFirst = true): Promise<boolean> =>
+  ((await chrome.storage.local.get(name))[name] ?? atFirst) === true;
 
-export async function setGroupsOpen(groupsOpen: boolean): Promise<void> {
-  setState({ groupsOpen });
-  await chrome.storage.local.set({ [GROUPS_OPEN_KEY]: groupsOpen });
-}
+type Switch = "groupsOpen" | "showShorts" | "showLive";
 
-export async function setShowShorts(showShorts: boolean): Promise<void> {
-  setState({ showShorts });
-  await chrome.storage.local.set({ [SHOW_SHORTS_KEY]: showShorts });
-}
+// Each is saved under its own name.
+const switchFor = (name: Switch) => (on: boolean): void => {
+  setState({ [name]: on });
+  void chrome.storage.local.set({ [name]: on }).catch(() => {});
+};
 
-export async function setShowLive(showLive: boolean): Promise<void> {
-  setState({ showLive });
-  await chrome.storage.local.set({ [SHOW_LIVE_KEY]: showLive });
-}
+export const setGroupsOpen = switchFor("groupsOpen");
+export const setShowShorts = switchFor("showShorts");
+export const setShowLive = switchFor("showLive");
 
 export async function saveRefresh(account: string, refresh: Refresh): Promise<void> {
   const refreshes = { ...(await loadRefreshes()), [account]: refresh };
@@ -177,9 +171,9 @@ export async function start(): Promise<void> {
       lastUploads: await loadLastUploads(),
       refreshes: await loadRefreshes(),
       latest: await loadLatest(),
-      groupsOpen: await isOn(GROUPS_OPEN_KEY),
-      showShorts: await isOn(SHOW_SHORTS_KEY),
-      showLive: await isOn(SHOW_LIVE_KEY, false),
+      groupsOpen: await isOn("groupsOpen"),
+      showShorts: await isOn("showShorts"),
+      showLive: await isOn("showLive", false),
       watched: await loadWatched(),
     });
   chrome.storage.onChanged.addListener(async (changes, area) => {

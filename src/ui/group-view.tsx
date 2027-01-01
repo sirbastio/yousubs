@@ -118,11 +118,11 @@ export function GroupView({ view }: { view: string }) {
                       text="Hide watched"
                       on={hideWatched}
                       first
-                      onChange={(hide) => void setHideWatched(account, hide)}
+                      onChange={(hide) => void setHideWatched(account, hide).catch(() => {})}
                     />
                   )}
-                  <Switch text="Show Shorts" on={showShorts} first={!account} onChange={(show) => void setShowShorts(show)} />
-                  <Switch text="Show live and upcoming" on={showLive} onChange={(show) => void setShowLive(show)} />
+                  <Switch text="Show Shorts" on={showShorts} first={!account} onChange={setShowShorts} />
+                  <Switch text="Show live and upcoming" on={showLive} onChange={setShowLive} />
                 </>
               )}
             </Popover>
