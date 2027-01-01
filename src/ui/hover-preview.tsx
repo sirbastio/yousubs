@@ -2,7 +2,7 @@ import type { RefObject } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { askYouTube } from "../bridge";
 import type { Video } from "../feed";
-import { fetchPublicPage } from "../public-pages";
+import { fetchPublicPage } from "../pages";
 import { type CardColours, type HoverLook, hoverLooks } from "../youtube-data";
 
 const BEFORE_PLAYING = 100;

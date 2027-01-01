@@ -1,3 +1,4 @@
+import { uploadsListId } from "./addresses";
 import type { ChannelRef } from "./library";
 import { DAY, MINUTE, SECOND } from "./time";
 
@@ -78,7 +79,7 @@ export function createFeedReader(fetchFeed: FetchFeed, now = Date.now): ReadFeed
     });
     if (latestOnly || !latest.some((video) => video.isShort)) return { videos: latest, complete: true };
     const onlyShorts = latest.every((video) => video.isShort);
-    const withoutShorts = await readList(`playlist_id=${channel.id.replace(/^UC/, "UULF")}`, (xml) => {
+    const withoutShorts = await readList(`playlist_id=${uploadsListId(channel.id, "UULF")}`, (xml) => {
       if (xml === null && !onlyShorts) throw new Error(`No feed without Shorts for ${channel.name}`);
       return xml === null ? [] : parseFeed(xml, channel);
     }).catch(() => null);

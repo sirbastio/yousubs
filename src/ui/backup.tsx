@@ -1,8 +1,7 @@
 import { useRef, useState } from "preact/hooks";
+import { YOUTUBE } from "../addresses";
 import { importGroups, readBackup, whatWasAdded, writeBackup } from "../backup";
 import { currentLibrary, saveLibrary, useYouSubs } from "../state";
-
-const YOUTUBE = "https://www.youtube.com";
 
 function exportGroups(): void {
   const link = document.createElement("a");

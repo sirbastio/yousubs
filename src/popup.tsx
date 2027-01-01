@@ -1,6 +1,6 @@
 import { type ComponentChildren, render } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { addressOf } from "./addresses";
+import { YOUTUBE, addressOf } from "./addresses";
 import { lastAccount } from "./latest";
 import { UNGROUPED, channelsIn } from "./library";
 import { start, useYouSubs } from "./state";
@@ -10,7 +10,6 @@ import { GroupIcon } from "./ui/group-icon";
 import styles from "./ui/styles.css";
 import { spaceUsed } from "./wording";
 
-const YOUTUBE = "https://www.youtube.com";
 const SYNC_SETTINGS = "chrome://settings/syncSetup";
 const STORE_PAGE = `https://chromewebstore.google.com/detail/${chrome.runtime.id}`;
 

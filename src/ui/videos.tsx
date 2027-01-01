@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { type UploadsList, uploadsListId } from "../addresses";
 import {
   type FeedResult,
   type Video,
@@ -13,7 +14,7 @@ import {
 import type { Channel, ChannelRef } from "../library";
 import { askYouTube } from "../bridge";
 import { searchFor } from "../search";
-import { fetchPublicPage } from "../public-pages";
+import { fetchPublicPage } from "../pages";
 import { rememberFeeds, rememberLengths, rememberedFeeds } from "../state";
 import type { Watched } from "../watched";
 import { nothingToShow, relativeTime, viewCount } from "../wording";
@@ -55,8 +56,8 @@ async function fetchFeed(list: string): Promise<string | null> {
 
 export const readFeed = createFeedReader(fetchFeed);
 
-const fetchPlaylist = (kind: "UU" | "UUSH", { id }: ChannelRef) =>
-  fetchPublicPage(`/playlist?list=${id.replace(/^UC/, kind)}`);
+const fetchPlaylist = (list: UploadsList, { id }: ChannelRef) =>
+  fetchPublicPage(`/playlist?list=${uploadsListId(id, list)}`);
 
 // Enough for the lengths, and half of what telling the Shorts apart takes.
 const readUploads = createPageReader(async (channel) =>
