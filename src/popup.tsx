@@ -12,7 +12,9 @@ import styles from "./ui/styles.css";
 import { spaceUsed } from "./wording";
 
 const SYNC_SETTINGS = "chrome://settings/syncSetup";
-const STORE_PAGE = `https://chromewebstore.google.com/detail/${chrome.runtime.id}`;
+// A copy loaded from a folder has another ID, which the store doesn't know.
+const STORE_PAGE = "https://chromewebstore.google.com/detail/klilmdjnbbkaabpcmaamfmagnmjieocn";
+const FEEDBACK = "https://github.com/sirbastio/yousubs/issues/new";
 
 async function openTab(url: string): Promise<void> {
   await chrome.tabs.create({ url });
@@ -92,7 +94,7 @@ function Popup() {
         <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/reviews`)}>
           Leave a review
         </button>
-        <button type="button" class="text-button" onClick={() => void openTab(`${STORE_PAGE}/support`)}>
+        <button type="button" class="text-button" onClick={() => void openTab(FEEDBACK)}>
           Send feedback
         </button>
       </footer>
