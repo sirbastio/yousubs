@@ -15,14 +15,14 @@ import {
   setState,
 } from "./state";
 import { type SubscriptionList, readLatestVideos, readRest, readSubscriptions, stillOwed } from "./subscriptions";
+import { HOUR, MINUTE } from "./time";
 
 const LOCK = "yousubs-refresh";
 const LATEST_LOCK = "yousubs-read-latest";
-const MINUTE = 60_000;
 const WHEN_OPENING = MINUTE;
 const WHILE_BROWSING = 10 * MINUTE;
-const AFTER_FAILING = 60 * MINUTE;
-const WHOLE_LIST = 60 * MINUTE;
+const AFTER_FAILING = HOUR;
+const WHOLE_LIST = HOUR;
 const TIME_TO_REGISTER = 3000;
 
 async function fetchPage<Page extends { account: string }>(

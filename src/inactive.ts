@@ -1,11 +1,11 @@
 import type { Video } from "./feed";
+import { DAY } from "./time";
 
 export interface LastUpload {
   at: number | null;
   read: number;
 }
 
-const DAY = 24 * 60 * 60_000;
 const INACTIVE_AFTER = 183 * DAY;
 const ASK_AGAIN_AFTER = DAY;
 

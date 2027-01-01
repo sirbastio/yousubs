@@ -1,4 +1,5 @@
 import type { ChannelRef } from "./library";
+import { DAY, MINUTE, SECOND } from "./time";
 
 export interface Video {
   id: string;
@@ -22,8 +23,7 @@ export interface FeedResult {
 }
 
 const PARALLEL_REQUESTS = 12;
-const FRESH_FOR = 5 * 60_000;
-const SECOND = 1000;
+const FRESH_FOR = 5 * MINUTE;
 const LONGEST_PAUSE = 4;
 const MOST_TRIES = 12;
 const MOST_RETRIES = 300;
@@ -223,8 +223,6 @@ const newestFirst = (videos: Video[]): Video[] => [...videos].sort((a, b) => b.p
 
 export const latestVideos = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => !video.isShort));
 export const latestShorts = (videos: Video[]): Video[] => newestFirst(videos.filter((video) => video.isShort));
-
-const DAY = 24 * 60 * 60 * SECOND;
 
 const FIRST_DAYS = 3;
 

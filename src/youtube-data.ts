@@ -1,6 +1,7 @@
 import type { Video } from "./feed";
 import type { ListedVideo } from "./latest";
 import type { ChannelRef } from "./library";
+import { DAY, HOUR, MINUTE, SECOND } from "./time";
 
 export interface PageChannel extends ChannelRef {
   avatar: string | null;
@@ -175,12 +176,10 @@ export function videosFromPage(data: unknown): ListedVideo[] {
     );
 }
 
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
 const LENGTHS: Record<string, number> = {
-  second: 1000,
+  second: SECOND,
   minute: MINUTE,
-  hour: 60 * MINUTE,
+  hour: HOUR,
   day: DAY,
   week: 7 * DAY,
   month: 30 * DAY,

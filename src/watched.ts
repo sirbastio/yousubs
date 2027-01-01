@@ -1,4 +1,5 @@
 import { accountPage } from "./subscriptions";
+import { MINUTE } from "./time";
 import { WATCHED_FROM, listedCards } from "./youtube-data";
 
 export interface Watched {
@@ -12,7 +13,6 @@ export interface Watched {
 
 const MOST_IDS = 2000;
 const MOST_PARTLY = 500;
-const MINUTE = 60_000;
 const AFTER_FAILING = 10 * MINUTE;
 
 export const neverRead: Watched = { ids: [], read: 0, failed: false };

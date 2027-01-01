@@ -1,15 +1,13 @@
 import type { Video } from "./feed";
 import type { NewVideos } from "./latest";
-
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
+import { DAY, HOUR, MINUTE } from "./time";
 
 const units: [string, number][] = [
   ["y", 365 * DAY],
   ["mo", 30 * DAY],
   ["w", 7 * DAY],
   ["d", DAY],
-  ["h", 60 * MINUTE],
+  ["h", HOUR],
   [" min", MINUTE],
 ];
 
