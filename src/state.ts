@@ -198,10 +198,15 @@ export async function saveLibrary(change: (library: Library) => Library): Promis
   } catch (error) {
     return { problem: (error as Error).message };
   }
+  // The change itself is saved by now, so it still counts when this fails, as it can when storage here is full.
+  await forgetRemoved().catch(() => {});
+  return { problem: null };
+}
+
+async function forgetRemoved(): Promise<void> {
   if (Object.keys(state.avatars).some((id) => !isShown(id))) await changeAvatars({});
   if (Object.keys(state.lastUploads).some((id) => !isShown(id))) await rememberLastUploads({});
   await rememberDescriptions([]);
-  return { problem: null };
 }
 
 export async function changeLibrary(change: (library: Library) => Library): Promise<boolean> {
@@ -218,9 +223,12 @@ const changeAvatars = (found: Record<string, string>): Promise<void> =>
     await chrome.storage.local.set({ [AVATARS_KEY]: avatars });
   });
 
+// A picture that can't be saved shows as a letter, so that is nothing to stop for.
 export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
-  const found = channels.filter(({ id, avatar }) => avatar && isShown(id) && state.avatars[id] !== avatar);
-  if (found.length > 0) await changeAvatars(Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])));
+  const found = channels.flatMap(({ id, avatar }) =>
+    avatar && isShown(id) && state.avatars[id] !== avatar ? [[id, avatar]] : [],
+  );
+  if (found.length > 0) await changeAvatars(Object.fromEntries(found)).catch(() => {});
 }
 
 export const loadDescriptions = () => loadLocal<string>(DESCRIPTIONS_KEY);
