@@ -26,11 +26,11 @@ The code runs in two places. `page.ts` runs inside YouTube's page, where it can 
 
 ## Try changes
 
-Your own computer is the staging version, so nothing waits for a review. Run `npm run dev` and load `dist` as above. After a change, press reload on YouSubs (local) in `chrome://extensions` and refresh YouTube. Turn off the store version meanwhile.
+Changes are tried on your own computer, so nothing waits for a review. Run `npm run dev` and load `dist` as above. After a change, press reload on YouSubs (local) in `chrome://extensions` and refresh YouTube. Turn off the store version meanwhile.
 
 ## Release
 
-`main` is what's in the Chrome Web Store, or on its way there. Every pull request is checked. To release:
+`main` is what's in the Chrome Web Store, or on its way there. Pull requests go into `staging`, where they are tried together, and `staging` then goes into `main`. Every pull request is checked. To release:
 
 1. If the store text or privacy answers in `docs/store/listing.md` changed, change them in the [developer dashboard](https://chrome.google.com/webstore/devconsole) too. Google's API can't.
 2. Raise the version with `npm version minor --no-git-tag-version` in the pull request, and merge it.

@@ -25,6 +25,8 @@ export const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
 export const emptyLibrary: Library = { groups: [], channels: {} };
 
+const without = (list: string[], unwanted: string): string[] => list.filter((item) => item !== unwanted);
+
 const mapChannels = (library: Library, change: (channel: Channel) => Channel): Library => ({
   ...library,
   channels: Object.fromEntries(Object.entries(library.channels).map(([id, channel]) => [id, change(channel)])),
@@ -100,14 +102,14 @@ export const deleteGroup = (library: Library, groupId: string): Library =>
   dropUnused({
     ...mapChannels(library, (channel) => ({
       ...channel,
-      groupIds: channel.groupIds.filter((id) => id !== groupId),
+      groupIds: without(channel.groupIds, groupId),
     })),
     groups: library.groups.filter((group) => group.id !== groupId),
   });
 
 export function setMembership(library: Library, ref: ChannelRef, groupId: string, member: boolean): Library {
   const channel = library.channels[ref.id] ?? { ...ref, subscribedBy: [], groupIds: [] };
-  const others = channel.groupIds.filter((id) => id !== groupId);
+  const others = without(channel.groupIds, groupId);
   const updated = { ...channel, name: ref.name, groupIds: member ? [...others, groupId] : others };
   return dropUnused({ ...library, channels: { ...library.channels, [ref.id]: updated } });
 }
@@ -132,8 +134,6 @@ export function removeChannels(library: Library, channelIds: string[]): Library 
   const kept = Object.entries(library.channels).filter(([id]) => !removed.has(id));
   return { ...library, channels: Object.fromEntries(kept) };
 }
-
-const without = (list: string[], unwanted: string): string[] => list.filter((item) => item !== unwanted);
 
 export function importSubscriptions(
   library: Library,

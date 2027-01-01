@@ -18,7 +18,7 @@ export function useLastUploads(channels: Channel[]): Record<string, LastUpload> 
     const leaving = new AbortController();
     let found: Record<string, LastUpload> = {};
     const save = () => {
-      if (Object.keys(found).length > 0) void rememberLastUploads(found);
+      if (Object.keys(found).length > 0) void rememberLastUploads(found).catch(() => {});
       found = {};
     };
     const saving = setInterval(save, SAVE_EVERY);

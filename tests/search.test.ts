@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { searchFor, toggleShown } from "../src/search";
+import { searchFor, setTicked, toggleShown } from "../src/search";
 
 test.each([
   ["", "Veritasium"],
@@ -43,4 +43,9 @@ test.each([
   ["unticks only the shown channels when all are ticked", ["a", "b", "c"], ["b", "c"], ["a"]],
 ])("the top tick box %s", (_, ticked, shown, expected) => {
   expect(toggleShown(ticked, shown)).toEqual(expected);
+});
+
+test("ticking one channel leaves the others as they are", () => {
+  expect(setTicked(["a"], "b", true)).toEqual(["a", "b"]);
+  expect(setTicked(["a", "b"], "a", false)).toEqual(["b"]);
 });

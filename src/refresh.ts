@@ -1,7 +1,7 @@
 import { accountCode } from "./account";
 import { SUBSCRIPTION_CHANGES } from "./addresses";
 import { askYouTube, browseYouTube } from "./bridge";
-import { withFailure, withList } from "./latest";
+import { type LastRead, withFailure, withList } from "./latest";
 import { importSubscriptions, unsubscribedSince } from "./library";
 import {
   changeLatest,
@@ -14,18 +14,25 @@ import {
   saveRefresh,
   setState,
 } from "./state";
-import { type SubscriptionList, readLatestVideos, readRest, readSubscriptions, stillOwed } from "./subscriptions";
+import {
+  type SignedInPage,
+  type SubscriptionList,
+  readLatestVideos,
+  readRest,
+  readSubscriptions,
+  stillOwed,
+} from "./subscriptions";
+import { HOUR, MINUTE } from "./time";
 
 const LOCK = "yousubs-refresh";
 const LATEST_LOCK = "yousubs-read-latest";
-const MINUTE = 60_000;
 const WHEN_OPENING = MINUTE;
 const WHILE_BROWSING = 10 * MINUTE;
-const AFTER_FAILING = 60 * MINUTE;
-const WHOLE_LIST = 60 * MINUTE;
+const AFTER_FAILING = HOUR;
+const WHOLE_LIST = HOUR;
 const TIME_TO_REGISTER = 3000;
 
-async function fetchPage<Page extends { account: string }>(
+async function fetchPage<Page extends SignedInPage>(
   address: string,
   accountId: string,
   read: (html: string) => Page | null,
@@ -39,7 +46,7 @@ async function fetchPage<Page extends { account: string }>(
   }
 }
 
-const isRecent = ({ read, failed }: { read: number; failed: boolean }, every: number): boolean =>
+const isRecent = ({ read, failed }: LastRead, every: number): boolean =>
   Date.now() < read + (failed ? AFTER_FAILING : every);
 
 async function refreshLatest(accountId: string, account: string): Promise<void> {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { readHistoryWhileOpen } from "../history";
 import { UNGROUPED, channelsIn } from "../library";
 import { markSeen, setHideWatched, setShowLive, setShowShorts, useYouSubs } from "../state";
+import { countOf } from "../wording";
 import { Channels } from "./channels";
 import { focusFirst } from "./focus";
 import { GroupMenu } from "./group-menu";
@@ -66,7 +67,7 @@ export function GroupView({ view }: { view: string }) {
         <header>
           <div class="heading">
             <h1>{name}</h1>
-            <span class="quiet">{channels.length === 1 ? "1 channel" : `${channels.length} channels`}</span>
+            <span class="quiet">{countOf(channels.length, "channel")}</span>
           </div>
           {group && (
             <Popover label={`Edit ${group.name}`} class={`${PILL} push-right`} button="Edit">
@@ -118,11 +119,11 @@ export function GroupView({ view }: { view: string }) {
                       text="Hide watched"
                       on={hideWatched}
                       first
-                      onChange={(hide) => void setHideWatched(account, hide)}
+                      onChange={(hide) => void setHideWatched(account, hide).catch(() => {})}
                     />
                   )}
-                  <Switch text="Show Shorts" on={showShorts} first={!account} onChange={(show) => void setShowShorts(show)} />
-                  <Switch text="Show live and upcoming" on={showLive} onChange={(show) => void setShowLive(show)} />
+                  <Switch text="Show Shorts" on={showShorts} first={!account} onChange={setShowShorts} />
+                  <Switch text="Show live and upcoming" on={showLive} onChange={setShowLive} />
                 </>
               )}
             </Popover>

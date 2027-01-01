@@ -12,23 +12,17 @@
 
 **Description:** (Google may treat a word used more than five times as keyword spam)
 
-> Organize your YouTube subscriptions into groups, with no bloat.
+> Sort your YouTube subscriptions into groups, right inside YouTube.
 >
-> A simple subscription manager that feels native. Your groups sit in the sidebar like folders, and each opens a feed of just its channels.
+> Make groups like Music, Cooking or Tech. They sit in YouTube's sidebar. Open one to see only those channels.
 >
-> What you get:
-> - Add channels from their page, a video or a Short
-> - Sort many channels at once, with suggestions by topic
-> - Hide watched videos and Shorts
-> - Find the videos doing better than usual
-> - Unsubscribe from many at once
-> - Search inside a group
-> - See how many videos are new
-> - Jump to any group from the toolbar
+> - Add a channel in two clicks, with a group suggested for you
+> - Hide videos you've already watched
+> - See what's new and what's trending in each group
+> - Unsubscribe from many channels at once
 > - Share a group with a link
-> - Sync between computers with Chrome, or back up to a file
 >
-> Every feature is free, forever. No paid features, no premium, no ads, no tracking, no new account. Open source too.
+> Free forever. No ads, no tracking, no new account.
 >
 > Not affiliated with YouTube or Google.
 

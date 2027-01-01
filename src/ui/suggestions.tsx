@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type Channel, addToGroup, createGroup, groupNameProblem, groupsOf } from "../library";
+import { setTicked } from "../search";
 import { changeLibrary, newGroupId, useYouSubs } from "../state";
-import { MOST, type TopicChannels, learnGroups, suggestTopics } from "../suggest";
+import { MOST, type SuggestedTopics, type TopicChannels, learnGroups, suggestTopics } from "../suggest";
 import { type Learned, groupOn } from "../topics";
+import { countOf } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
 import { focusFirst } from "./focus";
 import { GroupIcon } from "./group-icon";
@@ -13,9 +15,12 @@ import { Light } from "./light";
 import { PILL, PILL_SMALL_FILLED } from "./looks";
 
 const FEWEST_FOR_A_NEW_GROUP = 2;
-const channelCount = (count: number): string => (count === 1 ? "1 channel" : `${count} channels`);
 
-function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels & { learned: Learned }) {
+interface SuggestedGroupProps extends TopicChannels {
+  learned: Learned;
+}
+
+function SuggestedGroup({ topic, channels, lessLikely, learned }: SuggestedGroupProps) {
   const { library } = useYouSubs();
   const [name, setName] = useState(topic.name);
   const [icon, setIcon] = useState<string | undefined>(topic.icon);
@@ -49,7 +54,7 @@ function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels 
       addToGroup(existing ? library : createGroup(library, { id, name, ...(icon && { icon }) }), ticked, id),
     );
     adding.current = false;
-    if (saved) setAdded(`Added ${channelCount(ticked.length)} to ${groupName}.`);
+    if (saved) setAdded(`Added ${countOf(ticked.length, "channel")} to ${groupName}.`);
   };
   return (
     <div class="suggested" role="group" aria-label={groupName}>
@@ -85,7 +90,7 @@ function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels 
             />
           </>
         )}
-        <span class="quiet">{channelCount(ticked.length)}</span>
+        <span class="quiet">{countOf(ticked.length, "channel")}</span>
         <button
           type="button"
           class={`${PILL_SMALL_FILLED} push-right`}
@@ -109,11 +114,7 @@ function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels 
               <input
                 type="checkbox"
                 checked={!unticked.includes(channel.id)}
-                onChange={(event) =>
-                  setUnticked(
-                    event.currentTarget.checked ? unticked.filter((id) => id !== channel.id) : [...unticked, channel.id],
-                  )
-                }
+                onChange={(event) => setUnticked(setTicked(unticked, channel.id, !event.currentTarget.checked))}
               />
               <ChannelAvatar channel={channel} />
               <span class="channel-name" title={channel.name}>
@@ -127,10 +128,19 @@ function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels 
   );
 }
 
-export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone: () => void }) {
+interface Found extends SuggestedTopics {
+  learned: Learned;
+}
+
+interface Props {
+  channels: Channel[];
+  onDone: () => void;
+}
+
+export function Suggestions({ channels, onDone }: Props) {
   const { library } = useYouSubs();
   const [reading, setReading] = useState({ read: 0, total: 0 });
-  const [found, setFound] = useState<{ topics: TopicChannels[]; unread: number; learned: Learned } | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
   useEffect(() => {
     const leaving = new AbortController();
     const learning = learnGroups(library, MOST).catch(() => ({}));
@@ -168,7 +178,7 @@ export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone:
             aria-valuenow={reading.read}
             aria-valuemax={reading.total}
           >
-            Reading video titles: {reading.read} of {channelCount(reading.total)}…
+            Reading video titles: {reading.read} of {countOf(reading.total, "channel")}…
           </p>
         )}
         {found?.topics.length === 0 && (
@@ -181,7 +191,7 @@ export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone:
         ))}
         {found && found.unread > 0 && (
           <p class="notice above" role="status">
-            Couldn't load videos from {channelCount(found.unread)}. Try again later to find more.
+            Couldn't load videos from {countOf(found.unread, "channel")}. Try again later to find more.
           </p>
         )}
       </div>

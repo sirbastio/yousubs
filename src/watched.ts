@@ -1,25 +1,26 @@
-import { accountPage } from "./subscriptions";
+import type { LastRead } from "./latest";
+import { type SignedInPage, accountPage } from "./subscriptions";
+import { MINUTE } from "./time";
 import { WATCHED_FROM, listedCards } from "./youtube-data";
 
-export interface Watched {
+export interface Watched extends LastRead {
   ids: string[];
   // How much was watched of the videos that were started, in percent.
   partly?: Record<string, number>;
-  read: number;
-  failed: boolean;
   off?: boolean;
 }
 
 const MOST_IDS = 2000;
 const MOST_PARTLY = 500;
-const MINUTE = 60_000;
 const AFTER_FAILING = 10 * MINUTE;
 
 export const neverRead: Watched = { ids: [], read: 0, failed: false };
 
 type Kept = Pick<Watched, "ids" | "partly">;
 
-export function readHistory(html: string): (Required<Kept> & { account: string }) | null {
+interface HistoryPage extends SignedInPage, Required<Kept> {}
+
+export function readHistory(html: string): HistoryPage | null {
   const page = accountPage(html);
   if (!page) return null;
   const cards = listedCards(page.data);
@@ -37,5 +38,5 @@ export function withLatest(known: Kept, latest: Kept): Required<Kept> {
   return { ids: [...ids].slice(0, MOST_IDS), partly: Object.fromEntries(partly.slice(0, MOST_PARTLY)) };
 }
 
-export const waitToRead = ({ read, failed }: Watched, now: number): number =>
+export const waitToRead = ({ read, failed }: LastRead, now: number): number =>
   Math.max(0, read + (failed ? AFTER_FAILING : MINUTE) - now);

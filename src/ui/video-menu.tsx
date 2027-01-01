@@ -1,8 +1,9 @@
 import { useState } from "preact/hooks";
+import { type UploadsList, uploadsListId } from "../addresses";
 import { askYouTube } from "../bridge";
 import type { Video } from "../feed";
+import { fetchPage } from "../pages";
 import { showMessage } from "../state";
-import { pageData } from "../subscriptions";
 import { menuFromPage } from "../youtube-data";
 import { VideoMenuIcon } from "./icons";
 import { ROUND } from "./looks";
@@ -10,22 +11,18 @@ import { ROUND } from "./looks";
 const pages = new Map<string, Promise<unknown>>();
 
 // Signed in, because the items depend on the account.
-function playlist(list: string): Promise<unknown> {
-  const read = async () => {
-    const response = await fetch(`/playlist?list=${list}`);
-    if (!response.ok) throw new Error(`YouTube answered ${response.status}`);
-    return pageData(await response.text());
-  };
-  const page = pages.get(list) ?? read();
-  pages.set(list, page);
-  page.catch(() => pages.delete(list));
+function playlist(id: string): Promise<unknown> {
+  const page = pages.get(id) ?? fetchPage(`/playlist?list=${id}`);
+  pages.set(id, page);
+  page.catch(() => pages.delete(id));
   return page;
 }
 
 // The first list has every upload. On a channel with many Shorts, older videos are only in the list without them.
 async function readMenu({ id, isShort, channel }: Video): Promise<unknown> {
-  for (const kind of isShort ? ["UUSH", "UU"] : ["UU", "UULF"]) {
-    const menu = menuFromPage(await playlist(channel.id.replace(/^UC/, kind)), id);
+  const lists: UploadsList[] = isShort ? ["UUSH", "UU"] : ["UU", "UULF"];
+  for (const list of lists) {
+    const menu = menuFromPage(await playlist(uploadsListId(channel.id, list)), id);
     if (menu) return menu;
   }
   return null;

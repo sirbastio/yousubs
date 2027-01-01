@@ -98,7 +98,7 @@ export function GroupsPage() {
   const listed = useListed();
   const grouped = groups.flatMap(({ id }) => channelsIn(library, id));
   const hasVideosToHide = grouped.length > 0 && !(account && watched[account]?.off);
-  useEffect(() => void rememberedFeeds(grouped).then(setRemembered), []);
+  useEffect(() => void rememberedFeeds(grouped).then(setRemembered, () => {}), []);
   useEffect(() => {
     if (account && hasVideosToHide) return readHistoryWhileOpen(account);
   }, [account, hasVideosToHide]);

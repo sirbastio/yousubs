@@ -4,66 +4,52 @@
 
 # YouSubs
 
-**A simple YouTube subscription manager.**<br>
-Sort your channels into groups, right in YouTube's sidebar.
+Sort your YouTube subscriptions into groups, right in YouTube's sidebar.<br>
+Free and open source, with no ads and no new account.
 
-**[Add to Chrome, it's free](https://chromewebstore.google.com/detail/yousubs/klilmdjnbbkaabpcmaamfmagnmjieocn)** · [Website](https://sirbastio.github.io/yousubs/) · [Privacy](PRIVACY.md)
+**[Add to Chrome](https://chromewebstore.google.com/detail/yousubs/klilmdjnbbkaabpcmaamfmagnmjieocn)** · [Website](https://sirbastio.github.io/yousubs/)
 
-<img src="docs/readme/demo.webp" width="760" alt="Channels sort themselves into groups, one is added to a suggested group, a group opens, and watched videos are hidden">
+<img src="docs/readme/demo.webp" width="760" alt="Demo: channels are sorted into groups, a channel is added to a suggested group, a group opens with only its channels' videos, and watched videos are hidden">
 
 </div>
 
-- **Feels native.** Your groups look like part of YouTube.
-- **No bloat.** No new account, ads, tracking or settings page.
-- **Free forever.** Every feature, no paid version, open source.
-
 ## What it does
 
-| | |
-| --- | --- |
-| **Sort** | Add a channel from its page, a video or a Short. Tick many at once in Ungrouped, where your subscriptions appear by themselves, to add them to a group or unsubscribe from them. Suggest groups sorts them by topic, for you to check and add. The Group button puts the ones that fit a channel first, or offers to create one. |
-| **Watch** | Open a group for its latest videos, newest first, with Shorts on a shelf of their own, or Trending for the ones doing better than usual for their channel. Hold the mouse over a video to preview it, or press ⋯ for YouTube's own menu: queue, Watch later, playlists and more. |
-| **Hide** | Leave out videos you've already watched, and turn Shorts off. Live and upcoming videos stay out until you turn them on. |
-| **Find** | Search inside a group. A blue number counts a group's new videos, and a moon marks channels with nothing new in six months. |
-| **Make it yours** | Pick from over 100 icons and drag groups into any order. |
-| **Share** | Send a group as a link. Anyone with YouSubs can add it as their own. |
-| **Take it with you** | Groups sync through Chrome, or save them to a file. Open any of them from the toolbar. |
-
-Suggestions, the numbers, the toolbar menu, Trending, the ⋯ menu, unsubscribing from many at once, saving to a file and the options menu come with version 1.0.0. Until Google has reviewed it, the store has 0.2.0.
-
-<p align="center">
-<img src="docs/store/1-groups.png" width="49%" alt="Groups in YouTube's sidebar beside a group's videos">
-<img src="docs/store/2-add-to-group.png" width="49%" alt="The Group button on a channel page, with the groups that fit marked Suggested">
-<img src="docs/store/3-toolbar-and-icons.png" width="49%" alt="The toolbar menu and the icon picker">
-<img src="docs/store/4-hide-watched-and-shorts.png" width="49%" alt="The options menu with Hide watched and Show Shorts">
-</p>
+- **Sort:** add a channel from its page, a video or a Short. YouSubs suggests groups that fit.
+- **Watch:** open a group to see only its channels, newest first, or what's trending among them.
+- **Hide:** leave out watched videos and Shorts. Live and upcoming videos are hidden until you turn them on.
+- **Clean up:** see which channels have gone quiet, and unsubscribe from many at once.
+- **Share and keep:** send a group as a link, sync through Chrome, or save your groups to a file.
 
 ## Good to know
 
-- **What it reads:** your YouTube subscriptions and watch history, to fill your groups and hide what you've seen. YouSubs has no server, so none of it reaches the developer. [PRIVACY.md](PRIVACY.md) has the full list.
-- **Adding a channel to a group never subscribes you**, and removing it never unsubscribes you. Remove and Unsubscribe can both be undone for a few seconds.
-- **On a video by several creators**, Group asks which one.
-- **If you unsubscribe on YouTube**, an ungrouped channel goes too. For a grouped one, a small note asks whether to keep it.
+- Adding a channel to a group never subscribes you. Removing it never unsubscribes you.
+- A group shows about the last 15 videos from each channel.
+- Suggestions are guesses, and work best for channels in English.
+- If YouTube changes its pages, parts of YouSubs may stop working until it's updated.
+- Uninstalling may delete your groups. To keep them, first choose Export groups in the toolbar menu.
 
-<details>
-<summary><b>Known limits</b></summary>
+## Privacy
 
-- Only the videos on YouTube's own Subscriptions page, about the newest 110, can play under the mouse. Most Shorts stay still, because that page only has about a dozen.
-- The ⋯ menu leaves out Hide, which only works on YouTube's own page. On Shorts, YouTube's menu is shorter than on videos.
-- A group shows each channel's 15 or so most recent videos, because that's all YouTube's feeds include.
-- With more than 200 subscriptions, YouTube only sends the rest of the list sorted A-Z. YouSubs reads it that way about once an hour and puts your own order on YouTube's All subscriptions page back afterwards.
-- Suggested groups are guesses from words, so check them before adding. Channels without a clear topic are left out, which is more common in languages other than English.
-- YouTube can change its pages at any time, which may hide the button or sidebar until YouSubs is updated.
-- Uninstalling may delete your groups. Export them first if you want them back.
+YouSubs reads your subscriptions and watch history to fill your groups and hide what you've seen. It has no server or tracking, and the developer never receives your data. Turn off Hide watched and it stops reading your history. [Full details](PRIVACY.md)
 
-</details>
+## Run it yourself
 
-## Help out
+You need Node 26 and Chrome 120, or later.
 
-Found a bug or have an idea? [Open an issue](https://github.com/sirbastio/yousubs/issues). To build it yourself or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
+```sh
+git clone https://github.com/sirbastio/yousubs.git
+cd yousubs
+npm install
+npm run build
+```
+
+Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the `dist` folder.
+
+Before sending a change, run `npm run check`. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. Found a bug or have an idea? [Open an issue](https://github.com/sirbastio/yousubs/issues).
 
 ## Licence
 
-[MIT](LICENSE). The group icons are from Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](static/licenses/material-symbols.txt).
+[MIT](LICENSE). Group icons are Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](static/licenses/material-symbols.txt).
 
-YouSubs is an independent project, not affiliated with or endorsed by YouTube or Google.
+Not affiliated with YouTube or Google.

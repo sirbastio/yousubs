@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { type Latest, withSeen } from "./latest";
+import { type LastRead, type Latest, withSeen } from "./latest";
 import type { Video } from "./feed";
 import type { LastUpload } from "./inactive";
 import { type ChannelRef, type Library, emptyLibrary } from "./library";
@@ -26,9 +26,13 @@ export interface Message {
   undo?: () => void;
 }
 
-export interface Refresh {
-  read: number;
-  failed: boolean;
+interface Choice {
+  undo: () => void;
+  // Runs once the message goes away in any way but Undo.
+  otherwise?: () => void;
+}
+
+export interface Refresh extends LastRead {
   gone: string[];
   partial: boolean;
   problem: string | null;
@@ -44,9 +48,6 @@ const DESCRIPTIONS_KEY = "descriptions";
 const FEEDS_KEY = "feeds";
 const REFRESHES_KEY = "refreshes";
 const LATEST_KEY = "latest";
-const GROUPS_OPEN_KEY = "groupsOpen";
-const SHOW_SHORTS_KEY = "showShorts";
-const SHOW_LIVE_KEY = "showLive";
 const WATCHED_KEY = "watched";
 const MESSAGE_TIME = 8000;
 const SAVE_LENGTHS_AFTER = 5000;
@@ -94,8 +95,7 @@ export function useYouSubs(): State {
   return state;
 }
 
-// `otherwise` runs once the message goes away in any way but Undo.
-export function showMessage(text: string | null, choice?: { undo: () => void; otherwise?: () => void }): void {
+export function showMessage(text: string | null, choice?: Choice): void {
   clearTimeout(messageTimer);
   const before = unlessUndone;
   unlessUndone = choice?.otherwise;
@@ -119,23 +119,20 @@ export const loadRefreshes = () => loadLocal<Refresh>(REFRESHES_KEY);
 export const loadLatest = () => loadLocal<Latest>(LATEST_KEY);
 export const loadWatched = () => loadLocal<Watched>(WATCHED_KEY);
 
-const isOn = async (key: string, atFirst = true): Promise<boolean> =>
-  ((await chrome.storage.local.get(key))[key] ?? atFirst) === true;
+const isOn = async (name: Switch, atFirst = true): Promise<boolean> =>
+  ((await chrome.storage.local.get(name))[name] ?? atFirst) === true;
 
-export async function setGroupsOpen(groupsOpen: boolean): Promise<void> {
-  setState({ groupsOpen });
-  await chrome.storage.local.set({ [GROUPS_OPEN_KEY]: groupsOpen });
-}
+type Switch = "groupsOpen" | "showShorts" | "showLive";
 
-export async function setShowShorts(showShorts: boolean): Promise<void> {
-  setState({ showShorts });
-  await chrome.storage.local.set({ [SHOW_SHORTS_KEY]: showShorts });
-}
+// Each is saved under its own name.
+const switchFor = (name: Switch) => (on: boolean): void => {
+  setState({ [name]: on });
+  void chrome.storage.local.set({ [name]: on }).catch(() => {});
+};
 
-export async function setShowLive(showLive: boolean): Promise<void> {
-  setState({ showLive });
-  await chrome.storage.local.set({ [SHOW_LIVE_KEY]: showLive });
-}
+export const setGroupsOpen = switchFor("groupsOpen");
+export const setShowShorts = switchFor("showShorts");
+export const setShowLive = switchFor("showLive");
 
 export async function saveRefresh(account: string, refresh: Refresh): Promise<void> {
   const refreshes = { ...(await loadRefreshes()), [account]: refresh };
@@ -177,9 +174,9 @@ export async function start(): Promise<void> {
       lastUploads: await loadLastUploads(),
       refreshes: await loadRefreshes(),
       latest: await loadLatest(),
-      groupsOpen: await isOn(GROUPS_OPEN_KEY),
-      showShorts: await isOn(SHOW_SHORTS_KEY),
-      showLive: await isOn(SHOW_LIVE_KEY, false),
+      groupsOpen: await isOn("groupsOpen"),
+      showShorts: await isOn("showShorts"),
+      showLive: await isOn("showLive", false),
       watched: await loadWatched(),
     });
   chrome.storage.onChanged.addListener(async (changes, area) => {
@@ -198,10 +195,15 @@ export async function saveLibrary(change: (library: Library) => Library): Promis
   } catch (error) {
     return { problem: (error as Error).message };
   }
+  // The change itself is saved by now, so it still counts when this fails, as it can when storage here is full.
+  await forgetRemoved().catch(() => {});
+  return { problem: null };
+}
+
+async function forgetRemoved(): Promise<void> {
   if (Object.keys(state.avatars).some((id) => !isShown(id))) await changeAvatars({});
   if (Object.keys(state.lastUploads).some((id) => !isShown(id))) await rememberLastUploads({});
   await rememberDescriptions([]);
-  return { problem: null };
 }
 
 export async function changeLibrary(change: (library: Library) => Library): Promise<boolean> {
@@ -218,9 +220,12 @@ const changeAvatars = (found: Record<string, string>): Promise<void> =>
     await chrome.storage.local.set({ [AVATARS_KEY]: avatars });
   });
 
+// A picture that can't be saved shows as a letter, so that is nothing to stop for.
 export async function rememberAvatars(channels: PageChannel[]): Promise<void> {
-  const found = channels.filter(({ id, avatar }) => avatar && isShown(id) && state.avatars[id] !== avatar);
-  if (found.length > 0) await changeAvatars(Object.fromEntries(found.map(({ id, avatar }) => [id, avatar as string])));
+  const found = channels.flatMap(({ id, avatar }) =>
+    avatar && isShown(id) && state.avatars[id] !== avatar ? [[id, avatar]] : [],
+  );
+  if (found.length > 0) await changeAvatars(Object.fromEntries(found)).catch(() => {});
 }
 
 export const loadDescriptions = () => loadLocal<string>(DESCRIPTIONS_KEY);
