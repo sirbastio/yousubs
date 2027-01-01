@@ -181,7 +181,7 @@ Buttons and tabs carry the class names of YouTube's own (`ytSpecButtonShapeNextâ
 
 A card lights up under the mouse or the keyboard as YouTube's do, in the colours YouTube picked for that video. They come with each card on the Subscriptions page underneath, so about the newest 110 videos have them at once. The channel page that is read for the moving picture has them for its latest 30, so an older video starts neutral and gets its colours about when it starts to move. The playlists have none, and YouSubs asks for nothing just for colours, so the rest stay neutral. YouTube gives Shorts no colours either, only a grey glow. Colours aren't remembered, because the page that brings them is read again anyway.
 
-The public feeds have no video lengths. They come from YouTube's own Subscriptions page, which is loaded underneath a group anyway, and for older videos from the channel's playlist page, once. Live videos have none.
+The public feeds have no video lengths. They come from YouTube's own Subscriptions page, which is loaded underneath a group anyway, and for older videos from the channel's playlist page, once. That page stops at a hundred uploads, so when a channel's Shorts crowd a video out, its playlist without Shorts is read too. Live videos have none.
 
 ## Hovering uses YouTube's own player, with YouTube's own command
 

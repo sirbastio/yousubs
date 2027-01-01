@@ -11,6 +11,7 @@ import {
   latestVideos,
   loadFeeds,
   trendingFirst,
+  uploadsWith,
 } from "../feed";
 import type { Channel, ChannelRef } from "../library";
 import { askYouTube } from "../bridge";
@@ -61,9 +62,11 @@ const fetchPlaylist = (list: UploadsList, { id }: ChannelRef) =>
   fetchPublicPage(`/playlist?list=${uploadsListId(id, list)}`);
 
 // Enough for the lengths, and half of what telling the Shorts apart takes.
-const readUploads = createPageReader(async (channel) =>
-  uploadsFromPage(await fetchPlaylist("UU", channel), [], channel, Date.now()),
-);
+const uploadsReader = (list: UploadsList) =>
+  createPageReader(async (channel) => uploadsFromPage(await fetchPlaylist(list, channel), [], channel, Date.now()));
+
+const readUploads = uploadsReader("UU");
+const readWithoutShorts = uploadsReader("UULF");
 
 export const readPage = createPageReader(async (channel) => {
   const [uploads, page] = await Promise.all([readUploads(channel), fetchPlaylist("UUSH", channel)]);
@@ -188,7 +191,10 @@ export function useLengths(
   useEffect(() => {
     if (!key) return;
     for (const { id } of next) asked.current.add(id);
-    const reading = next.map((channel) => readUploads(channel).catch(() => []));
+    const reading = next.map((channel) => {
+      const missing = videos.filter((video) => video.channel.id === channel.id && unknown(video)).map(({ id }) => id);
+      return uploadsWith(missing, channel, readUploads, readWithoutShorts);
+    });
     void Promise.all(reading).then((pages) => {
       const found = pages.flat().flatMap(({ id, length }) => (length ? [[id, length]] : []));
       setRead((before) => new Map([...before, ...pages.flat().map((video): [string, VideoLength] => [video.id, video])]));

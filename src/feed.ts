@@ -102,6 +102,18 @@ export function createPageReader(fetchPage: ReadPage, now = Date.now): ReadPage 
     });
 }
 
+// A list goes back a hundred uploads. When most of those are Shorts, older videos are only on the one without Shorts.
+export async function uploadsWith(
+  videoIds: string[],
+  channel: ChannelRef,
+  readUploads: ReadPage,
+  readWithoutShorts: ReadPage,
+): Promise<Video[]> {
+  const uploads = await readUploads(channel).catch(() => []);
+  if (videoIds.every((videoId) => uploads.some(({ id }) => id === videoId))) return uploads;
+  return [...uploads, ...(await readWithoutShorts(channel).catch(() => []))];
+}
+
 function withoutRepeats(videos: Video[]): Video[] {
   const found = new Map<string, Video>();
   for (const video of videos) found.set(video.id, { ...found.get(video.id), ...video });
