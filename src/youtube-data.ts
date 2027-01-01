@@ -110,7 +110,7 @@ export interface SubscriptionRows {
 }
 
 const tokenIn = (value: unknown): string | null => {
-  const token = at(lockups(value, "continuationCommand")[0], "token");
+  const token = at(findAll(value, "continuationCommand")[0], "token");
   return typeof token === "string" ? token : null;
 };
 
@@ -120,15 +120,15 @@ const readRows = (rows: unknown[]) => ({
 });
 
 export const moreSubscriptions = (data: unknown): SubscriptionRows => ({
-  ...readRows(lockups(data, "channelRenderer")),
-  next: tokenIn(lockups(data, "continuationItemRenderer")),
+  ...readRows(findAll(data, "channelRenderer")),
+  next: tokenIn(findAll(data, "continuationItemRenderer")),
 });
 
 // The orders the page can be sorted in. YouTube lists A-Z last.
 export function subscriptionOrders(data: unknown): { token: string; chosen: boolean }[] {
   const tabs = list(at(data, "contents", "twoColumnBrowseResultsRenderer", "tabs"));
   const headers = tabs.map((tab) => at(tab, "tabRenderer", "content", "sectionListRenderer", "header"));
-  return lockups(headers, "listItemViewModel").flatMap((order) => {
+  return findAll(headers, "listItemViewModel").flatMap((order) => {
     const token = tokenIn(order);
     return token ? [{ token, chosen: at(order, "isSelected") === true }] : [];
   });
@@ -145,17 +145,18 @@ export function subscriptionsFromPage(data: unknown): SubscriptionRows & { more:
   return { ...readRows(rows), more: promises.length > 0, next: tokenIn(promises) };
 }
 
-// Shelves such as Most relevant sit above the newest-first list and repeat some of its videos.
-function lockups(value: unknown, kind = "lockupViewModel", withShelves = false): unknown[] {
+// Everything YouTube calls `kind`, however deep it sits. Shelves such as Most relevant sit above the newest-first list
+// and repeat some of its videos.
+function findAll(value: unknown, kind: string, withShelves = false): unknown[] {
   if (typeof value !== "object" || value === null) return [];
   return Object.entries(value).flatMap(([key, inner]) => {
     if (key === "richShelfRenderer" && !withShelves) return [];
-    return key === kind ? [inner] : lockups(inner, kind, withShelves);
+    return key === kind ? [inner] : findAll(inner, kind, withShelves);
   });
 }
 
 const videoCards = (data: unknown, withShelves = false): unknown[] =>
-  lockups(data, "lockupViewModel", withShelves).filter(
+  findAll(data, "lockupViewModel", withShelves).filter(
     (lockup) => at(lockup, "contentType") === "LOCKUP_CONTENT_TYPE_VIDEO",
   );
 
@@ -193,7 +194,7 @@ const SIZES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e
 const shortId = (card: unknown): unknown => at(card, "onTap", "innertubeCommand", "reelWatchEndpoint", "videoId");
 
 export const shortsFromPage = (data: unknown): string[] =>
-  lockups(data, "shortsLockupViewModel")
+  findAll(data, "shortsLockupViewModel")
     .map(shortId)
     .filter((id): id is string => typeof id === "string");
 
@@ -306,7 +307,7 @@ export interface Playback {
 
 export function playbackFromPage(data: unknown, id: string, isShort: boolean): Playback | null {
   if (isShort) {
-    const short = lockups(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
+    const short = findAll(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
     const inline = at(short, "inlinePlayerData", "onVisible", "innertubeCommand");
     return inline ? { title: at(short, "accessibilityText"), inline, open: at(short, "onTap", "innertubeCommand") } : null;
   }
@@ -334,7 +335,7 @@ function withoutHide(command: unknown): unknown {
 export function menuFromPage(data: unknown, id: string): unknown {
   const video = videoCards(data, true).find((card) => at(card, "contentId") === id);
   const button = at(video, "metadata", "lockupMetadataViewModel", "menuButton", "buttonViewModel");
-  const short = video ? undefined : lockups(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
+  const short = video ? undefined : findAll(data, "shortsLockupViewModel", true).find((card) => shortId(card) === id);
   return withoutHide(at(button, "onTap", "innertubeCommand") ?? at(short, "menuOnTap", "innertubeCommand"));
 }
 

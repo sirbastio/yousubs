@@ -182,9 +182,7 @@ async function pretendWatched(page, videos) {
       const contentImage = { thumbnailViewModel: { overlays } };
       return { lockupViewModel: { contentId, contentType: "LOCKUP_CONTENT_TYPE_VIDEO", contentImage } };
     });
-    const config = JSON.stringify({ DATASYNC_ID: FIRST_ACCOUNT });
-    const body = `<script>ytcfg.set(${config});</script><script>var ytInitialData = ${JSON.stringify({ contents })};</script>`;
-    return route.fulfill({ contentType: "text/html", body });
+    return route.fulfill(pageHolding({ contents }, FIRST_ACCOUNT));
   });
   return asked;
 }

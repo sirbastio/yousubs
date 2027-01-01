@@ -10,14 +10,33 @@ import {
   sidebarSubscriptions,
 } from "./youtube-data";
 
-type YouTubeElement = HTMLElement & { data?: unknown };
-type YouTubeApp = HTMLElement & {
+// Parts of YouTube's own elements. It can change them at any time, so nothing is sure to be there.
+interface YouTubeElement extends HTMLElement {
+  data?: unknown;
+}
+
+interface YouTubeState {
+  ui?: Record<string, unknown>;
+}
+
+interface YouTubeApp extends HTMLElement {
   polymerController?: YouTubeApp;
-  getState?(): { ui?: Record<string, unknown> };
+  getState?(): YouTubeState;
   handleCommandWithCommandHandler?(command: unknown, element: HTMLElement): void;
-};
-type LoadingBar = HTMLElement & { start?(): void; finish?(): void };
-type SidebarRow = HTMLElement & { active?: boolean; polymerController?: { active?: boolean } };
+}
+
+interface LoadingBar extends HTMLElement {
+  start?(): void;
+  finish?(): void;
+}
+
+interface Selectable {
+  active?: boolean;
+}
+
+interface SidebarRow extends HTMLElement, Selectable {
+  polymerController?: Selectable;
+}
 
 const find = (selector: string) => document.querySelector<YouTubeElement>(selector);
 
@@ -43,20 +62,23 @@ const pageTypes: Record<Destination["kind"], string> = {
   short: "WEB_PAGE_TYPE_SHORTS",
 };
 
-function act(app: HTMLElement, actionName: string, args: unknown[]): void {
-  const detail = { actionName, args, optionalAction: true, returnValue: [] };
-  app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
-}
-
-interface Sent {
-  ajaxPromise?: PromiseLike<{ data?: unknown }>;
-}
-
-function request(app: HTMLElement, command: object): Sent | undefined {
-  const detail = { actionName: "yt-service-request", args: [app, command], optionalAction: false, returnValue: [] as Sent[] };
+// YouTube puts what an action returns in the event itself.
+function act(app: HTMLElement, actionName: string, args: unknown[], optionalAction = true): unknown {
+  const detail = { actionName, args, optionalAction, returnValue: [] as unknown[] };
   app.dispatchEvent(new CustomEvent("yt-action", { bubbles: true, composed: true, detail }));
   return detail.returnValue[0];
 }
+
+interface Reply {
+  data?: unknown;
+}
+
+interface Sent {
+  ajaxPromise?: PromiseLike<Reply>;
+}
+
+const request = (app: HTMLElement, command: object): Sent | undefined =>
+  act(app, "yt-service-request", [app, command], false) as Sent | undefined;
 
 const controllerOf = (app: YouTubeApp): YouTubeApp => app.polymerController ?? app;
 
@@ -197,8 +219,7 @@ answerQuestions({
   menu: ({ id, menu = menuFromPage(openBrowsePage()?.data, id) }) => {
     const app = find("ytd-app");
     const controller = app && controllerOf(app);
-    // YouTube puts its menu next to this button.
-    // The page with every group can show a video twice.
+    // YouTube puts its menu next to this button. The page with every group can show a video twice.
     const same = `[data-menu-of="${CSS.escape(id)}"]`;
     const root = find("#yousubs-view")?.shadowRoot;
     const button = root?.querySelector<HTMLElement>(`${same}:focus`) ?? root?.querySelector<HTMLElement>(same);
