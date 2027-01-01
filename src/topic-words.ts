@@ -64,8 +64,8 @@ export const topics: Topic[] = [
     aka: "programming developers dev programacion programacao programmation programmieren プログラミング",
     icon: "coding",
     strong:
-      "open_source open-source source_code vs_code vercel wordpress coding coder codesmith* learn_to_code learning_to_code programming programmer* javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
-    weak: "production bug bugs hackers code software developers web api database framework* rust java docker full_stack github computer_science hacking tutorial* crash_course",
+      "open_source open-source source_code vs_code vercel wordpress coding coder codesmith* learn_to_code learning_to_code programming javascript typescript python software_engineer* web_dev* web_development software_development developer* devops linux react node.js css sql rust_programming golang algorithm* data_science programacion programacao programmation programmieren yazilim программировани* برمجة プログラミング 프로그래밍 编程 編程",
+    weak: "programmer* production bug bugs hackers code software developers web api database framework* rust java docker full_stack github computer_science hacking tutorial* crash_course",
   },
   {
     name: "Science",
@@ -318,8 +318,8 @@ export const topics: Topic[] = [
     name: "Anime",
     aka: "manga アニメ 애니",
     icon: "anime",
-    strong: "anime manga animes otaku crunchyroll naruto one_piece dragon_ball jujutsu_kaisen demon_slayer attack_on_titan аниме أنمي एनीमे アニメ 漫画 애니 动漫 動畫",
-    weak: "shonen cosplay japan opening season amv",
+    strong: "anime manga animes otaku crunchyroll naruto one_piece dragon_ball jujutsu_kaisen demon_slayer attack_on_titan death_note one_punch_man chainsaw_man hunter_x_hunter my_hero_academia solo_leveling goku vegeta saiyan* gogeta broly beerus jiren frieza sasuke kakashi itachi madara boruto hokage akatsuki aizen luffy zoro gojo sukuna makima jinwoo аниме أنمي एनीमे アニメ 漫画 애니 动漫 動畫",
+    weak: "ichigo saitama shonen cosplay japan opening season amv",
   },
   {
     name: "Design",

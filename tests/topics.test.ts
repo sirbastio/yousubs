@@ -113,6 +113,24 @@ describe("guessing a channel's topic", () => {
     expect(guessTopic({ name: "Carsten Newsome" })).toBeNull();
   });
 
+  // A name can be a joke, so a word like this has to be checked against the videos.
+  test("Programmer in a name doesn't settle that a channel is about coding", () => {
+    const name = "SethTheProgrammer";
+    const titles = [
+      "Could Light Yagami beat Aizen at Chess?",
+      "The Phantom Troupe vs Royal Guard Is NOT Close",
+      "Goku VS The Almighty | The Honest Truth",
+      "Could The 4th Hokage Handle The 4th Great Ninja War?",
+      "How Strong Is Ultra Instinct Moro?",
+      "The Strength of Vegeta",
+      "Gojo VS Jinwoo",
+      "Could Kratos Defeat Elden Ring? (In Lore)",
+    ];
+    expect(guessTopic({ name })).toBeNull();
+    expect(guessTopics({ name, titles }).map((topic) => topic.name)).toEqual(["Anime"]);
+    expect(guessTopic({ name, titles: ["Learn Python", "CSS in 10 minutes", "My setup"] })?.name).toBe("Coding");
+  });
+
   test("one video on a topic isn't enough", () => {
     expect(guessTopic({ name: "Emma", titles: ["my chess game", "a day out", "hello"] })).toBeNull();
   });

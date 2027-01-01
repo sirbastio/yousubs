@@ -68,7 +68,7 @@ When what is saved doesn't settle the topic, the menu reads the channel's public
 
 In a title about playing music, a game or film counts for little, because the Zelda theme on a harp is music. A channel with five titles that clearly name a topic is placed even when most of its videos are about something else. A sport such as Basketball is part of Sport, so the two don't compete, and only one of them is offered as a new group.
 
-The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence.
+The lists are mostly English, with the plainest words in 12 other languages. Other channels are placed less often, not worse. Common names such as Cook are not strong evidence. Nor is Programmer, since SethTheProgrammer is about anime: the videos then decide.
 
 Video titles matter most when there is no description. So for channels that nothing saved settles, pressing the button reads their public feeds, or their pages when those fail, for at most 20 seconds, and shows how far it is. A new group is suggested from two channels up.
 
