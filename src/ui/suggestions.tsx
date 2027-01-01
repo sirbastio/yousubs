@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type Channel, addToGroup, createGroup, groupNameProblem, groupsOf } from "../library";
 import { setTicked } from "../search";
 import { changeLibrary, newGroupId, useYouSubs } from "../state";
-import { MOST, type TopicChannels, learnGroups, suggestTopics } from "../suggest";
+import { MOST, type SuggestedTopics, type TopicChannels, learnGroups, suggestTopics } from "../suggest";
 import { type Learned, groupOn } from "../topics";
 import { countOf } from "../wording";
 import { ChannelAvatar } from "./channel-avatar";
@@ -16,7 +16,11 @@ import { PILL, PILL_SMALL_FILLED } from "./looks";
 
 const FEWEST_FOR_A_NEW_GROUP = 2;
 
-function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels & { learned: Learned }) {
+interface SuggestedGroupProps extends TopicChannels {
+  learned: Learned;
+}
+
+function SuggestedGroup({ topic, channels, lessLikely, learned }: SuggestedGroupProps) {
   const { library } = useYouSubs();
   const [name, setName] = useState(topic.name);
   const [icon, setIcon] = useState<string | undefined>(topic.icon);
@@ -124,10 +128,19 @@ function SuggestedGroup({ topic, channels, lessLikely, learned }: TopicChannels 
   );
 }
 
-export function Suggestions({ channels, onDone }: { channels: Channel[]; onDone: () => void }) {
+interface Found extends SuggestedTopics {
+  learned: Learned;
+}
+
+interface Props {
+  channels: Channel[];
+  onDone: () => void;
+}
+
+export function Suggestions({ channels, onDone }: Props) {
   const { library } = useYouSubs();
   const [reading, setReading] = useState({ read: 0, total: 0 });
-  const [found, setFound] = useState<{ topics: TopicChannels[]; unread: number; learned: Learned } | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
   useEffect(() => {
     const leaving = new AbortController();
     const learning = learnGroups(library, MOST).catch(() => ({}));

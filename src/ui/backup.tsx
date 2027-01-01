@@ -27,7 +27,12 @@ export function BackupButtons({ openTab }: { openTab: (url: string) => void }) {
   );
 }
 
-async function importFile(file: File): Promise<{ text: string; failed: boolean }> {
+interface ImportResult {
+  text: string;
+  failed: boolean;
+}
+
+async function importFile(file: File): Promise<ImportResult> {
   try {
     const groups = await readBackup(file);
     let text = "";
@@ -44,7 +49,7 @@ async function importFile(file: File): Promise<{ text: string; failed: boolean }
 
 export function ImportPage() {
   const picker = useRef<HTMLInputElement>(null);
-  const [result, setResult] = useState<{ text: string; failed: boolean }>();
+  const [result, setResult] = useState<ImportResult>();
   const done = result?.failed === false;
   const choose = async () => {
     const input = picker.current!;

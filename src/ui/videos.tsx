@@ -3,6 +3,7 @@ import { type UploadsList, uploadsListId } from "../addresses";
 import {
   type FeedResult,
   type Video,
+  type VideoLength,
   changedFeeds,
   createFeedReader,
   createPageReader,
@@ -26,7 +27,7 @@ import {
   shortsFromPage,
   uploadsFromPage,
 } from "../youtube-data";
-import type { Evidence } from "../topics";
+import type { About } from "../topics";
 import { ChannelAvatar } from "./channel-avatar";
 import { useColumns } from "./columns";
 import { HoverPreview } from "./hover-preview";
@@ -71,7 +72,7 @@ export const readPage = createPageReader(async (channel) => {
 });
 
 // Its page of videos also says how a channel describes itself. The feed only has titles, and often fails.
-export async function readAbout(channel: ChannelRef): Promise<Omit<Evidence, "name">> {
+export async function readAbout(channel: ChannelRef): Promise<About> {
   try {
     const page = await fetchPublicPage(`/channel/${channel.id}/videos`);
     const titles = uploadsFromPage(page, [], channel, Date.now()).map(({ title }) => title);
@@ -84,7 +85,12 @@ export async function readAbout(channel: ChannelRef): Promise<Omit<Evidence, "na
   }
 }
 
-export function MoreWhenNear({ onNear, ahead = LOAD_AHEAD }: { onNear: () => void; ahead?: string }) {
+interface MoreWhenNearProps {
+  onNear: () => void;
+  ahead?: string;
+}
+
+export function MoreWhenNear({ onNear, ahead = LOAD_AHEAD }: MoreWhenNearProps) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && onNear(), { rootMargin: ahead });
@@ -163,17 +169,15 @@ export function useListed(): Map<string, ListedCard> {
   return listed;
 }
 
-type About = Pick<Video, "length" | "isLive">;
-
 // Some videos stay unknown, so every channel is only asked once.
 export function useLengths(
   videos: Video[],
   shown: number,
   listed: Map<string, ListedCard>,
   ready: boolean,
-): (video: Video) => About {
-  const [read, setRead] = useState(new Map<string, About>());
-  const aboutOf = (video: Video): About =>
+): (video: Video) => VideoLength {
+  const [read, setRead] = useState(new Map<string, VideoLength>());
+  const aboutOf = (video: Video): VideoLength =>
     [video, listed.get(video.id), read.get(video.id)].find((about) => about?.length ?? about?.isLive) ?? {};
   const asked = useRef(new Set<string>());
   const unknown = (video: Video) => !aboutOf(video).length && !aboutOf(video).isLive;
@@ -187,16 +191,21 @@ export function useLengths(
     const reading = next.map((channel) => readUploads(channel).catch(() => []));
     void Promise.all(reading).then((pages) => {
       const found = pages.flat().flatMap(({ id, length }) => (length ? [[id, length]] : []));
-      setRead((before) => new Map([...before, ...pages.flat().map((video): [string, About] => [video.id, video])]));
+      setRead((before) => new Map([...before, ...pages.flat().map((video): [string, VideoLength] => [video.id, video])]));
       if (found.length > 0) rememberLengths(Object.fromEntries(found));
     });
   }, [key]);
   return aboutOf;
 }
 
+interface FeedOptions {
+  ready?: boolean;
+  onLoaded?: (videos: Video[]) => void;
+}
+
 export function useFeeds(
   channels: Channel[],
-  { ready = true, onLoaded }: { ready?: boolean; onLoaded?: (videos: Video[]) => void },
+  { ready = true, onLoaded }: FeedOptions,
 ): [FeedResult | null, () => void] {
   const [result, setResult] = useState<FeedResult | null>(null);
   const [attempt, setAttempt] = useState(0);

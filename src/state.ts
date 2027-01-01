@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { type Latest, withSeen } from "./latest";
+import { type LastRead, type Latest, withSeen } from "./latest";
 import type { Video } from "./feed";
 import type { LastUpload } from "./inactive";
 import { type ChannelRef, type Library, emptyLibrary } from "./library";
@@ -26,9 +26,13 @@ export interface Message {
   undo?: () => void;
 }
 
-export interface Refresh {
-  read: number;
-  failed: boolean;
+interface Choice {
+  undo: () => void;
+  // Runs once the message goes away in any way but Undo.
+  otherwise?: () => void;
+}
+
+export interface Refresh extends LastRead {
   gone: string[];
   partial: boolean;
   problem: string | null;
@@ -91,8 +95,7 @@ export function useYouSubs(): State {
   return state;
 }
 
-// `otherwise` runs once the message goes away in any way but Undo.
-export function showMessage(text: string | null, choice?: { undo: () => void; otherwise?: () => void }): void {
+export function showMessage(text: string | null, choice?: Choice): void {
   clearTimeout(messageTimer);
   const before = unlessUndone;
   unlessUndone = choice?.otherwise;

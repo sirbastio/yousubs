@@ -33,7 +33,12 @@ export function ComingVideos({ count }: { count: number }) {
   return Array.from({ length: count }, (_, at) => <li key={at} class="video-coming" aria-hidden="true" />);
 }
 
-export function NotLoaded({ channels, onRetry }: { channels: ChannelRef[]; onRetry: () => void }) {
+interface NotLoadedProps {
+  channels: ChannelRef[];
+  onRetry: () => void;
+}
+
+export function NotLoaded({ channels, onRetry }: NotLoadedProps) {
   return (
     <p class="notice" role="status">
       Couldn't load videos from {channels.map((channel) => channel.name).join(", ")}.

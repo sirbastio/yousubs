@@ -1,6 +1,7 @@
 import { type ComponentChildren, render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { YOUTUBE, addressOf } from "./addresses";
+import type { OpenGroupMessage } from "./bridge";
 import { lastAccount } from "./latest";
 import { UNGROUPED, channelsIn } from "./library";
 import { start, useYouSubs } from "./state";
@@ -21,7 +22,8 @@ async function openTab(url: string): Promise<void> {
 // A YouTube tab that is already in front opens the group itself, so it doesn't have to load again.
 async function openGroup(view: string): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const opened = tab?.id !== undefined && (await chrome.tabs.sendMessage(tab.id, { open: view }).catch(() => false));
+  const message: OpenGroupMessage = { open: view };
+  const opened = tab?.id !== undefined && (await chrome.tabs.sendMessage(tab.id, message).catch(() => false));
   if (opened) window.close();
   else await openTab(YOUTUBE + addressOf({ kind: "group", view }));
 }

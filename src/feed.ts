@@ -2,15 +2,18 @@ import { uploadsListId } from "./addresses";
 import type { ChannelRef } from "./library";
 import { DAY, MINUTE, SECOND } from "./time";
 
-export interface Video {
+export interface VideoLength {
+  length?: string;
+  // Only true for now, so it is never remembered.
+  isLive?: true;
+}
+
+export interface Video extends VideoLength {
   id: string;
   title: string;
   published: number;
   views: number;
   isShort: boolean;
-  length?: string;
-  // Only true for now, so it is never remembered.
-  isLive?: true;
   channel: ChannelRef;
 }
 

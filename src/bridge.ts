@@ -1,28 +1,64 @@
 import type { ListedCard, PageChannel } from "./youtube-data";
 
-export type Destination =
-  | { kind: "group"; view: string }
-  | { kind: "channel"; id: string }
-  | { kind: "video"; id: string }
-  | { kind: "short"; id: string };
-
-interface Questions {
-  channels: { ask: null; answer: PageChannel[] };
-  visitor: { ask: null; answer: { account: string | null; sidebar: string[] } };
-  go: { ask: Destination; answer: boolean };
-  selectSubscriptions: { ask: boolean; answer: null };
-  unsubscribe: { ask: string; answer: boolean };
-  listed: { ask: null; answer: ListedCard[] };
-  play: { ask: { id: string; isShort: boolean }; answer: "playing" | "unknown" | "off" };
-  stop: { ask: null; answer: null };
-  loading: { ask: boolean; answer: null };
-  // Without a menu, YouTube looks for the video on its own page.
-  menu: { ask: { id: string; menu?: unknown }; answer: boolean };
-  // YouTube's answer comes later, as an event with the name in `reply`.
-  browse: { ask: { token: string; reply: string }; answer: boolean };
+interface GroupDestination {
+  kind: "group";
+  view: string;
 }
 
-export type Answers = { [Q in keyof Questions]: (ask: Questions[Q]["ask"]) => Questions[Q]["answer"] };
+interface YouTubeDestination {
+  kind: "channel" | "video" | "short";
+  id: string;
+}
+
+export type Destination = GroupDestination | YouTubeDestination;
+
+interface Visitor {
+  account: string | null;
+  sidebar: string[];
+}
+
+interface PlayRequest {
+  id: string;
+  isShort: boolean;
+}
+
+interface MenuRequest {
+  id: string;
+  // Without a menu, YouTube looks for the video on its own page.
+  menu?: unknown;
+}
+
+interface BrowseRequest {
+  token: string;
+  // YouTube's answer comes later, as an event with this name.
+  reply: string;
+}
+
+// The toolbar popup sends this to the YouTube tab in front.
+export interface OpenGroupMessage {
+  open: string;
+}
+
+interface Question<Ask, Answer> {
+  ask: Ask;
+  answer: Answer;
+}
+
+interface Questions {
+  channels: Question<null, PageChannel[]>;
+  visitor: Question<null, Visitor>;
+  go: Question<Destination, boolean>;
+  selectSubscriptions: Question<boolean, null>;
+  unsubscribe: Question<string, boolean>;
+  listed: Question<null, ListedCard[]>;
+  play: Question<PlayRequest, "playing" | "unknown" | "off">;
+  stop: Question<null, null>;
+  loading: Question<boolean, null>;
+  menu: Question<MenuRequest, boolean>;
+  browse: Question<BrowseRequest, boolean>;
+}
+
+type Answers = { [Q in keyof Questions]: (ask: Questions[Q]["ask"]) => Questions[Q]["answer"] };
 
 const ASK = "yousubs:ask";
 const ANSWER = "yousubs:answer";

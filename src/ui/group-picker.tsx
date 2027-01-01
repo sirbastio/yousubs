@@ -118,7 +118,12 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   );
 }
 
-function SharedGroupPicker({ channels, onAdded }: { channels: ChannelRef[]; onAdded: () => void }) {
+interface SelectedProps {
+  channels: ChannelRef[];
+  onAdded: () => void;
+}
+
+function SelectedPicker({ channels, onAdded }: SelectedProps) {
   const { library } = useYouSubs();
   const [naming, setNaming] = useState(library.groups.length === 0);
   const add = async (change: (library: Library) => Library) => {
@@ -159,7 +164,7 @@ function SharedGroupPicker({ channels, onAdded }: { channels: ChannelRef[]; onAd
   );
 }
 
-export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[]; onAdded: () => void }) {
+export function AddSelectedButton({ channels, onAdded }: SelectedProps) {
   return (
     <Popover
       label="Add selected channels to a group"
@@ -172,7 +177,7 @@ export function AddSelectedButton({ channels, onAdded }: { channels: ChannelRef[
         </>
       }
     >
-      {() => <SharedGroupPicker channels={channels} onAdded={onAdded} />}
+      {() => <SelectedPicker channels={channels} onAdded={onAdded} />}
     </Popover>
   );
 }

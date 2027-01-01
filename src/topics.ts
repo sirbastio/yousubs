@@ -2,19 +2,28 @@ import type { Group } from "./library";
 import { simplify } from "./search";
 import { type Topic, topics } from "./topic-words";
 
-export interface Evidence {
-  name: string;
+// What a channel's page or feed says about it.
+export interface About {
   description?: string | undefined;
   // What the channel calls itself to YouTube's search.
   tags?: string | undefined;
   titles?: string[];
 }
 
-const NAME = { strong: 5, weak: 2 };
-const DESCRIPTION = { strong: 3, weak: 1 };
+export interface Evidence extends About {
+  name: string;
+}
+
+interface Worth {
+  strong: number;
+  weak: number;
+}
+
+const NAME: Worth = { strong: 5, weak: 2 };
+const DESCRIPTION: Worth = { strong: 3, weak: 1 };
 // Among several topics, a description tends to name the main one first: "math, or adjacent fields like physics".
 const NAMED_FIRST = 1;
-const ALL_TITLES = { strong: 6, weak: 2 };
+const ALL_TITLES: Worth = { strong: 6, weak: 2 };
 // Some channels list hundreds of tags.
 const MOST_FROM_TAGS = 6;
 const FEWEST_TITLES = 3;
@@ -79,7 +88,7 @@ export function guessTopics({ name, description = "", tags = "", titles = [] }: 
   const earliest = named.length > 1 ? Math.min(...named) : undefined;
   const ranked = finders()
     .map(({ topic, strong, weak }, index) => {
-      const score = (text: string, worth: typeof NAME) => count(strong, text) * worth.strong + count(weak, text) * worth.weak;
+      const score = (text: string, worth: Worth) => count(strong, text) * worth.strong + count(weak, text) * worth.weak;
       const ofTitles = texts.titles.map((title, index) => {
         if (count(strong, title) === 0) return count(weak, title) > 0 ? ALL_TITLES.weak : 0;
         return played[index] && topic !== music.topic ? ALL_TITLES.weak : ALL_TITLES.strong;

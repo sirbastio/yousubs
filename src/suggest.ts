@@ -2,7 +2,7 @@ import { type Feed, type FeedResult, type Video, loadFeeds } from "./feed";
 import { type ChannelRef, type Library, channelsIn } from "./library";
 import { LONGEST_DESCRIPTION, loadDescriptions, rememberFeeds, rememberedFeeds } from "./state";
 import type { Topic } from "./topic-words";
-import { type Evidence, LIKELY, type Learned, guessTopics, saysNoTopic } from "./topics";
+import { type About, LIKELY, type Learned, guessTopics, saysNoTopic } from "./topics";
 import type { PageChannel } from "./youtube-data";
 
 export interface TopicChannels {
@@ -10,6 +10,12 @@ export interface TopicChannels {
   channels: ChannelRef[];
   // Channels that fit another topic better.
   lessLikely: ChannelRef[];
+}
+
+export interface SuggestedTopics {
+  topics: TopicChannels[];
+  // How many channels' videos couldn't be read.
+  unread: number;
 }
 
 const LONGEST_READ = 20_000;
@@ -46,7 +52,7 @@ const LONGEST_PAUSE = 2500;
 // For the menu of one channel, which stays empty until this is done.
 export async function likelyTopics(
   { id, name, description, tags }: PageChannel,
-  read: (channel: ChannelRef) => Promise<Omit<Evidence, "name">>,
+  read: (channel: ChannelRef) => Promise<About>,
 ): Promise<Topic[]> {
   const [descriptions, feeds] = await Promise.all([loadDescriptions(), rememberedFeeds([{ id, name }])]);
   const titles = (feeds[id] ?? []).map(({ title }) => title);
@@ -84,7 +90,7 @@ interface Reading {
 export async function suggestTopics(
   channels: ChannelRef[],
   { read, readPage, onProgress, signal }: Reading,
-): Promise<{ topics: TopicChannels[]; unread: number }> {
+): Promise<SuggestedTopics> {
   const { feeds, guess } = await guessFromSaved(channels);
   const unsure = channels.filter((channel) => !feeds[channel.id] && guess(channel).length === 0);
   let latest: FeedResult = { videos: [], fresh: {}, failed: [], waiting: unsure.length, settled: false };
