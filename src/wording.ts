@@ -39,9 +39,12 @@ export function nothingToShow(
     : `${everything} but the ${kinds}. ${turnOn}`;
 }
 
+export const noneLately = (search = ""): string =>
+  `No videos from the last two weeks${search ? ` match “${search}”` : ""}.`;
+
 // For a group's line of trending videos, which never has Shorts.
 export function noTrending(videos: Video[], unwatched: Video[]): string {
-  if (videos.length === 0) return "No videos yet.";
+  if (videos.length === 0) return noneLately();
   if (videos.every((video) => video.isShort)) return "Only Shorts lately.";
   return unwatched.every((video) => video.isShort)
     ? "You've watched everything here."

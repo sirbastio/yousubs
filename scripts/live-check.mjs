@@ -491,6 +491,40 @@ const scenarios = {
     await shot("partial");
   },
 
+  async "Trending has only videos from the last two weeks, and says so when there are none"({ page, on, shot }) {
+    const names = 'xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"';
+    const answer = (channel, ...uploads) => {
+      const entries = uploads.map(([title, daysAgo], at) => {
+        const published = new Date(Date.now() - daysAgo * 24 * 60 * 60_000).toISOString();
+        return `<entry><yt:videoId>${channel.id.slice(2, 12)}${at}</yt:videoId><title>${title}</title><published>${published}</published></entry>`;
+      });
+      const body = `<feed ${names}>${entries.join("")}</feed>`;
+      return page.route(`**/feeds/videos.xml?channel_id=${channel.id}`, (route) => route.fulfill({ contentType: "text/xml", body }));
+    };
+    await answer(MKBHD, ["Fresh", 2], ["Thirteen days", 13], ["Fifteen days", 15]);
+    await answer(VERITASIUM, ["A month", 30]);
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, "", "g1"], [VERITASIUM, "", "g1", "g2"]], [["g1", "Busy"], ["g2", "Quiet"]]));
+    const none = "No videos from the last two weeks.";
+    await on.openGroup("Busy");
+    await on.allLoaded();
+    assert.deepEqual(await on.names("videos"), ["Fresh", "Thirteen days", "Fifteen days", "A month"]);
+    await on.view.getByRole("tab", { name: "Trending" }).click();
+    assert.deepEqual(await on.names("videos"), ["Fresh", "Thirteen days"]);
+    await shot("busy");
+    await on.openGroup("Quiet");
+    await on.allLoaded();
+    await on.view.getByRole("tab", { name: "Trending" }).click();
+    await on.view.getByText(none).waitFor();
+    await shot("quiet");
+    await on.openGroup("Groups");
+    await on.view.getByText(none).waitFor();
+    await on.view.locator(".video").nth(1).waitFor();
+    assert.deepEqual(await on.names("videos"), ["Fresh", "Thirteen days"]);
+    await shot("groups-page");
+  },
+
   async "inactive channels are marked with their last video, and a failed feed never counts"({ page, on, shot }) {
     const answer = (channel, reply) =>
       page.route(`**/feeds/videos.xml?channel_id=${channel.id}`, (route) => route.fulfill(reply));

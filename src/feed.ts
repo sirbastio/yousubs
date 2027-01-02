@@ -254,6 +254,11 @@ function usualViews(videos: Video[]): (video: Video) => number {
   };
 }
 
+const TRENDING_FOR = 14 * DAY;
+
+export const ofLastTwoWeeks = (videos: Video[], now: number): Video[] =>
+  videos.filter(({ published }) => now - published <= TRENDING_FOR);
+
 // How a video does for its channel, falling with age. Its first days count the same, so a new one gets time to grow.
 export function trendingFirst(videos: Video[], all: Video[], now: number): Video[] {
   const usual = usualViews(all);

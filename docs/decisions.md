@@ -145,7 +145,7 @@ They can't be watched at any time like the rest, and one can stay on top for day
 
 ## Trending compares a video with its own channel
 
-YouTube gives no trending score, so YouSubs makes one from the videos it already has, about the latest 15 from each channel, with no new request. A video's views are divided by the channel's usual views (the middle one of those 15, with Shorts apart), or the biggest channel would always lead. That is then divided by its age in days, or old hits would stay on top. The first three days count the same, to give a new video time to grow. It shows the top 50. Hide watched, Shorts and live videos work as on the Videos tab.
+YouTube gives no trending score, so YouSubs makes one from the videos it already has, about the latest 15 from each channel, with no new request. A video's views are divided by the channel's usual views (the middle one of those 15, with Shorts apart), or the biggest channel would always lead. That is then divided by its age in days, or old hits would stay on top. The first three days count the same, to give a new video time to grow. Only videos from the last two weeks count, so a good old video from a quiet channel never shows, and a quiet group can have none. The usual views still come from all 15. It shows the top 50. Hide watched, Shorts and live videos work as on the Videos tab.
 
 ## Subscriptions appear by themselves
 
