@@ -185,11 +185,12 @@ export const groupsOf = (library: Library, channelId: string): Group[] => {
   return library.groups.filter((group) => groupIds.includes(group.id));
 };
 
-export function channelsIn(library: Library, view: string): Channel[] {
+// A channel whose groups are being chosen stays in Ungrouped until that is done.
+export function channelsIn(library: Library, view: string, choosingFor?: string): Channel[] {
   const known = new Set(library.groups.map((group) => group.id));
   return byName(
-    Object.values(library.channels).filter((channel) =>
-      view === UNGROUPED ? !channel.groupIds.some((id) => known.has(id)) : channel.groupIds.includes(view),
+    Object.values(library.channels).filter(({ id, groupIds }) =>
+      view === UNGROUPED ? id === choosingFor || !groupIds.some((id) => known.has(id)) : groupIds.includes(view),
     ),
   );
 }

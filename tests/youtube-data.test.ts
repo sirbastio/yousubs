@@ -9,7 +9,9 @@ import {
   menuFromPage,
   playbackFromPage,
   shortsFromPage,
+  isRefusal,
   sidebarSubscriptions,
+  unsubscribesFrom,
   subscriptionsFromPage,
   uploadsFromPage,
 } from "../src/youtube-data";
@@ -360,4 +362,14 @@ test("a colour from YouTube becomes one for CSS", () => {
   expect(cssColour(0x2b45c95e)).toBe("#45c95e2b");
   expect(cssColour(0x000a0b0c)).toBe("#0a0b0c00");
   for (const wrong of [undefined, null, "4278190080", -1, 1.5, NaN, 2 ** 32]) expect(cssColour(wrong)).toBeNull();
+});
+
+test("unsubscribing on YouTube's own page says which channel it is for, and whether YouTube refused", () => {
+  const id = "UCHnyfMqiRRG1u-2MsSQLbXA";
+  const action = (command: object) => ({ actionName: "yt-service-request", args: [{}, command] });
+  expect(unsubscribesFrom(action({ unsubscribeEndpoint: { channelIds: [id, "no channel"] } }))).toEqual([id]);
+  expect(unsubscribesFrom(action({ subscribeEndpoint: { channelIds: [id] } }))).toEqual([]);
+  expect(unsubscribesFrom({ actionName: "yt-open-popup-action" })).toEqual([]);
+  expect(isRefusal({ data: { errorMetadata: { status: 400 } } })).toBe(true);
+  expect(isRefusal({ data: {} })).toBe(false);
 });

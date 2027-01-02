@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-**Name:** YouSubs: Subscription Manager for YouTube
+**Name:** YouSubs: A Simple YouTube Subscription Manager
 
 **Summary:** Organize YouTube subscriptions into groups that feel native to YouTube. A simple subscription manager with no bloat.
 

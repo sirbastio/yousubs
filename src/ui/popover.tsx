@@ -9,9 +9,10 @@ interface Props {
   class: string;
   button: ComponentChildren;
   children: (close: () => void) => ComponentChildren;
+  onOpen?: (open: boolean) => void;
 }
 
-export function Popover({ label, class: className, button, children }: Props) {
+export function Popover({ label, class: className, button, children, onOpen }: Props) {
   const anchor = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -41,6 +42,7 @@ export function Popover({ label, class: className, button, children }: Props) {
   // A plain effect is only cleaned up after the next paint, when a removed menu can still be placed once more.
   useLayoutEffect(() => {
     if (!open) return;
+    onOpen?.(true);
     place();
     const resized = new ResizeObserver(place);
     resized.observe(panel.current!);
@@ -49,6 +51,7 @@ export function Popover({ label, class: className, button, children }: Props) {
     return () => {
       resized.disconnect();
       document.removeEventListener("scroll", hide);
+      onOpen?.(false);
     };
   }, [open]);
 

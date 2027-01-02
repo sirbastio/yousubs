@@ -43,10 +43,11 @@ export function GroupView({ view }: { view: string }) {
   const refresh = account ? refreshes[account] : undefined;
   const [tab, setTab] = useState<Tab>(view === UNGROUPED ? "channels" : "videos");
   const [search, setSearch] = useState("");
+  const [choosingFor, setChoosingFor] = useState<string>();
   const [suggesting, setSuggesting] = useState<boolean>();
   const watchedHere = account ? watched[account] : undefined;
   const hideWatched = !watchedHere?.off;
-  const channels = channelsIn(library, view);
+  const channels = channelsIn(library, view, choosingFor);
   const hasVideosToHide = hideWatched && tab !== "channels" && channels.length > 0;
   useEffect(() => {
     if (account && hasVideosToHide) return readHistoryWhileOpen(account);
@@ -142,7 +143,9 @@ export function GroupView({ view }: { view: string }) {
               onLoaded={(videos) => void markSeen(view, videos)}
             />
           )}
-          {tab === "channels" && <Channels channels={channels} view={view} search={search} />}
+          {tab === "channels" && (
+            <Channels channels={channels} view={view} search={search} onChoosing={setChoosingFor} />
+          )}
         </div>
       </div>
     </section>

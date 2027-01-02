@@ -14,6 +14,8 @@ That button hands YouTube's page the same command its own button uses, so YouTub
 
 The way out of Ungrouped is to join a group or be unsubscribed from, so it has no Remove button. A channel the user doesn't subscribe to is in YouSubs only because of its groups, and goes when it leaves the last one.
 
+A channel stays in the list while its Group menu is open, so it can join several groups. It goes when the menu closes.
+
 ## Groups are saved in Chrome's sync storage
 
 They follow the user's Chrome profile without an account or server. Chrome allows about 100 KB in total and 8 KB per item, so channels are spread over 64 items. A test covers 1,000 grouped channels.
@@ -150,6 +152,8 @@ YouTube gives no trending score, so YouSubs makes one from the videos it already
 One request for YouTube's subscriptions page returns the list, so nobody has to open that page or press Import. YouSubs asks when the user opens YouTube or comes back to its tab (at most once a minute), every ten minutes while they browse, and a few seconds after they subscribe or unsubscribe. YouTube doesn't tell a page about a subscription made on another device, so opening or returning is the first chance to notice one. After a failed read it waits an hour. The page is about 3 MB, which is why it isn't read more often.
 
 There is no refresh button and no message when it works. YouSubs speaks up only when the user has something to do: a grouped channel they unsubscribed from, a list YouTube sent only part of, or full storage. An ungrouped channel is only there because of the subscription, so it goes without asking.
+
+When the user unsubscribes on one of YouTube's own pages, an ungrouped channel goes at once, in every open tab. YouTube's buttons tell the rest of the page which channel they are for, and YouSubs listens to that. The refresh that follows takes some seconds, longer with more than 200 subscriptions, and doesn't come at all when the tab is closed first.
 
 The list is copied rather than read afresh each time because YouTube has no quick way to ask for it, and groups need somewhere to live anyway.
 

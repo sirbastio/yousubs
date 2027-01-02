@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   type Library,
+  UNGROUPED,
   addSharedGroup,
   addToGroup,
   channelsIn,
@@ -32,6 +33,14 @@ const imported = (account: string, ...channels: (typeof mkbhd)[]) =>
 
 const withGroups = () =>
   createGroup(createGroup(emptyLibrary, { id: "tech", name: "Tech" }), { id: "fav", name: "Favourites" });
+
+test("a channel stays in Ungrouped while its groups are being chosen", () => {
+  const library = setMembership({ ...imported(mine, mkbhd, veritasium), groups: withGroups().groups }, mkbhd, "tech", true);
+  const shown = (view: string, choosingFor?: string) => channelsIn(library, view, choosingFor).map(({ name }) => name);
+  expect(shown(UNGROUPED, mkbhd.id)).toEqual([mkbhd.name, veritasium.name]);
+  expect(shown(UNGROUPED)).toEqual([veritasium.name]);
+  expect(shown("fav", mkbhd.id)).toEqual([]);
+});
 
 describe("the order of groups", () => {
   const ordered = (ids: string) =>

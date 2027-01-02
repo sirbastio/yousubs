@@ -681,6 +681,46 @@ const scenarios = {
     assert.equal(await on.view.getByRole("checkbox", { name: /^Select/ }).count(), 0);
   },
 
+  async "a channel stays in Ungrouped until its Group menu closes, so it can join several"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(`chrome.storage.sync.set({ groups: [["tech", "Tech"], ["fun", "Fun"]] })`);
+    await pretendSubscribedTo(page, [KURZGESAGT, MKBHD, VERITASIUM]);
+    await on.openGroup("Ungrouped");
+    await on.view.getByText("3 channels").waitFor();
+    const row = (channel) => on.view.locator(".channel", { hasText: channel.name });
+    const group = (channel) => row(channel).locator(".pill").first();
+    const box = (channel, name) => row(channel).getByRole("checkbox", { name: new RegExp(`^${name}`) });
+    await group(KURZGESAGT).click();
+    await box(KURZGESAGT, "Tech").check();
+    await box(KURZGESAGT, "Fun").check();
+    await page.waitForTimeout(500);
+    assert.deepEqual(await on.names("channels"), [KURZGESAGT, MKBHD, VERITASIUM].map(({ name }) => name));
+    await shot("choosing");
+
+    // Opening the next channel's menu closes this one, and the list moves up under it.
+    await group(MKBHD).click();
+    await row(KURZGESAGT).waitFor({ state: "detached" });
+    await box(MKBHD, "Tech").waitFor();
+    await page.waitForTimeout(500);
+    const [button, menu] = [await group(MKBHD).boundingBox(), await row(MKBHD).locator(".popover").first().boundingBox()];
+    const gap = menu.y - button.y - button.height;
+    assert.ok(Math.abs(gap - 8) < 1, `the menu is ${gap}px below its button`);
+    await shot("next");
+    await box(MKBHD, "Fun").check();
+    await page.keyboard.press("Escape");
+    await on.view.getByText("1 channel", { exact: true }).waitFor();
+    assert.deepEqual(await on.names("channels"), [VERITASIUM.name]);
+
+    await group(VERITASIUM).click();
+    await box(VERITASIUM, "Tech").check();
+    await on.openGroup("Fun");
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    assert.deepEqual(await on.names("channels"), [KURZGESAGT.name, MKBHD.name]);
+    await on.openGroup("Ungrouped");
+    await on.view.getByText("Nothing here.").waitFor();
+  },
+
   async "searching finds channels and videos, and keeps ticks it hides"({ page, on, shot }) {
     const others = Array.from({ length: 40 }, (_, i) => ({ id: `UC${String(i).padStart(22, "0")}`, name: `Zed ${i}` }));
     await on.visit(MKBHD.handle);
@@ -726,6 +766,45 @@ const scenarios = {
     await on.view.getByText("No videos match “qqxxzz”.").waitFor();
     await on.view.getByRole("tab", { name: "Channels" }).click();
     await on.view.getByText("No channels match “qqxxzz”.").waitFor();
+  },
+
+  async "unsubscribing on YouTube's own page takes the channel out of Ungrouped at once, in every tab"({ page, on }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST], [VERITASIUM, FIRST], [KURZGESAGT, FIRST, "g1"]], [["g1", "Science"]]));
+    await pretendSubscribedTo(page, [MKBHD, VERITASIUM, KURZGESAGT]);
+    await on.openGroup("Ungrouped");
+    await on.view.getByText("2 channels").waitFor();
+
+    const other = await page.context().newPage();
+    await driver(other).visit(VERITASIUM.handle);
+    await pretendSubscribedTo(other, [MKBHD, VERITASIUM, KURZGESAGT]);
+    let status = 400;
+    await other.route("**/youtubei/v1/subscription/unsubscribe*", (route) => route.fulfill({ status, json: {} }));
+    // YouTube's own button needs an account, so its command is run as the button does.
+    const unsubscribe = async ({ id }) => {
+      const answered = other.waitForResponse("**/youtubei/v1/subscription/unsubscribe*");
+      await other.evaluate((id) => {
+        const app = document.querySelector("ytd-app");
+        const command = {
+          commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: "/youtubei/v1/subscription/unsubscribe" } },
+          unsubscribeEndpoint: { channelIds: [id], params: "CgIIARgAKAE%3D" },
+        };
+        (app.polymerController ?? app).handleCommandWithCommandHandler(command, app);
+      }, id);
+      await answered;
+      await other.waitForTimeout(1000);
+    };
+    await unsubscribe(VERITASIUM);
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+    status = 200;
+    await unsubscribe(KURZGESAGT);
+    await unsubscribe(VERITASIUM);
+    await other.close();
+    assert.deepEqual(await on.names("channels"), [MKBHD.name]);
+    await on.openGroup("Science");
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    assert.deepEqual(await on.names("channels"), [KURZGESAGT.name]);
   },
 
   async "9 a refresh asks only about the unsubscribed channel, and keep keeps it"({ page, on, shot }) {
@@ -955,6 +1034,18 @@ const scenarios = {
     await selected(true);
     await on.openGroup("Ungrouped");
     await selected(false);
+    await subscriptions.evaluate((row) => {
+      window.flashes = 0;
+      const look = () => {
+        if (row.hasAttribute("active")) window.flashes++;
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await on.openGroup("Groups");
+    await on.openGroup("Ungrouped");
+    await selected(false);
+    assert.equal(await page.evaluate(() => window.flashes), 0, "Subscriptions shouldn't flash between groups");
     assert.equal(await on.sidebar.locator('[aria-current="page"]').count(), 1);
     await shot("group");
     await page.reload();
