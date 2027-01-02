@@ -955,6 +955,18 @@ const scenarios = {
     await selected(true);
     await on.openGroup("Ungrouped");
     await selected(false);
+    await subscriptions.evaluate((row) => {
+      window.flashes = 0;
+      const look = () => {
+        if (row.hasAttribute("active")) window.flashes++;
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await on.openGroup("Groups");
+    await on.openGroup("Ungrouped");
+    await selected(false);
+    assert.equal(await page.evaluate(() => window.flashes), 0, "Subscriptions shouldn't flash between groups");
     assert.equal(await on.sidebar.locator('[aria-current="page"]').count(), 1);
     await shot("group");
     await page.reload();
