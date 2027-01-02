@@ -1,6 +1,6 @@
 {
   "name": "yousubs",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Chrome extension that sorts YouTube channels into your own groups, inside YouTube",
   "private": true,
   "type": "module",
