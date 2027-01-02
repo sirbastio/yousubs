@@ -24,7 +24,7 @@ Two computers changing the same item at once keep only the later change. If that
 
 ## Groups choose from a fixed set of icons
 
-They are outline icons in the weight YouTube's sidebar uses, so a group looks like one of YouTube's own rows. Only the icon's key is saved, next to the group's name. A key this version doesn't know shows as a folder and stays saved, in case it came from a newer version. Ungrouped always has the folder.
+They are outline icons in the size and weight YouTube's sidebar uses, so a group looks like one of YouTube's own rows. The open group's icon is filled, as YouTube does for the open page. Each drawing keeps its holes apart, so leaving them out fills it, and no second set is needed. A few, such as a football, would lose their inner lines and have their holes filled instead. Only the icon's key is saved, next to the group's name. A key this version doesn't know shows as a folder and stays saved, in case it came from a newer version. Ungrouped always has the folder.
 
 ## Groups stay in the order the user puts them
 

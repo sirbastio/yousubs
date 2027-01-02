@@ -85,8 +85,23 @@ input[type="checkbox"] { accent-color: var(--yousubs-accent); }
 .sidebar { width: 204px; -webkit-font-smoothing: antialiased; }
 :host([apart]) .sidebar { width: 228px; padding: 12px; border-top: 1px solid var(--yousubs-line); }
 .side-link { display: flex; align-items: center; gap: 24px; width: 100%; height: 40px; margin-bottom: 2px; padding: 0 12px; border-radius: 20px; text-align: left; user-select: none; }
-.side-link:hover { background: var(--yousubs-chip); }
-.side-link[aria-current="page"] { background: var(--yousubs-chip); font-weight: 500; }
+/* As YouTube's own rows do: they grow from the icon, their grey stays centred, and the open one only grows its icon. */
+.side-link { position: relative; isolation: isolate; transform-origin: 24px 50%; transition: scale 0.1s cubic-bezier(0.4, 0, 0, 1); }
+.group-icon { overflow: visible; }
+.group-icon .panels { stroke: currentColor; stroke-width: 34px; stroke-linejoin: round; transform: translate(480px, -480px) scale(1.1) translate(-480px, 480px); }
+.side-link svg { transition: scale 0.1s cubic-bezier(0.4, 0, 0, 1); }
+.side-link::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--yousubs-chip); opacity: 0; transition: opacity 0.4s cubic-bezier(0.25, 1, 0.8, 1), translate 0.1s cubic-bezier(0.4, 0, 0, 1); }
+.side-link:is(:hover, [aria-current="page"])::before { opacity: 1; }
+.side-link[aria-current="page"] { font-weight: 500; }
+@media (prefers-reduced-motion: no-preference) {
+  .side-link:hover, .side-link:hover svg { transition-duration: 0.15s; }
+  .side-link:hover::before { transition-duration: 0.4s, 0.15s; }
+  .side-link:hover svg { scale: 1.06; }
+  .side-link:not([aria-current="page"], :active):hover { scale: 1.03; }
+  .side-link:not([aria-current="page"], :active):hover::before { translate: calc((24px - 50%) * 0.02913) 0; }
+  .arranging .side-link:hover, .arranging .side-link:hover svg { scale: none; }
+  .arranging .side-link:hover::before { translate: none; }
+}
 .side-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-count { margin-left: -16px; color: var(--yousubs-quiet); font-size: 12px; }
 .side-new { min-width: 16px; margin-right: -4px; padding: 0 4px; border-radius: 8px; background: var(--yousubs-accent); color: var(--yousubs-page); font-size: 11px; line-height: 16px; font-weight: 500; text-align: center; }
