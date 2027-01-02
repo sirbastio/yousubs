@@ -9,19 +9,25 @@ import { readAbout } from "./videos";
 interface Fitting {
   topics: Topic[];
   learned: Learned;
+  // Found while the menu was already in use, so nothing in it may move or lose focus.
+  late: boolean;
 }
 
-const none: Fitting = { topics: [], learned: {} };
+const none: Fitting = { topics: [], learned: {}, late: false };
+const LONGEST_PAUSE = 2500;
 
-// Decided once, when the menu opens, so that no row moves while it is being used. Undefined until then.
+// Undefined while the menu waits, which is not for long: a slow answer is added once it is there.
 export function useLikelyTopics(library: Library, channel: PageChannel): Fitting | undefined {
   const canSuggest = groupsOf(library, channel.id).length === 0;
-  const [topics, setTopics] = useState<Fitting | undefined>(canSuggest ? undefined : none);
+  const [fitting, setFitting] = useState<Fitting | undefined>(canSuggest ? undefined : none);
   useEffect(() => {
     if (!canSuggest) return;
+    const openAnyway = () => setFitting((found) => found ?? none);
+    const tooLong = setTimeout(openAnyway, LONGEST_PAUSE);
     Promise.all([likelyTopics(channel, readAbout), learnGroups(library, SOME)])
-      .then(([topics, learned]) => setTopics({ topics, learned }))
-      .catch(() => setTopics(none));
+      .then(([topics, learned]) => setFitting((open) => ({ topics, learned, late: open !== undefined })))
+      .catch(openAnyway);
+    return () => clearTimeout(tooLong);
   }, []);
-  return topics;
+  return fitting;
 }

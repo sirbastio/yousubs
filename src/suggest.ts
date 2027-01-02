@@ -47,9 +47,7 @@ export async function learnGroups(library: Library, share: number): Promise<Lear
   );
 }
 
-const LONGEST_PAUSE = 2500;
-
-// For the menu of one channel, which stays empty until this is done.
+// For the menu of one channel.
 export async function likelyTopics(
   { id, name, description, tags }: PageChannel,
   read: (channel: ChannelRef) => Promise<About>,
@@ -58,8 +56,7 @@ export async function likelyTopics(
   const titles = (feeds[id] ?? []).map(({ title }) => title);
   const known = { name, description: description?.slice(0, LONGEST_DESCRIPTION) ?? descriptions[id], tags, titles };
   if (guessTopics(known).length > 0) return guessTopics(known, LIKELY);
-  const tooLong = new Promise<null>((resolve) => setTimeout(() => resolve(null), LONGEST_PAUSE));
-  const found = await Promise.race([read({ id, name }).catch(() => null), tooLong]);
+  const found = await read({ id, name }).catch(() => null);
   const about = found?.description?.slice(0, LONGEST_DESCRIPTION);
   const evidence = found ? { name, description: about ?? known.description, tags: found.tags ?? tags, titles: found.titles } : known;
   return guessTopics(evidence, LIKELY);

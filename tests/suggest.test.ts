@@ -127,6 +127,10 @@ test("a channel's own tags count", async () => {
   expect((await likelyTopics(nick, read))[0]?.name).toBe("Cooking");
 });
 
+test("a name is enough when no page can be read", async () => {
+  expect((await likelyTopics({ id: "x", name: "Andy Cooks", avatar: null }, noPage))[0]?.name).toBe("Cooking");
+});
+
 test("a page that fails leaves no suggestion", async () => {
   expect(await likelyTopics({ id: "x", name: "Quiet", avatar: null }, noPage)).toEqual([]);
 });
