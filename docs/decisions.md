@@ -24,7 +24,7 @@ Two computers changing the same item at once keep only the later change. If that
 
 ## Groups choose from a fixed set of icons
 
-They are outline icons in the weight YouTube's sidebar uses, so a group looks like one of YouTube's own rows. Only the icon's key is saved, next to the group's name. A key this version doesn't know shows as a folder and stays saved, in case it came from a newer version. Ungrouped always has the folder.
+They are outline icons in the size and weight YouTube's sidebar uses, so a group looks like one of YouTube's own rows. The open group's icon is filled, as YouTube does for the open page. Each drawing keeps its holes apart, so leaving them out fills it, and no second set is needed. A few, such as a football, would lose their inner lines and have their holes filled instead. Only the icon's key is saved, next to the group's name. A key this version doesn't know shows as a folder and stays saved, in case it came from a newer version. Ungrouped always has the folder.
 
 ## Groups stay in the order the user puts them
 
@@ -64,7 +64,7 @@ Eighteen topics such as Design, Engineering and Philosophy were added later that
 
 A channel can fit several topics. The Group menu shows up to four, likeliest first. Groups the user has on those topics come first in the list. New ones, which pressing creates, come last, right above New group. The user picks, so weak evidence is enough there. Only topics with less than a third of the likeliest one's evidence are left out. Suggest groups ticks channels for the user, so it stays strict: it lists a channel under its other topics too, but unticked.
 
-When what is saved doesn't settle the topic, the menu reads the channel's public page of videos, for at most 2.5 seconds, and its feed if that fails. The page has the channel's description and tags as well as its titles. Tags are often the plainest evidence: a cook whose description only says "Subscribe" is tagged "Chef Cooking Food". Tags that YouTube fills in itself are ignored. Of 50 well-known channels, on some of which the words were tuned, 27 get no strict guess, and 2 get nothing in the menu.
+When what is saved doesn't settle the topic, the menu reads the channel's public page of videos, and its feed if that fails. It opens after 2.5 seconds at most. A suggestion that comes later is added to the open menu without reordering the groups. The page has the channel's description and tags as well as its titles. Tags are often the plainest evidence: a cook whose description only says "Subscribe" is tagged "Chef Cooking Food". Tags that YouTube fills in itself are ignored. Of 50 well-known channels, on some of which the words were tuned, 27 get no strict guess, and 2 get nothing in the menu.
 
 In a title about playing music, a game or film counts for little, because the Zelda theme on a harp is music. A channel with five titles that clearly name a topic is placed even when most of its videos are about something else. A sport such as Basketball is part of Sport, so the two don't compete, and only one of them is offered as a new group.
 

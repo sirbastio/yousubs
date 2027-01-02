@@ -12,3 +12,12 @@ export function Light({ on: look }: { on: string }) {
     </span>
   );
 }
+
+// Tells the styles of a sidebar row where the mouse is, for the light that follows it.
+export function moveLight({ target, clientX, clientY }: PointerEvent): void {
+  const row = (target as Element).closest<HTMLElement>(".side-link");
+  if (!row) return;
+  const { left, top } = row.getBoundingClientRect();
+  row.style.setProperty("--light-x", `${clientX - left}px`);
+  row.style.setProperty("--light-y", `${clientY - top}px`);
+}

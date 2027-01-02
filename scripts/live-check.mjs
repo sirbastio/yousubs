@@ -759,6 +759,27 @@ const scenarios = {
     await on.button.getByText("Funny").waitFor();
   },
 
+  async "a suggestion that comes late joins the open menu and moves nothing"({ page, on, shot }) {
+    await on.visit(MKBHD.handle);
+    await (await extensionWorld(page))(saved([], [["a", "AI"], ["g", "Tech"]]));
+    let answer;
+    const late = new Promise((resolve) => (answer = resolve));
+    await page.route(`**/channel/${MKBHD.id}/videos`, async (route) => {
+      await late;
+      await route.continue();
+    });
+    const [{ id }] = (await latestOf(MKBHD)).filter((video) => !video.short);
+    await on.visit(`watch?v=${id}`);
+    await on.button.click();
+    await on.picker.getByRole("checkbox", { name: "AI" }).waitFor();
+    const names = () => on.picker.locator(".picker-group").allInnerTexts();
+    assert.deepEqual(await names(), ["AI", "Tech"]);
+    answer();
+    await on.picker.locator(".picker-group", { hasText: "Tech" }).getByText("Suggested").waitFor();
+    assert.match((await names())[0], /^AI/);
+    await shot("late");
+  },
+
   async "a second account leaves the first account's channels alone"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);

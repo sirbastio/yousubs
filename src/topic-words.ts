@@ -120,7 +120,7 @@ export const topics: Topic[] = [
     icon: "cooking",
     strong:
       "cooked masterchef gordon_ramsay cookoff cook-off seafood learn_to_cook baking_recipes cooking recipe recipes chef kitchen baking food foods foodie street_food cuisine bread pizza pasta sourdough bbq grill* dessert* cake cakes coffee espresso cocina recetas receta receitas culinaria cozinha recette recettes rezept* kochen backen ricetta ricette cucina yemek tarif* рецепт* готовим кулинар* وصفات طبخ रेसिपी खाना レシピ 料理 キッチン 요리 레시피 美食 食谱 食譜",
-    weak: "ate breakfast lunch snack* sandwich* grilling mukbang eat eating delicious restaurant* steak chicken meal* dinner taste tasting flavor vegan burger sauce cheese chocolate cookie* spicy fried noodles rice curry tea cocktail* beer wine comida cook",
+    weak: "ate breakfast lunch snack* sandwich* grilling mukbang eat eating delicious restaurant* steak chicken meal* dinner taste tasting flavor vegan burger sauce cheese chocolate cookie* spicy fried noodles rice curry tea cocktail* beer wine comida cook cooks",
   },
   {
     name: "Travel",

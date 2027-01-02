@@ -48,10 +48,10 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
   if (fitting === undefined) return null;
   const fits = fitting.topics.map((topic) => ({ topic, groups: groupsOn(before, topic, fitting.learned) }));
   const fittingIds = new Set(fits.flatMap(({ groups }) => groups.map(({ id }) => id)));
-  const first = [...fittingIds].flatMap((id) => library.groups.filter((group) => group.id === id));
+  const first = fitting.late ? [] : [...fittingIds].flatMap((id) => library.groups.filter((group) => group.id === id));
   // One that was just made is in the list above.
   const missing = topicsToOffer(fits).filter((topic) => !groupOn(library.groups, topic));
-  const isNaming = naming ?? (library.groups.length === 0 && missing.length === 0);
+  const isNaming = naming ?? (library.groups.length === 0 && (missing.length === 0 || fitting.late));
 
   const createAndAdd = async (name: string, icon?: string) => {
     const id = newGroupId();
@@ -86,7 +86,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
                 />
                 <GroupIcon icon={group.icon} />
                 <span>{group.name}</span>
-                {first.includes(group) && <span class="suggested-mark quiet">Suggested</span>}
+                {fittingIds.has(group.id) && <span class="suggested-mark quiet">Suggested</span>}
               </label>
             </li>
           ))}
@@ -95,7 +95,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
       {missing.map((topic, index) => (
         <button
           key={topic.name}
-          ref={index === 0 && !made ? focusFirst : undefined}
+          ref={index === 0 && !made && !fitting.late ? focusFirst : undefined}
           type="button"
           class="picker-new picker-suggested"
           aria-label={`Create ${topic.name}, suggested`}
@@ -116,7 +116,7 @@ function GroupPicker({ channel }: { channel: PageChannel }) {
         <GroupNameForm action="Create" onSave={(name) => createAndAdd(name)} onDone={() => setNaming(false)} />
       ) : (
         <button
-          ref={missing.length > 0 || made ? undefined : focusFirst}
+          ref={(missing.length > 0 && !fitting.late) || made ? undefined : focusFirst}
           type="button"
           class="picker-new"
           onClick={() => setNaming(true)}
