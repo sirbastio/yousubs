@@ -1,13 +1,15 @@
 import { UNSUBSCRIBE, addressOf, droppedAddress } from "./addresses";
-import { type Destination, answerQuestions } from "./bridge";
+import { type Destination, UNSUBSCRIBED, answerQuestions } from "./bridge";
 import {
   channelFromBrowse,
   channelsFromShort,
   channelsFromWatch,
+  isRefusal,
   listedCards,
   menuFromPage,
   playbackFromPage,
   sidebarSubscriptions,
+  unsubscribesFrom,
 } from "./youtube-data";
 
 // Parts of YouTube's own elements. It can change them at any time, so nothing is sure to be there.
@@ -79,6 +81,17 @@ interface Sent {
 
 const request = (app: HTMLElement, command: object): Sent | undefined =>
   act(app, "yt-service-request", [app, command], false) as Sent | undefined;
+
+document.addEventListener("yt-action", ({ detail }: CustomEventInit<{ returnValue?: unknown[] }>) => {
+  const channelIds = unsubscribesFrom(detail);
+  if (channelIds.length === 0) return;
+  const sent = detail?.returnValue?.[0] as Sent | undefined;
+  const tell = (answer: Reply) => {
+    if (isRefusal(answer)) return;
+    document.dispatchEvent(new CustomEvent(UNSUBSCRIBED, { detail: JSON.stringify(channelIds) }));
+  };
+  sent?.ajaxPromise?.then(tell, () => {});
+});
 
 const controllerOf = (app: YouTubeApp): YouTubeApp => app.polymerController ?? app;
 

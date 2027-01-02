@@ -60,6 +60,9 @@ interface Questions {
 
 type Answers = { [Q in keyof Questions]: (ask: Questions[Q]["ask"]) => Questions[Q]["answer"] };
 
+// Sent when YouTube has ended a subscription, whichever button was pressed.
+export const UNSUBSCRIBED = "yousubs:unsubscribed";
+
 const ASK = "yousubs:ask";
 const ANSWER = "yousubs:answer";
 
