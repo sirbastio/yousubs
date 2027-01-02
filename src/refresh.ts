@@ -1,8 +1,8 @@
 import { accountCode } from "./account";
 import { SUBSCRIPTION_CHANGES } from "./addresses";
-import { askYouTube, browseYouTube } from "./bridge";
+import { UNSUBSCRIBED, askYouTube, browseYouTube } from "./bridge";
 import { type LastRead, withFailure, withList } from "./latest";
-import { importSubscriptions, unsubscribedSince } from "./library";
+import { endSubscriptions, groupsOf, importSubscriptions, unsubscribedSince } from "./library";
 import {
   changeLatest,
   currentLibrary,
@@ -137,7 +137,25 @@ export function refreshOnOpening(): void {
   onOpening(() => void quietly(refresh(WHEN_OPENING)));
 }
 
+// A refresh takes seconds, and never comes when the tab is closed first. Grouped channels wait for it all the same,
+// because the user is asked about those.
+async function dropUngrouped(channelIds: string[]): Promise<void> {
+  const accountId = askYouTube("visitor", null)?.account;
+  if (!accountId) return;
+  const account = await accountCode(accountId);
+  const drop = () =>
+    saveLibrary((library) =>
+      endSubscriptions(library, account, channelIds.filter((id) => groupsOf(library, id).length === 0)),
+    );
+  await drop();
+  // A refresh that was already reading the list puts them back.
+  await navigator.locks.request(LOCK, drop);
+}
+
 export function refreshOnSubscribing(): void {
+  document.addEventListener(UNSUBSCRIBED, (event) => {
+    void quietly(dropUngrouped(JSON.parse((event as CustomEvent<string>).detail)));
+  });
   let waiting = 0;
   new PerformanceObserver((requests) => {
     if (!requests.getEntries().some(({ name }) => name.includes(SUBSCRIPTION_CHANGES))) return;

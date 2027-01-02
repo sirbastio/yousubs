@@ -153,6 +153,8 @@ One request for YouTube's subscriptions page returns the list, so nobody has to 
 
 There is no refresh button and no message when it works. YouSubs speaks up only when the user has something to do: a grouped channel they unsubscribed from, a list YouTube sent only part of, or full storage. An ungrouped channel is only there because of the subscription, so it goes without asking.
 
+When the user unsubscribes on one of YouTube's own pages, an ungrouped channel goes at once, in every open tab. YouTube's buttons tell the rest of the page which channel they are for, and YouSubs listens to that. The refresh that follows takes some seconds, longer with more than 200 subscriptions, and doesn't come at all when the tab is closed first.
+
 The list is copied rather than read afresh each time because YouTube has no quick way to ask for it, and groups need somewhere to live anyway.
 
 That page may stop at 200 channels, and nothing on it says so. Sorted A-Z, it sends 100 and promises the rest. So when a list is cut off, YouSubs asks for the A-Z order and then for each next part. It gives YouTube's own code the request to send, as with unsubscribing, because sending it from YouSubs would mean building a login token from the user's cookies.

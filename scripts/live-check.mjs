@@ -768,6 +768,45 @@ const scenarios = {
     await on.view.getByText("No channels match “qqxxzz”.").waitFor();
   },
 
+  async "unsubscribing on YouTube's own page takes the channel out of Ungrouped at once, in every tab"({ page, on }) {
+    await on.visit(MKBHD.handle);
+    const run = await extensionWorld(page);
+    await run(saved([[MKBHD, FIRST], [VERITASIUM, FIRST], [KURZGESAGT, FIRST, "g1"]], [["g1", "Science"]]));
+    await pretendSubscribedTo(page, [MKBHD, VERITASIUM, KURZGESAGT]);
+    await on.openGroup("Ungrouped");
+    await on.view.getByText("2 channels").waitFor();
+
+    const other = await page.context().newPage();
+    await driver(other).visit(VERITASIUM.handle);
+    await pretendSubscribedTo(other, [MKBHD, VERITASIUM, KURZGESAGT]);
+    let status = 400;
+    await other.route("**/youtubei/v1/subscription/unsubscribe*", (route) => route.fulfill({ status, json: {} }));
+    // YouTube's own button needs an account, so its command is run as the button does.
+    const unsubscribe = async ({ id }) => {
+      const answered = other.waitForResponse("**/youtubei/v1/subscription/unsubscribe*");
+      await other.evaluate((id) => {
+        const app = document.querySelector("ytd-app");
+        const command = {
+          commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: "/youtubei/v1/subscription/unsubscribe" } },
+          unsubscribeEndpoint: { channelIds: [id], params: "CgIIARgAKAE%3D" },
+        };
+        (app.polymerController ?? app).handleCommandWithCommandHandler(command, app);
+      }, id);
+      await answered;
+      await other.waitForTimeout(1000);
+    };
+    await unsubscribe(VERITASIUM);
+    assert.deepEqual(await on.names("channels"), [MKBHD.name, VERITASIUM.name]);
+    status = 200;
+    await unsubscribe(KURZGESAGT);
+    await unsubscribe(VERITASIUM);
+    await other.close();
+    assert.deepEqual(await on.names("channels"), [MKBHD.name]);
+    await on.openGroup("Science");
+    await on.view.getByRole("tab", { name: "Channels" }).click();
+    assert.deepEqual(await on.names("channels"), [KURZGESAGT.name]);
+  },
+
   async "9 a refresh asks only about the unsubscribed channel, and keep keeps it"({ page, on, shot }) {
     await on.visit(MKBHD.handle);
     const run = await extensionWorld(page);

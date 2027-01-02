@@ -22,6 +22,15 @@ function at(value: unknown, ...path: (string | number)[]): unknown {
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
+// Every button on YouTube's pages asks for this in the same way.
+export const unsubscribesFrom = (action: unknown): string[] =>
+  list(at(action, "args", 1, "unsubscribeEndpoint", "channelIds")).filter(
+    (id): id is string => typeof id === "string" && CHANNEL_ID.test(id),
+  );
+
+// YouTube's code hands over some refusals as if they were answers.
+export const isRefusal = (answer: unknown): boolean => at(answer, "data", "errorMetadata") !== undefined;
+
 const textOf = (value: unknown): string =>
   String(at(value, "simpleText") ?? list(at(value, "runs")).map((run) => at(run, "text") ?? "").join(""));
 
