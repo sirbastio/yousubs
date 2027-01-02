@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "YouSubs: Subscription Manager for YouTube",
+  "name": "YouSubs: A Simple YouTube Subscription Manager",
   "short_name": "YouSubs",
   "description": "Organize YouTube subscriptions into groups that feel native to YouTube. A simple subscription manager with no bloat.",
   "minimum_chrome_version": "120",
