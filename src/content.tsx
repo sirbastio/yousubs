@@ -99,6 +99,10 @@ function placeView(openView: string | null, shared: string | null): void {
   if (document.title !== title) document.title = title;
 }
 
+function selectSubscriptions(): void {
+  askYouTube("selectSubscriptions", viewAt(location.href) === null && sharedAt(location.href) === null);
+}
+
 function refresh(): void {
   readYouTubeStyles();
   const openView = viewAt(location.href);
@@ -106,7 +110,7 @@ function refresh(): void {
   placeButton();
   placeSidebar(openView);
   placeView(openView, shared);
-  askYouTube("selectSubscriptions", openView === null && shared === null);
+  selectSubscriptions();
   overlay.show(<Message />);
   if (openView) void markSeen(openView);
 }
@@ -123,6 +127,11 @@ async function run(): Promise<void> {
   await start();
   document.body.append(overlay.element);
   new MutationObserver(refreshSoon).observe(document.documentElement, { childList: true, subtree: true });
+  // YouTube selects Subscriptions each time a group opens. Waiting for the refresh would let it show for a moment.
+  new MutationObserver(selectSubscriptions).observe(document.documentElement, {
+    attributeFilter: ["active"],
+    subtree: true,
+  });
   onChange(refreshSoon);
   document.addEventListener("yt-navigate-finish", () => {
     refreshSoon();
