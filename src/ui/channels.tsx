@@ -14,9 +14,10 @@ interface Props {
   channels: Channel[];
   view: string;
   search: string;
+  onChoosing: (channelId: string | undefined) => void;
 }
 
-export function Channels({ channels, view, search }: Props) {
+export function Channels({ channels, view, search, onChoosing }: Props) {
   const { account, avatars } = useYouSubs();
   const isSubscribed = ({ subscribedBy }: Channel) => account !== null && subscribedBy.includes(account);
   const lastUploads = useLastUploads(channels);
@@ -67,6 +68,7 @@ export function Channels({ channels, view, search }: Props) {
           <AddToGroupButton
             look="small"
             channels={[{ id: channel.id, name: channel.name, avatar: avatars[channel.id] ?? null }]}
+            onOpen={(open) => onChoosing(open ? channel.id : undefined)}
           />
           {view !== UNGROUPED && (
             <button
