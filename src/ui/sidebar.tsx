@@ -7,6 +7,7 @@ import { GroupIcon, GroupsIcon } from "./group-icon";
 import { GroupMenu } from "./group-menu";
 import { GroupNameForm } from "./group-name-form";
 import { ChevronIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
+import { moveLight } from "./light";
 import { Link } from "./link";
 import { Popover } from "./popover";
 import { useReorder } from "./reorder";
@@ -32,7 +33,7 @@ export function Sidebar({ openView }: { openView: string | null }) {
     </Link>
   );
   return (
-    <nav class="sidebar" aria-label="YouSubs">
+    <nav class="sidebar" aria-label="YouSubs" onPointerMove={moveLight}>
       <div class="side-header">
         <Link to={{ kind: "group", view: GROUPS }} class="side-link" current={openView === GROUPS}>
           <GroupsIcon filled={openView === GROUPS} /> <span class="side-name">Groups</span>
