@@ -229,9 +229,10 @@ const looks = { page: PILL, small: PILL_SMALL, "on-video": "pill on-video" };
 interface AddToGroupButtonProps {
   channels: PageChannel[];
   look: keyof typeof looks;
+  onOpen?: (open: boolean) => void;
 }
 
-export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
+export function AddToGroupButton({ channels, look, onOpen }: AddToGroupButtonProps) {
   const { library } = useYouSubs();
   const grouped = groupedText(library, channels);
   const names = channels.map((channel) => channel.name).join(", ");
@@ -239,6 +240,7 @@ export function AddToGroupButton({ channels, look }: AddToGroupButtonProps) {
     <Popover
       label={grouped ? `${grouped}. Change groups for ${names}` : `Add ${names} to a group`}
       class={looks[look]}
+      onOpen={onOpen}
       button={
         <>
           {grouped ? look !== "small" && <CheckIcon /> : <FolderIcon />}

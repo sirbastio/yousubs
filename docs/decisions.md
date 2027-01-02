@@ -14,6 +14,8 @@ That button hands YouTube's page the same command its own button uses, so YouTub
 
 The way out of Ungrouped is to join a group or be unsubscribed from, so it has no Remove button. A channel the user doesn't subscribe to is in YouSubs only because of its groups, and goes when it leaves the last one.
 
+A channel stays in the list while its Group menu is open, so it can join several groups. It goes when the menu closes.
+
 ## Groups are saved in Chrome's sync storage
 
 They follow the user's Chrome profile without an account or server. Chrome allows about 100 KB in total and 8 KB per item, so channels are spread over 64 items. A test covers 1,000 grouped channels.
