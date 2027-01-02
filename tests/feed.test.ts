@@ -8,6 +8,7 @@ import {
   latestVideos,
   loadFeeds,
   parseFeed,
+  ofLastTwoWeeks,
   trendingFirst,
   uploadsWith,
 } from "../src/feed";
@@ -334,6 +335,11 @@ describe("trending videos", () => {
   test("fall with age, but not in their first three days", () => {
     const videos = [video("old hit", 300, 20_000), video("week", 7, 3000), video("two days", 2, 2000), video("today", 0.5, 1500)];
     expect(ranked(videos, [...videos, ...usual(1000)])).toEqual(["two days", "today", "week", "old hit"]);
+  });
+
+  test("are at most two weeks old", () => {
+    const videos = [video("today", 0, 1), video("two weeks", 14, 1), video("older", 14.1, 1_000_000)];
+    expect(ofLastTwoWeeks(videos, now).map(({ id }) => id)).toEqual(["today", "two weeks"]);
   });
 
   test("compare Shorts with Shorts, and cope with no views at all", () => {

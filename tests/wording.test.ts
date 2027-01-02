@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Video } from "../src/feed";
-import { newCount, noTrending, nothingToShow, relativeTime, spaceUsed, viewCount } from "../src/wording";
+import { newCount, noTrending, noneLately, nothingToShow, relativeTime, spaceUsed, viewCount } from "../src/wording";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 
@@ -70,7 +70,8 @@ test("a group's empty line of videos says why it is empty", () => {
     channel: { id: "UCa", name: "A" },
   });
   const [regular, short] = [video(false), video(true)];
-  expect(noTrending([], [])).toBe("No videos yet.");
+  expect(noTrending([], [])).toBe("No videos from the last two weeks.");
+  expect(noneLately("cats")).toBe("No videos from the last two weeks match “cats”.");
   expect(noTrending([short], [short])).toBe("Only Shorts lately.");
   expect(noTrending([regular, short], [short])).toBe("You've watched everything here.");
   expect(noTrending([regular, short], [regular, short])).toBe("Only live or upcoming videos left.");

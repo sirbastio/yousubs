@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { type Video, latestVideos, trendingFirst } from "../feed";
+import { type Video, latestVideos, ofLastTwoWeeks, trendingFirst } from "../feed";
 import { readHistoryWhileOpen } from "../history";
 import { newVideosIn } from "../latest";
 import { type Channel, type Group, channelsIn } from "../library";
@@ -31,9 +31,10 @@ function Trending({ channels, remembered, listed }: TrendingProps) {
   const [columns, list] = useColumns();
   const percentOf = usePercent(watchedHere, listed);
 
-  const found = channels.flatMap(({ id }) => result?.fresh[id] ?? remembered?.[id] ?? []);
+  const uploads = channels.flatMap(({ id }) => result?.fresh[id] ?? remembered?.[id] ?? []);
+  const found = ofLastTwoWeeks(uploads, Date.now());
   const unwatched = hideWatched ? found.filter(({ id }) => percentOf(id) < WATCHED_FROM) : found;
-  const regular = trendingFirst(latestVideos(unwatched), found, Date.now());
+  const regular = trendingFirst(latestVideos(unwatched), uploads, Date.now());
   const finished = result?.waiting === 0;
   const aboutOf = useLengths(regular, columns, listed, finished);
   const videos = showLive ? regular : regular.filter((video) => !aboutOf(video).isLive);

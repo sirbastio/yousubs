@@ -10,6 +10,7 @@ import {
   latestShorts,
   latestVideos,
   loadFeeds,
+  ofLastTwoWeeks,
   trendingFirst,
   uploadsWith,
 } from "../feed";
@@ -19,7 +20,7 @@ import { searchFor } from "../search";
 import { fetchPublicPage } from "../pages";
 import { rememberFeeds, rememberLengths, rememberedFeeds } from "../state";
 import type { Watched } from "../watched";
-import { nothingToShow, relativeTime, viewCount } from "../wording";
+import { noneLately, nothingToShow, relativeTime, viewCount } from "../wording";
 import {
   type CardColours,
   type ListedCard,
@@ -283,8 +284,9 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
 
   const found = useMemo(() => {
     const matches = searchFor(search);
-    return result?.videos.filter(({ title, channel }) => matches(`${title}\n${channel.name}`)) ?? [];
-  }, [result, search]);
+    const matching = result?.videos.filter(({ title, channel }) => matches(`${title}\n${channel.name}`)) ?? [];
+    return trending ? ofLastTwoWeeks(matching, Date.now()) : matching;
+  }, [result, search, trending]);
 
   const listed = useListed();
   const percentOf = usePercent(watched, listed);
@@ -317,7 +319,9 @@ export function Videos({ channels, trending, showShorts, showLive, hideWatched, 
       {finished && result.failed.length > 0 && <NotLoaded channels={result.failed} onRetry={retry} />}
       {finished && nothing && result.failed.length < channels.length && (
         <p class="empty" role="status">
-          {nothingToShow(found, unwatched, search.trim(), (video) => aboutOf(video).isLive === true)}
+          {trending && found.length === 0
+            ? noneLately(search.trim())
+            : nothingToShow(found, unwatched, search.trim(), (video) => aboutOf(video).isLive === true)}
         </p>
       )}
       <ul ref={list} class="videos" aria-label="Videos" aria-busy={!finished}>

@@ -50,7 +50,7 @@ test("each group's feeds are read only when its row is near, and nothing is mark
   expect(fetched).toEqual([]);
 
   near[1]!();
-  await vi.waitFor(() => expect(page.textContent).toContain("No videos yet."));
+  await vi.waitFor(() => expect(page.textContent).toContain("No videos from the last two weeks."));
   expect(fetched).toEqual(["/feeds/videos.xml?channel_id=UCsong"]);
   expect(currentState().latest).toBe(latest);
   expect(saved.some((items) => "latest" in items)).toBe(false);
