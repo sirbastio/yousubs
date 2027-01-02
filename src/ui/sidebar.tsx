@@ -3,10 +3,10 @@ import { GROUPS } from "../addresses";
 import { UNGROUPED, createGroup, stillUnsubscribed } from "../library";
 import { changeLibrary, newGroupId, setGroupsOpen, useYouSubs } from "../state";
 import { GroupCount } from "./group-count";
-import { GroupIcon } from "./group-icon";
+import { GroupIcon, GroupsIcon } from "./group-icon";
 import { GroupMenu } from "./group-menu";
 import { GroupNameForm } from "./group-name-form";
-import { ChevronIcon, GroupsIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
+import { ChevronIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
 import { Link } from "./link";
 import { Popover } from "./popover";
 import { useReorder } from "./reorder";
@@ -24,7 +24,7 @@ export function Sidebar({ openView }: { openView: string | null }) {
   };
   const row = (view: string, name: string, icon?: string) => (
     <Link to={{ kind: "group", view }} class="side-link" current={openView === view}>
-      <GroupIcon icon={icon} />
+      <GroupIcon icon={icon} filled={openView === view} />
       <span class="side-name" title={name}>
         {name}
       </span>
@@ -35,7 +35,7 @@ export function Sidebar({ openView }: { openView: string | null }) {
     <nav class="sidebar" aria-label="YouSubs">
       <div class="side-header">
         <Link to={{ kind: "group", view: GROUPS }} class="side-link" current={openView === GROUPS}>
-          <GroupsIcon /> <span class="side-name">Groups</span>
+          <GroupsIcon filled={openView === GROUPS} /> <span class="side-name">Groups</span>
         </Link>
         <button
           type="button"
